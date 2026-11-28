@@ -28,6 +28,30 @@ BeforeAll {
             $Archive.Dispose()
         }
     }
+
+    function Get-PackagedNuspec {
+        param(
+            [Parameter(Mandatory)]
+            [string] $DestinationPath
+        )
+
+        $PackagePath = Get-ChildItem -LiteralPath $DestinationPath -Filter '*.nupkg' -File |
+            Select-Object -First 1
+        $Archive = [System.IO.Compression.ZipFile]::OpenRead($PackagePath.FullName)
+        try {
+            $NuspecEntry = $Archive.Entries |
+                Where-Object { $_.Name -like '*.nuspec' } |
+                Select-Object -First 1
+            $Reader = [System.IO.StreamReader]::new($NuspecEntry.Open())
+            try {
+                Write-Output -InputObject $Reader.ReadToEnd()
+            } finally {
+                $Reader.Dispose()
+            }
+        } finally {
+            $Archive.Dispose()
+        }
+    }
 }
 
 Describe 'Should-Continue prompt behavior' {
@@ -74,7 +98,7 @@ Describe 'Should-Continue prompt behavior' {
     }
 }
 
-Describe 'Build-MDKModule Git ignore filtering' {
+Describe 'Build-MDKModule packaging' {
     BeforeEach {
         $TestRoot = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
         $ProjectRoot = Join-Path -Path $TestRoot -ChildPath 'PackageProject'
@@ -89,6 +113,14 @@ Describe 'Build-MDKModule Git ignore filtering' {
             "    GUID = '8ad9cb8c-ca35-4c4b-bd87-5efc1f0afc9f'"
             "    Author = 'Test'"
             "    Description = 'Package test fixture.'"
+            '    FileList = @('
+            "        'PackageProject.psd1'"
+            "        'PackageProject.psm1'"
+            "        'Public/Keep.ps1'"
+            "        'Public/Secret.local.ps1'"
+            "        'Public/Generated.ps1'"
+            "        'Public/Generated.keep.ps1'"
+            '    )'
             '}'
         ) | Set-Content -LiteralPath (Join-Path -Path $ProjectRoot -ChildPath 'PackageProject.psd1')
         '' | Set-Content -LiteralPath (Join-Path -Path $ProjectRoot -ChildPath 'PackageProject.psm1')
@@ -100,13 +132,6 @@ Describe 'Build-MDKModule Git ignore filtering' {
         @(
             '@{'
             "    Name = 'PackageProject'"
-            '    Package = @{'
-            '        Include = @('
-            "            'PackageProject.psd1'"
-            "            'PackageProject.psm1'"
-            "            'Public'"
-            '        )'
-            '    }'
             '}'
         ) | Set-Content -LiteralPath (Join-Path -Path $ProjectRoot -ChildPath 'project.psd1')
 
@@ -130,6 +155,7 @@ Describe 'Build-MDKModule Git ignore filtering' {
         $PackagedFiles | Should -Not -Contain 'Public/Secret.local.ps1'
         $PackagedFiles | Should -Not -Contain 'Public/Generated.ps1'
         $PackagedFiles | Should -Not -Contain 'Public/.gitignore'
+        $LASTEXITCODE | Should -Be 0
     }
 
     It 'honors negated patterns in Git ignore rules' {
@@ -156,6 +182,98 @@ Describe 'Build-MDKModule Git ignore filtering' {
         $PackagedFiles = Get-PackagedFile -DestinationPath $Destination
         $PackagedFiles | Should -Contain 'Public/Secret.local.ps1'
         $PackagedFiles | Should -Contain 'Public/Generated.ps1'
+    }
+
+    It 'does not require Package metadata in project.psd1' {
+        Build-MDKModule `
+            -ProjectPath (Join-Path -Path $ProjectRoot -ChildPath 'project.psd1') `
+            -DestinationPath $Destination
+
+        $PackagedFiles = Get-PackagedFile -DestinationPath $Destination
+        $PackagedFiles | Should -Contain 'PackageProject.psd1'
+        $PackagedFiles | Should -Contain 'Public/Keep.ps1'
+    }
+
+    It 'adds manifest RequiredModules to the NuGet dependencies' {
+        @(
+            '@{'
+            "    RootModule = 'PackageProject.psm1'"
+            "    ModuleVersion = '1.0.0'"
+            "    GUID = '8ad9cb8c-ca35-4c4b-bd87-5efc1f0afc9f'"
+            "    Author = 'Test'"
+            "    Description = 'Package test fixture.'"
+            '    RequiredModules = @('
+            "        'AstEditor'"
+            "        @{ ModuleName = 'PSScriptAnalyzer'; RequiredVersion = '1.22.0' }"
+            "        @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0'; MaximumVersion = '5.9.9' }"
+            '    )'
+            "    FileList = @('PackageProject.psd1', 'PackageProject.psm1')"
+            '}'
+        ) | Set-Content -LiteralPath (Join-Path -Path $ProjectRoot -ChildPath 'PackageProject.psd1')
+
+        Build-MDKModule `
+            -ProjectPath (Join-Path -Path $ProjectRoot -ChildPath 'project.psd1') `
+            -DestinationPath $Destination
+
+        [xml] $Nuspec = Get-PackagedNuspec -DestinationPath $Destination
+        $Dependencies = @($Nuspec.SelectNodes("//*[local-name()='dependency']"))
+
+        $Dependencies | Should -HaveCount 3
+        ($Dependencies | Where-Object id -eq 'AstEditor').HasAttribute('version') |
+            Should -BeFalse
+        ($Dependencies | Where-Object id -eq 'PSScriptAnalyzer').version |
+            Should -Be '[1.22.0]'
+        ($Dependencies | Where-Object id -eq 'Pester').version |
+            Should -Be '[5.0.0,5.9.9]'
+    }
+
+    It 'packages only files listed in the module manifest' {
+        'unlisted' | Set-Content -LiteralPath (Join-Path -Path $PublicRoot -ChildPath 'Unlisted.ps1')
+
+        Build-MDKModule `
+            -ProjectPath (Join-Path -Path $ProjectRoot -ChildPath 'project.psd1') `
+            -DestinationPath $Destination
+
+        $PackagedFiles = Get-PackagedFile -DestinationPath $Destination
+        $PackagedFiles | Should -Contain 'Public/Keep.ps1'
+        $PackagedFiles | Should -Not -Contain 'Public/Unlisted.ps1'
+    }
+
+    It 'requires a FileList in the module manifest' {
+        @(
+            '@{'
+            "    RootModule = 'PackageProject.psm1'"
+            "    ModuleVersion = '1.0.0'"
+            "    GUID = '8ad9cb8c-ca35-4c4b-bd87-5efc1f0afc9f'"
+            "    Author = 'Test'"
+            "    Description = 'Package test fixture.'"
+            '}'
+        ) | Set-Content -LiteralPath (Join-Path -Path $ProjectRoot -ChildPath 'PackageProject.psd1')
+
+        {
+            Build-MDKModule `
+                -ProjectPath (Join-Path -Path $ProjectRoot -ChildPath 'project.psd1') `
+                -DestinationPath $Destination
+        } | Should -Throw '*must define a non-empty FileList*'
+    }
+
+    It 'rejects wildcard entries in the module manifest FileList' {
+        @(
+            '@{'
+            "    RootModule = 'PackageProject.psm1'"
+            "    ModuleVersion = '1.0.0'"
+            "    GUID = '8ad9cb8c-ca35-4c4b-bd87-5efc1f0afc9f'"
+            "    Author = 'Test'"
+            "    Description = 'Package test fixture.'"
+            "    FileList = @('PackageProject.psm1', 'Public/*.ps1')"
+            '}'
+        ) | Set-Content -LiteralPath (Join-Path -Path $ProjectRoot -ChildPath 'PackageProject.psd1')
+
+        {
+            Build-MDKModule `
+                -ProjectPath (Join-Path -Path $ProjectRoot -ChildPath 'project.psd1') `
+                -DestinationPath $Destination
+        } | Should -Throw "*FileList path 'Public/*.ps1' must be a literal path*"
     }
 
     It 'continues without Git ignore filtering only when explicitly forced' {

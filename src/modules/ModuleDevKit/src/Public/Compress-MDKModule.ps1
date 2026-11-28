@@ -50,16 +50,12 @@ function Compress-MDKModule {
         return
     }
 
-    if ($OutputPath) {
-        if (-not (Test-Path -Path $OutputPath)) {
-            New-Item -Type Directory -Path $OutputPath | Out-Null
-        }
-    } else {
+    if (-not $OutputPath) {
         $OutputPath = Get-Location
     }
 
     if (-not $Name) {
-        $Name = (Get-Item -Path $ModulePath).BaseName
+        $Name = (Get-Item $ModulePath).BaseName
     }
 
     $TempDir = $null
@@ -67,19 +63,31 @@ function Compress-MDKModule {
     # Where the work is done
     try {
         # Load module manifest
-        $ManifestPath = Join-Path -Path $ModulePath -ChildPath (Get-ChildItem -Path $ModulePath -Filter *.psd1).Name
+        $ManifestPath = Join-Path $ModulePath (Get-ChildItem $ModulePath -Filter *.psd1).Name
         $ModuleManifest = Import-PowerShellDataFile -Path $ManifestPath
 
-        $TempDirPath = Join-Path -Path ([Path]::GetTempPath()) -ChildPath (
-            "New-ModulePackage_${Name}_$([guid]::NewGuid().ToString('N'))"
-        )
-        $TempDir = New-Item -Path $TempDirPath -ItemType Directory -ErrorAction Stop
+        $PackagePath = Join-Path `
+            -Path $OutputPath `
+            -ChildPath "$Name.$($ModuleManifest.ModuleVersion).nupkg"
 
-        New-Item -Type Directory -Path (Join-Path -Path $TempDir.FullName -ChildPath 'package/services/metadata/core-properties') | Out-Null
-        New-Item -Type Directory -Path (Join-Path -Path $TempDir.FullName -ChildPath '_rels') | Out-Null
+        if (-not $PSCmdlet.ShouldProcess($PackagePath, 'Create module package')) {
+            return
+        }
+
+        New-Directory $OutputPath -ErrorAction Stop
+
+        $TempDirPath = Join-Path `
+            -Path ([Path]::GetTempPath()) `
+            -ChildPath "New-ModulePackage_${Name}_$([guid]::NewGuid().ToString('N'))"
+
+        $TempDir = New-Directory $TempDirPath -ErrorAction Stop -PassThru
+
+        New-Directory "$($TempDir.FullName)/package/services/metadata/core-properties"
+        New-Directory "$($TempDir.FullName)/_rels"
 
         $FileList = if ($ModuleManifest.FileList) {
-            $ModuleManifest.FileList
+            @($ModuleManifest.FileList) + @((Get-Item -LiteralPath $ManifestPath).Name) |
+                Select-Object -Unique
         } else {
             '**'
         }
@@ -123,6 +131,44 @@ function Compress-MDKModule {
 </package>
 "@
 
+        if ($ModuleManifest.RequiredModules) {
+            $DependenciesNode = $NuspecTemplate.CreateElement(
+                'dependencies',
+                $NuspecTemplate.DocumentElement.NamespaceURI
+            )
+
+            foreach ($RequiredModule in @($ModuleManifest.RequiredModules)) {
+                $DependencyNode = $NuspecTemplate.CreateElement(
+                    'dependency',
+                    $NuspecTemplate.DocumentElement.NamespaceURI
+                )
+
+                if ($RequiredModule -is [string]) {
+                    $DependencyNode.SetAttribute('id', $RequiredModule)
+                } else {
+                    $DependencyNode.SetAttribute('id', [string] $RequiredModule.ModuleName)
+
+                    $VersionRange = if ($RequiredModule.RequiredVersion) {
+                        "[$($RequiredModule.RequiredVersion)]"
+                    } elseif ($RequiredModule.ModuleVersion -and $RequiredModule.MaximumVersion) {
+                        "[$($RequiredModule.ModuleVersion),$($RequiredModule.MaximumVersion)]"
+                    } elseif ($RequiredModule.ModuleVersion) {
+                        "[$($RequiredModule.ModuleVersion),)"
+                    } elseif ($RequiredModule.MaximumVersion) {
+                        "(,$($RequiredModule.MaximumVersion)]"
+                    }
+
+                    if ($VersionRange) {
+                        $DependencyNode.SetAttribute('version', $VersionRange)
+                    }
+                }
+
+                $DependenciesNode.AppendChild($DependencyNode) | Out-Null
+            }
+
+            $NuspecTemplate.package.metadata.AppendChild($DependenciesNode) | Out-Null
+        }
+
         # Add files node if there are files to include
         $FilesNode = $NuspecTemplate.CreateElement("files")
 
@@ -136,7 +182,7 @@ function Compress-MDKModule {
 
         $NuspecTemplate.package.AppendChild($FilesNode) | Out-Null
 
-        $NuspecPath = Join-Path -Path $TempDir.FullName -ChildPath "$Name.nuspec"
+        $NuspecPath = Join-Path $TempDir.FullName "$Name.nuspec"
         if ($PSCmdlet.ShouldProcess($NuspecPath, "Create 'nuspec' file")) {
             $NuspecTemplate.Save($NuspecPath)
         }
@@ -153,7 +199,7 @@ function Compress-MDKModule {
 </Relationships>
 "@
 
-        $RelsPath = Join-Path -Path $TempDir.FullName -ChildPath '_rels/.rels'
+        $RelsPath = Join-Path $TempDir.FullName '_rels/.rels'
         if ($PSCmdlet.ShouldProcess($RelsPath, "Create 'rel' file")) {
             $RelsTemplate.Save($RelsPath)
         }
@@ -173,7 +219,7 @@ function Compress-MDKModule {
 </coreProperties>
 "@
 
-        $MetadataPath = Join-Path -Path $TempDir.FullName -ChildPath "package/services/metadata/core-properties/$MetadataId.psmdcp"
+        $MetadataPath = Join-Path $TempDir.FullName "package/services/metadata/core-properties/$MetadataId.psmdcp"
         if ($PSCmdlet.ShouldProcess($MetadataPath, "Create 'metadata' file")) {
             $MetadataTemplate.Save($MetadataPath)
         }
@@ -195,46 +241,49 @@ function Compress-MDKModule {
 </Types>
 "@
 
-        $ContentTypesPath = Join-Path -Path $TempDir.FullName -ChildPath '[Content_Types].xml'
+        $ContentTypesPath = Join-Path $TempDir.FullName '[Content_Types].xml'
         if ($PSCmdlet.ShouldProcess($ContentTypesPath, "Create 'ContentTypes' file")) {
             $ContentTypesTemplate.Save($ContentTypesPath)
         }
 
         # Copy files
+        $FilesToCopy = if ($FileList -eq '**') {
+            Get-ChildItem -LiteralPath $ModulePath -File -Recurse -Force -ErrorAction Stop
+        } else {
+            foreach ($File in $FileList) {
+                if ([WildcardPattern]::ContainsWildcardCharacters($File)) {
+                    throw "Module manifest FileList path '$File' must not contain wildcards."
+                }
 
-        $GetChildItemParams = @{
-            Path = $ModulePath
-            File = $true
-            Recurse = $true
-        }
-
-        if ($FileList -eq '*') {
-            $GetChildItemParams.Recurse = $false
-        } elseif ($FileList -ne '**') {
-            $GetChildItemParams.Include = $FileList
-        }
-
-        Get-ChildItem @GetChildItemParams | ForEach-Object {
-            $RelativePath = $_.FullName.Substring($ModulePath.Length).TrimStart('\','/')
-            $DestinationPath = Join-Path -Path $TempDir.FullName -ChildPath "$RelativePath"
-            $DestinationDir = Split-Path -Path $DestinationPath -Parent
-            if (-not (Test-Path -Path $DestinationDir)) {
-                New-Item -Type Directory -Path $DestinationDir | Out-Null
+                Get-Item -LiteralPath (Join-Path -Path $ModulePath -ChildPath $File) `
+                    -ErrorAction Stop
             }
-            Copy-Item -Path $_.FullName -Destination $DestinationPath
+        }
+
+        $FilesToCopy | ForEach-Object {
+            if ($_.PSIsContainer) {
+                throw "Module manifest FileList path '$($_.FullName)' is not a file."
+            }
+
+            $RelativePath = $_.FullName.Substring($ModulePath.Length).TrimStart('\','/')
+            $DestinationPath = Join-Path $TempDir.FullName $RelativePath
+            $DestinationDir = Split-Path $DestinationPath -Parent
+            if (-not (Test-Path -Path $DestinationDir)) {
+                New-Directory $DestinationDir
+            }
+            Copy-Item -LiteralPath $_.FullName -Destination $DestinationPath
         }
 
         # Create .nupkg (zip) file. Compress-Archive in Windows PowerShell 5.1
         # does not support PassThru, so return the created file explicitly.
-        $PackagePath = Join-Path `
-            -Path $OutputPath `
-            -ChildPath "$Name.$($ModuleManifest.ModuleVersion).nupkg"
         $ArchivePath = [Path]::ChangeExtension($PackagePath, '.zip')
+
         Compress-Archive `
             -Path "$($TempDir.FullName)\*" `
             -DestinationPath $ArchivePath `
             -Force `
             -ErrorAction Stop
+
         Move-Item -LiteralPath $ArchivePath -Destination $PackagePath -Force -ErrorAction Stop
 
         if ($PassThru) {
