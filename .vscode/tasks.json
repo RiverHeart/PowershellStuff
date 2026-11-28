@@ -28,6 +28,11 @@
         },
 
         // Update keybindings.json to use F7 for this task
+        // {
+        //     "key": "f7",
+        //     "command": "workbench.action.tasks.runTask",
+        //     "args": "Nitpick Current File"
+        // }
         {
             "label": "Nitpick Current File",
             "type": "shell",
