@@ -64,6 +64,8 @@ private TaskFile state, so other output produced while loading a TaskFile is nev
 `-WhatIf` previews the complete resolved task plan without running it. Explicitly using `-Confirm`
 asks once for that complete plan, so a dependent cannot run after its dependency was declined.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Task results and exit codes
 
 Each task produces an internal result containing:
@@ -126,6 +128,8 @@ build: test changed('./Public', './Private') {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Incremental Builds
 
 PleaseWork does not persist the last successful commit itself, so CI systems that track state can set `$PleaseConfig.BaseRef` and `$PleaseConfig.HeadRef` from their own build variables.
@@ -137,6 +141,8 @@ PleaseWork does not read CI-specific variables automatically.
 Filtered task bodies receive `$ChangedFiles`, containing absolute files matching that
 task's pathspecs. `$Changeset` exposes `Provider`, `Root`, `WorkingRoot`, `BaseRef`, `HeadRef`, `CompareRef`, `Files`, and `Available`; `$Changeset.Files` contains the complete changeset as repository-relative paths. All task bodies receive `$ChangedFiles`, which is empty for an unfiltered task or a task run only because its dependency ran.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Future parallel execution
 
 Parallel execution will extend the same result model into each worker rather than relying on one shared `$LASTEXITCODE`. Each worker runspace has its own `$LASTEXITCODE`, and completion order does not provide a meaningful single "last" task when several tasks run concurrently.
@@ -144,3 +150,5 @@ Parallel execution will extend the same result model into each worker rather tha
 The last native command executed by that task determines its native exit status. A nonzero status or a terminating PowerShell error fails that task. On failure, the scheduler should stop admitting new work, never schedule the failed task's dependents, and request cancellation of tasks already running. Already-running tasks may still produce their own results before cancellation completes.
 
 The runner's overall outcome is therefore aggregate: it fails when any task fails, but it does not pretend that one worker's native exit code is the canonical batch exit code. The exact task exit code remains available in that task's result and can be included in verbose output. A command-line wrapper can map aggregate success or failure to a conventional process exit code such as `0` or `1`.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>

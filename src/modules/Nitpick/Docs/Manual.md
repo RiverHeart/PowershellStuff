@@ -63,6 +63,8 @@ analysis reports violations from selected, applicable, unsuppressed rules. A
 compatibility finding alone does **not** reject a correction: independent
 enforcement of syntax policy when accepting corrections is deferred.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Rule modules in configuration
 
 A configuration can declare the rule packages a project uses, so callers don't
@@ -94,6 +96,8 @@ A file that looks like a PowerShell module manifest (it has `ModuleVersion`,
 `RootModule`, or `GUID`) is rejected, so a module's own `.psd1` is not mistaken
 for Nitpick configuration.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## In-memory configuration
 
 Pass configuration as data with `Start-Nitpicking -ConfigData` instead of a
@@ -121,6 +125,8 @@ Start-Nitpicking -Path .\src -ConfigData $Configuration
 There is no file to resolve relative module paths from, so they require
 `New-NitpickConfiguration -BaseDirectory`; without it they are rejected rather
 than resolved from the current location.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Rule settings and line length
 
@@ -198,6 +204,8 @@ three trailing spaces trigger both rules at a 120-unit limit; if whitespace
 trimming is selected and succeeds, candidate analysis no longer reports the
 line-length warning, while original finding counts retain both detections.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Descriptor invocation context
 
 Rules invoked through a descriptor's `Invoke` method receive a fresh, recursively
@@ -223,6 +231,8 @@ string or two-component `System.Version`. Supported releases are `5.1`, `6.0`,
 policy to initial and candidate analysis. Direct
 `Resolve-NitpickCorrectionProposal` callers can pass the same policy with
 `-Context`; the resolver does not load configuration on their behalf.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Applicability and execution outcomes
 
@@ -278,6 +288,8 @@ bypasses these descriptor gates. The coordinator reports inapplicable rules on
 the verbose stream without changing selected-rule totals or ordinary finding
 output.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Whole-target rule suppression
 
 Put a standalone directive in a file's leading comment/whitespace preamble:
@@ -330,6 +342,8 @@ All five directive actions described in
 PSScriptAnalyzer suppression behavior is unchanged.
 The former `disable-file` spelling is unsupported; it is not an alias.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Line-specific suppression
 
 Use `disable-line` in a standalone or trailing comment, or `disable-next-line`
@@ -357,6 +371,8 @@ edits cross a suppressed line: suppression is not an edit-protection mechanism.
 Candidate analysis reads directives and line positions afresh. For AST fragments,
 comments outside the submitted extent cannot suppress findings inside it.
 Parser errors and invalid-directive warnings remain unsuppressible.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Regional suppression
 
@@ -388,6 +404,8 @@ line-specific suppression. Parser errors and invalid-directive warnings cannot
 be disabled. Trailing regional directives are malformed and warn; use
 `disable-line` for trailing comments.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Guided navigation
 
 `-FixMode Guided` applies Safe corrections like `Apply`, and prompts only when a finding
@@ -418,6 +436,8 @@ Plain strings have no exact source provenance and do not navigate. Navigation re
 to the original source location; it does not track subsequent editor changes or
 launch VS Code from an ordinary PowerShell terminal.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Source-oriented rules
 
 `NitpickRule` supports both root-`ScriptBlockAst` rules and document-wide rules
@@ -442,6 +462,8 @@ from malformed snapshots are diagnostic-only, with no automatic correction.
 Native execution includes nested scopes once; direct calls default to scope-local
 analysis for PSScriptAnalyzer compatibility. Explicit fragments never edit outside
 their submitted extent, and a fragment endpoint is not assumed to be a physical EOL.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Standalone finding identity
 
@@ -480,6 +502,8 @@ Built-in rule producers now supply `Nitpick/...` IDs for standalone native findi
 and corrections; WPF's supporting rule supplies `WPF/AvoidBlockingUI`. Their existing
 ScriptAnalyzer diagnostic conversion still emits local names and suppression IDs.
 External DiagnosticRecord-only scaffolds are not native producers and remain unchanged.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Built-in rules
 
@@ -554,6 +578,8 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   the string is a separate argument; use an explicit value such as
   `-Force:$false` to disable it.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Keeping a destination collection stable
 
 Instead of assigning an `if`'s enumerated output to the destination, initialize
@@ -598,3 +624,5 @@ If null items are intentional, document that policy with suppression:
 ```powershell
 $Items = @($Map['Key']) # nitpick disable-line Nitpick/PossibleNullItemFromIndexedLookup -- Null is a valid item.
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>

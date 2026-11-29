@@ -107,7 +107,7 @@ PleaseWork can be installed by downloading the project from GitHub or through th
 Install-Module PleaseWork -Scope CurrentUser -Repository PSGallery
 ```
 
-## Similar Software
+## Similar Projects
 
 * [Psake](https://github.com/psake/psake)
 * [Invoke-Build](https://github.com/nightroman/Invoke-Build/)

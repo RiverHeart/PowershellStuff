@@ -130,6 +130,8 @@ Behavior notes:
 - Most controls return nothing when auto-attached, otherwise they return the created object.
 - Return behavior is based on the created control's parent state and whether the `WPFCollectChildren` is set to true in the caller scope.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Controls
 
 ### Window
@@ -151,6 +153,8 @@ Window 'MainWindow' {
     $this.Title = 'My App'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### App
 
@@ -180,6 +184,8 @@ App 'Example' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Content
 
 Routes a block into the App shell's main content host.
@@ -196,6 +202,8 @@ App 'Example' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Footer
 
@@ -214,6 +222,8 @@ App 'Example' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### StatusBar
 
@@ -244,6 +254,8 @@ StatusBar {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### StatusBarItem
 
 Creates a WPF `StatusBarItem`.
@@ -261,6 +273,8 @@ StatusBarItem 'ZoomItem' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Grid
 
 Creates a Grid and processes Row and Column specs.
@@ -276,6 +290,8 @@ Grid 'Body' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Row
 
@@ -295,6 +311,8 @@ Row 'Expand*2' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Column
 
 Defines a column spec inside Row.
@@ -312,6 +330,8 @@ Column 'Expand*3' {
     Label 'C' {}
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Border
 
@@ -331,6 +351,8 @@ Border {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### ContentPresenter
 
 Creates a WPF `ContentPresenter` and supports named and nameless forms.
@@ -345,6 +367,8 @@ ContentPresenter 'BodyPresenter' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Button
 
 Creates a Button.
@@ -354,6 +378,8 @@ Button 'SaveButton' {
     $this.Content = 'Save'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Expander
 
@@ -370,6 +396,8 @@ Expander 'Details' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Label
 
 Creates a Label.
@@ -379,6 +407,8 @@ Label 'StatusLabel' {
     $this.Content = 'Ready'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### TextBlock
 
@@ -390,6 +420,8 @@ TextBlock 'InfoText' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### TextBox
 
 Creates a TextBox.
@@ -399,6 +431,8 @@ TextBox 'SearchText' {
     $this.Width = 250
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### ComboBox
 
@@ -411,6 +445,8 @@ ComboBox 'Options' {
     BindProperty SelectedItem SelectedOption
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### ProgressBar
 
@@ -427,6 +463,8 @@ ProgressBar 'LoadingIndicator' {
 
 Custom control templates can provide the standard `PART_Track`, `PART_Indicator`, and `PART_GlowRect` template parts.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Image
 
 Creates an Image control.
@@ -437,6 +475,8 @@ Image 'Preview' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### ScrollViewer
 
 Creates a ScrollViewer.
@@ -446,6 +486,8 @@ ScrollViewer 'Scroller' {
     Image 'Viewer' {}
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### StackPanel
 
@@ -458,6 +500,8 @@ StackPanel 'Toolbar' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### DockPanel
 
 Creates a DockPanel.
@@ -468,6 +512,8 @@ DockPanel 'Layout' {
     Label 'Right' {}
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Canvas
 
@@ -481,6 +527,8 @@ Canvas 'Board' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### DataGrid
 
@@ -496,6 +544,8 @@ DataGrid 'ProcessList' {
     })
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### DataGridTextColumn
 
@@ -516,6 +566,8 @@ DataGrid 'ProcessList' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### ListView
 
 Creates a ListView. Use a nested `GridView` block to define columns.
@@ -533,6 +585,8 @@ ListView 'ProcessList' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### GridView
 
 Creates a GridView and auto-attaches it when declared inside a `ListView` block.
@@ -547,6 +601,8 @@ ListView 'ProcessList' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### GridViewColumn
 
 Creates a GridViewColumn and auto-attaches it when declared inside a `GridView` block.
@@ -560,6 +616,8 @@ GridView {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### GridViewColumnHeader
 
 Creates a GridViewColumnHeader and assigns it to the parent `GridViewColumn` header.
@@ -571,6 +629,8 @@ GridViewColumn {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### TreeView
 
@@ -599,6 +659,8 @@ graph (for example, a recursive `Children` property of unknown depth), use
 [HierarchicalItemTemplate](#hierarchicalitemtemplate) instead of hand-writing
 recursive `TreeViewItem` code.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### TreeViewItem
 
 Creates a TreeViewItem. Set `$this.Header` to control the displayed text and
@@ -613,6 +675,8 @@ TreeViewItem 'Documents' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### HierarchicalItemTemplate
 
@@ -659,6 +723,8 @@ and iterating child collections in PowerShell), `HierarchicalItemTemplate`:
 - is defined once per `TreeView`/`TreeViewItem`, instead of being re-derived by
   every caller that needs a tree
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### DatePicker
 
 Creates a DatePicker.
@@ -668,6 +734,8 @@ DatePicker 'StartDate' {
     $this.SelectedDate = [datetime]::Today
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Menu
 
@@ -683,6 +751,8 @@ Menu 'TopMenu' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### MenuItem
 
 Creates a MenuItem. Supports path shorthand using slash-separated names.
@@ -692,6 +762,8 @@ MenuItem '_File/_Open' {
     On Click { }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### StatusBar
 
@@ -709,6 +781,8 @@ App 'Example' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Thumb
 
@@ -728,6 +802,8 @@ Thumb 'Handle' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Shapes
 
 ### Path
@@ -739,6 +815,8 @@ Path 'images/arrow-left.svg' {
     $this.Stretch = 'Uniform'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Rectangle
 
@@ -761,6 +839,8 @@ Border 'Banner' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Commands and Events
 
@@ -805,6 +885,8 @@ Button 'RunButton' {
 Root definitions cannot declare gestures because they are not associated with
 a window. Supply a gesture when attaching the definition to a control.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### NotifyCanExecuteChanged
 
 Explicitly notifies relay commands that their `CanExecute` result may have
@@ -825,6 +907,8 @@ Reference 'SaveButton', 'RefreshButton' | NotifyCanExecuteChanged
 This keyword does not observe state or trigger automatically. Call it explicitly
 after changing values used by a command's `CanExecute` block.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Key
 
 `Key` registers a handler for `PreviewKeyDown` on the current object. It is syntax sugar that wraps your action in gesture-matching logic and only invokes the action when the key and modifier combination matches. Internally, `Key` registers this wrapper through `On PreviewKeyDown`.
@@ -841,6 +925,8 @@ Key 'Ctrl+Shift+S' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### On
 
 Adds an event handler to the current object.
@@ -850,6 +936,8 @@ On Click {
     Write-Host 'Clicked'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### When
 
@@ -887,6 +975,8 @@ When -State IsFitMode -Changes -From $false -To $true {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### TimedEvent
 
 Creates and starts a DispatcherTimer, registers it by name for `Reference`, and ensures cleanup through window lifecycle registry clearing.
@@ -923,6 +1013,8 @@ TimedEvent 'RefreshData' 3000 {
 ```
 
 **Async context note**: In DispatcherTimer callbacks, capture and pass the window's ContextId explicitly to ensure helpers resolve to the correct window. See [AsyncContextPinning.md](AsyncContextPinning.md) for detailed guidance.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Binding and Resources
 
@@ -982,6 +1074,8 @@ Window 'MyApp' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Bind
 
 Binds a target property to an observable state path.
@@ -990,6 +1084,8 @@ Binds a target property to an observable state path.
 Bind Visibility -To Window.Tag.IsFullScreen -Invert
 Bind IsEnabled -To Window.Tag.IsFileLoaded
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Link
 
@@ -1076,6 +1172,8 @@ Link FigureDrawingPreset -To Content -Map @{
 } -Default 'Custom'
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 #### Link resolution boundary
 
 `Link` endpoints are exact member names, not WPF `Binding.Path` expressions.
@@ -1158,6 +1256,8 @@ a trigger, template, or data-grid column:
 ```powershell
 $binding = Binding 'IsEnabled' -Self
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### BindProperty
 
@@ -1244,6 +1344,8 @@ contract. Use `-ScriptBlock` for other binding properties such as
 `UpdateSourceTrigger`, `FallbackValue`, or `TargetNullValue`, or for advanced
 binding configuration.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Binding
 
 Creates a WPF Binding object for advanced scenarios like DataTrigger.
@@ -1260,6 +1362,8 @@ DataTrigger (Binding 'IsEnabled' -TemplatedParent) $false {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### ValueConverter
 
 Creates an `IValueConverter` from PowerShell scriptblocks for use with WPF bindings.
@@ -1272,6 +1376,8 @@ Binding 'WorkingSet64' -ScriptBlock {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Resources
 
@@ -1301,6 +1407,8 @@ Window 'Main' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Resource
 
 Binds a dependency property to a WPF resource key through `DynamicResource`.
@@ -1327,6 +1435,8 @@ Window 'Main' {
 Resource WindowBackground Background
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Theme
 
 Defines a named theme dictionary.
@@ -1346,6 +1456,8 @@ Theme 'Accent' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Brush
 
 Adds a brush entry to the current `ResourceDictionary` scope, such as `Theme`
@@ -1354,6 +1466,8 @@ or `Resources`.
 ```powershell
 Brush 'Foreground' '#111111'
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### LinearGradientBrush
 
@@ -1393,6 +1507,8 @@ Rectangle 'BannerFill' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### GradientStopCollection
 
 Creates a `GradientStopCollection` for use in `LinearGradientBrush`.
@@ -1414,6 +1530,8 @@ $glassBrush = LinearGradientBrush {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### GradientStop
 
 Adds a gradient stop to the current `LinearGradientBrush` or `GradientStopCollection`.
@@ -1426,6 +1544,8 @@ LinearGradientBrush {
     GradientStop 'LimeGreen' 1.0
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Styles
 
@@ -1442,6 +1562,8 @@ Style Button {
     Setter Margin '0,8,0,0'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### ExtendStyle
 
@@ -1472,6 +1594,8 @@ Style 'ButtonAccent' Button {
     Setter Background '#0A84FF'
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Template
 
@@ -1507,6 +1631,8 @@ Style Button {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### TemplateBinding
 
 Creates a `TemplateBindingExtension` for use inside `Template` visual trees.
@@ -1519,6 +1645,8 @@ Content: (TemplateBinding Content)
 ```
 
 `TemplateBinding` must be used inside a `Template` context.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Setter
 
@@ -1541,6 +1669,8 @@ Setter BorderBrush '#2563EB' -Scope Chrome
 
 `-Scope Chrome` remains available for explicit setter routing in template-backed trigger contexts.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Property Syntax Contract
 
 For Theme and Style script bodies, property assignment uses the colon-delimited command form.
@@ -1558,6 +1688,8 @@ The shorthand dispatcher is implemented by function factories:
 - `New-WPFStylePropertyHandler`
 
 These factories populate shorthand function declarations for the current script scope so the forwarded calls run in the caller context without requiring recreation of user-authored script blocks.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Chrome
 
@@ -1591,6 +1723,8 @@ Style 'PrimaryButton' Button {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Trigger
 
 Adds a property trigger to the current Style, ControlTemplate, or Chrome block.
@@ -1622,6 +1756,8 @@ Style 'PrimaryButton' Button {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### DataTrigger
 
 Adds a data trigger to the current Style or ControlTemplate.
@@ -1648,6 +1784,8 @@ DataTrigger (Binding 'IsEnabled' -TemplatedParent) $false {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### MultiTrigger
 
 Adds a multi-condition property trigger to the current Style or ControlTemplate.
@@ -1671,6 +1809,8 @@ MultiTrigger @(
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### UseStyle
 
 Applies a named style to the current object.
@@ -1685,6 +1825,8 @@ UseStyle 'PrimaryButton'
 UseStyle 'RightAlignedDataGridHeader' $this -TargetType HeaderStyle
 UseStyle 'RightAlignedDataGridCell' $this -TargetType ElementStyle
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Lookup and Composition Helpers
 
@@ -1709,6 +1851,8 @@ $Grid = [System.Windows.Controls.Grid]::new()
 Add-WPFType -InputObject $Grid -Type CollectorOwner
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Get-WPFChromeAdapter
 
 Returns currently registered Chrome adapters.
@@ -1717,6 +1861,8 @@ Returns currently registered Chrome adapters.
 Get-WPFChromeAdapter
 Get-WPFChromeAdapter -TargetType ([System.Windows.Controls.Button])
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Register-WPFChromeAdapter
 
@@ -1746,6 +1892,8 @@ $adapterParams = @{
 Register-WPFChromeAdapter @adapterParams
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Get-WPFCompletionType
 
 Returns currently registered custom completion type mappings used by `$this`
@@ -1756,6 +1904,8 @@ Get-WPFCompletionType
 Get-WPFCompletionType -Name FancyControl
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Register-WPFCompletionType
 
 Registers or replaces a completion type mapping for a DSL keyword/control name.
@@ -1765,6 +1915,8 @@ Register-WPFCompletionType -Name FancyControl -Type ([System.Windows.Controls.Te
 Register-WPFCompletionType -Name FancyControl -Type ([System.Windows.Controls.TextBlock]) -Force
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Unregister-WPFCompletionType
 
 Removes one or more completion type mappings.
@@ -1773,6 +1925,8 @@ Removes one or more completion type mappings.
 Unregister-WPFCompletionType -Name FancyControl
 Unregister-WPFCompletionType -All
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### ConvertTo-KeyGesture
 
@@ -1789,6 +1943,8 @@ $Gesture = ConvertTo-KeyGesture -InputObject 'Ctrl+Shift+S'
 $Gestures = ConvertTo-KeyGesture -InputObject @('Ctrl+S', 'F11')
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Dock
 
 Sets the `DockPanel.Dock` attached property on the current object.
@@ -1804,6 +1960,8 @@ StatusBarItem 'StatusZoomItem' {
 ```powershell
 Dock Top -InputObject $SomeControl
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### CanvasPosition
 
@@ -1828,6 +1986,8 @@ Canvas 'Board' {
 CanvasPosition -Left 5 -ZIndex 2 -InputObject $SomeControl
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### BringToFront
 
 Sets `Panel.ZIndex` on the current object to one greater than the highest
@@ -1844,6 +2004,8 @@ Canvas 'Board' {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### SendToBack
 
 Sets `Panel.ZIndex` on the current object to one less than the lowest
@@ -1859,6 +2021,8 @@ Canvas 'Board' {
     }
 }
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Draggable
 
@@ -1895,6 +2059,8 @@ Draggable -InputObject $SomeControl -OnDragEnd {
 }
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Get-WPFWindow
 
 Gets the current root window for the resolved DSL context.
@@ -1914,6 +2080,8 @@ $Window = Get-WPFWindow
 $ContextId = Get-WPFContextId
 $Window = Get-WPFWindow -ContextId $ContextId
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Get-WPFContextId
 
@@ -1938,6 +2106,8 @@ $ContextId = Get-WPFContextId
 Set-WPFWindowFullScreen -IsFullScreen $true -ContextId $ContextId
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Reference
 
 Gets a registered object by name from the current window context.
@@ -1952,6 +2122,8 @@ $Window = Get-WPFWindow -ContextId $ContextId
 $Buttons = Reference 'BackButton', 'ForwardButton' -ContextId $ContextId
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Import
 
 Dot-sources script files into caller scope.
@@ -1959,6 +2131,8 @@ Dot-sources script files into caller scope.
 ```powershell
 Import './functions/*.ps1'
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Show-WPFWindow
 
@@ -1972,6 +2146,8 @@ Window 'Window' {
     $this.Title = 'Hello'
 } | Show-WPFWindow
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Start-WPFApplication
 
@@ -1987,6 +2163,8 @@ Start-WPFApplication `
 ```
 
 The entry point must be a file beneath the application module root.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### New-WPFProject
 
@@ -2011,6 +2189,8 @@ New-WPFProject MyApp C:\Projects
 New-WPFProject MyApp -Bare
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Get-WPFTextInput
 
 Shows a native WPF modal input dialog with prompt text and returns entered text.
@@ -2023,6 +2203,8 @@ $Interval = Get-WPFTextInput -Prompt 'Enter slideshow interval in seconds:' -Tit
 $Interval = Get-WPFTextInput -Prompt 'Seconds:' -Title 'Slideshow' -DefaultValue '3.0' -Numeric -AllowDecimal -Minimum 0.5 -Maximum 600
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Application Storage
 
 These supporting commands provide durable, per-user storage for application data.
@@ -2032,6 +2214,8 @@ before creating a WPF window. Stored values use JSON by default; specify
 store data snapshots and do not restore custom class instances. Cache expiry,
 schema versions, class reconstruction, and invalidation remain the application's
 responsibility.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### New-WPFAppStorage
 
@@ -2043,6 +2227,8 @@ application namespace.
 $Storage = New-WPFAppStorage -Application 'PokeBrowser'
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Get-WPFStoredItem
 
 Reads and deserializes an item. A missing item returns no output; corrupt data
@@ -2051,6 +2237,8 @@ produces an error.
 ```powershell
 $UserPreferences = Get-WPFStoredItem -Storage $Storage -Name 'UserPreferences'
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Set-WPFStoredItem
 
@@ -2061,6 +2249,8 @@ the same name and format. Concurrent writes to the same item are rejected.
 Set-WPFStoredItem -Storage $Storage -Name 'UserPreferences' -Value $UserPreferences
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Remove-WPFStoredItem
 
 Removes an item when it exists. The command supports `-WhatIf` and `-Confirm`.
@@ -2068,6 +2258,8 @@ Removes an item when it exists. The command supports `-WhatIf` and `-Confirm`.
 ```powershell
 Remove-WPFStoredItem -Storage $Storage -Name 'UserPreferences'
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Completers
 
@@ -2082,6 +2274,8 @@ unquoted value (for example, `#FFFFFF`).
 Complete-WPFColor -WordToComplete 'FFFFFF'
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Compatibility Note
 
 The keyword contract is intentionally simple:
@@ -2091,3 +2285,5 @@ The keyword contract is intentionally simple:
 - Prefer $this for current-object configuration.
 
 If behavior changes are needed, update examples and tests in the same change.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
