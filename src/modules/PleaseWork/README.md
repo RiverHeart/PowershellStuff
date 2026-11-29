@@ -8,7 +8,7 @@
 
 # Please Work
 
-[Install](#installation) • [Documentation](./docs/Manual.md)
+[Install](#installation) • [Documentation](./docs/Manual.md) • [PSGallery](https://www.powershellgallery.com/packages/PleaseWork)
 </div>
 
 ## Table of Contents
