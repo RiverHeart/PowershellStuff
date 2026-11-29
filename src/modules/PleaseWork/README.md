@@ -2,6 +2,8 @@
 > [!WARNING]
 > Experimental project. Functional but APIs, syntax, and behavior may change without notice.
 
+-----
+
 <div align="center">
 
 # Please Work
@@ -17,6 +19,7 @@
   * [Task Invocation](#task-invocation)
   * [Task Parameters](#task-parameters)
 * [Installation](#installation)
+* [Similar Software](#similar-software)
 
 ## Introduction
 
@@ -103,3 +106,8 @@ PleaseWork can be installed by downloading the project from GitHub or through th
 ```powershell
 Install-Module PleaseWork -Scope CurrentUser -Repository PSGallery
 ```
+
+## Similar Software
+
+* [Psake](https://github.com/psake/psake)
+* [Invoke-Build](https://github.com/nightroman/Invoke-Build/)
