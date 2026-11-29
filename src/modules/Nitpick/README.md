@@ -1,6 +1,14 @@
+> [!WARNING]
+> This project is functional but under development. Breaking changes may be made without notice.
+
+-----
+
+<div align="center">
+
 # Nitpick
 
-Nitpick is a Powershell based linter that seeks to replace ScriptAnalyzer (if for no one but myself). It focuses on rule authoring in Powershell and improving the developer experience.
+[Install](#installation) • [Documentation](./docs/Manual.md) • [PSGallery](https://www.powershellgallery.com/packages/Nitpick)
+</div>
 
 ## Table of Contents
 
@@ -11,6 +19,12 @@ Nitpick is a Powershell based linter that seeks to replace ScriptAnalyzer (if fo
 * [PSScriptAnalyzer Integration](#psscriptanalyzer-integration)
 * [Feature Comparison](#feature-comparison)
 * [Dependencies](#dependencies)
+
+## Introduction
+
+Nitpick is a Powershell based linter that seeks to replace ScriptAnalyzer (if for no one but myself). It focuses on rule authoring in Powershell and improving the developer experience.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Examples
 
@@ -34,10 +48,12 @@ Start-Nitpicking -Script {
 <ScriptBlock>
   2:22  information  Nitpick/AvoidParameterAttributeBool  Avoid assigning Boolean values to Parameter attribute arguments
   4:9   information  Nitpick/UseIsNotOperator  Uses '-not (<expression> -is <type>)' instead of '<expression> -isnot <type>'.
-  7:47  warning      Nitpick/AvoidLiveCollectionMutation  This mutation of '$Map' may invalidate thelive foreach enumerator. Enumerate a snapshot (for example, @($Map.Keys)) or defer mutations until after the loop.
+  7:47  warning      Nitpick/AvoidLiveCollectionMutation  This mutation of '$Map' may invalidate the live foreach enumerator. Enumerate a snapshot (for example, @($Map.Keys)) or defer mutations until after the loop.
 
 3 findings (1 warning, 2 information) across 1 target in 785 ms
 ```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Remediation
 
@@ -62,6 +78,8 @@ Start-Nitpicking -FixMode Apply -Script {
 1 finding (1 information; 1 corrected, 0 unresolved) across 1 target in 488 ms
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Why Not Use PSScriptAnalyzer?
 
 Within the PowerShell community, PSScriptAnalyzer (PSSA) has been the linter of choice for many years now. In fact, I use it every time I work in VSCode via the Powershell Extension. PSSA clearly delivers value and can do things that Nitpick cannot now or may ever do. The issue isn't that it lacks value, but I find myself too often frustrated with the default rules and workflow it imposes.
@@ -73,6 +91,8 @@ When those findings show up, you have to choose between suppressing them, living
 Attributes weren't designed for the role they play in suppressing rules. They are awkward to place, finicky to use, verbose, don't regularly occur near the code they apply to, and stick out like a sore thumb because they aren't comments so syntax highlighting gives them the same weight as everything else.
 
 Integrating findings into task runners requires additional handling; and although object-oriented output is great for automation, they do not make good use of terminal real estate when rendered into tables. Some limitations matter especially when developing custom rules and working with test files containing intentionally invalid examples.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## PSScriptAnalyzer Integration
 
@@ -91,6 +111,8 @@ not a PSScriptAnalyzer custom-rule source. The adapter preserves single-edit
 suggested corrections and omits multi-edit corrections rather than splitting an
 atomic Nitpick fix.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Feature Comparison
 
 Below is a quick overview of the key differences between PSScriptAnalyzer and Nitpick.
@@ -99,21 +121,23 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | :---      | :------: | :--------: | :--- |
 | **Core Language** | C# | PowerShell |  |
 | **Built-In Ruleset** | 75 Rules | 14 Rules |  |
-| **VSCode Integration** | Yes | Working on it | I can't provide tight integration for squigglies but PowershellEditorServices does allow for driving the editor when Nitpick is run with `-FixMode Guided` from the Powershell Extension terminal. |
+| **VSCode Integration** | Yes | Working on it | Unfortunately, I can't integrate Nitpick directly for squigglies but the [Nitpick.ScriptAnalyzer](../Nitpick.ScriptAnalyzer/) module is intended to act as a bridge between Nitpick and ScriptAnalyzer to support this. Nitpick can use the `PowershellEditorServices` module to drive the editor when run from the Powershell Extension terminal with `-FixMode Guided` provided. A VSCode task and keybinding allows for running Nitpick against the current file. |
 | **VSCode Debuggable** | No | Yes | ScriptAnalyzer isn't available from the VSCode Powershell Extension |
-| **Configuration File** | Yes | No | |
-| **Rule Categories** | No | Working on it |  |
+| **Configuration File** | Yes | Yes | See the [Manual](./Docs/Manual.md) for details. |
+| **Rule Categories** | No | Working on it | Rules are being categorized but there isn't support for filtering rules by category. Once they can, Nitpick can act as a code formatter by scoping rules to the `Style` category. |
 | **Rule Scoping** | No | Working on it |  |
-| **Nested Module Support** | No | Yes |  |
+| **Nested Module Support** | No | Yes | See the [Manual](./Docs/Manual.md#rule-modules-in-configuration) for details. |
 | **Errors On Failures** | No | Yes | ScriptAnalyzer doesn't throw for failures so Powershell task runners have to call it from a subprocess with `-EnableExit` or sort through the objects and throw itself. |
-| **Text Mode** | No | Yes | Text mode returns text instead of objects, formatted like regular linter output. |
+| **Text Mode** | No | Yes | Text mode returns text instead of objects, formatted like regular linter output. This is the default for Nitpick. |
 
-## Dependencies
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
-Nitpick requires AstEditor to be installed on `PSModulePath`. Its manifest declares
-the dependency, and functions with AstEditor type annotations use
-`using module AstEditor` for parse-time class visibility. No profile configuration
-or sibling installation path is required for installed modules.
+## Installation
 
-For repository development, `tools/Invoke-Test.ps1` temporarily adds `src/modules`
-to the test process's `PSModulePath` and restores it afterward.
+To install Nitpick, run the following command. Because Nitpick depends on [AstEditor](https://github.com/RiverHeart/PowershellStuff/tree/main/src/modules/AstEditor) that module will be installed automatically.
+
+```
+Install-Module -Name Nitpick -Scope CurrentUser -Repository PSGallery
+```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
