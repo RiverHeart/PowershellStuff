@@ -8,12 +8,27 @@ using namespace System.Management.Automation.Language
     Converts a ScriptBlockAst into its string representation for easier visualization
     and debugging.
 
-    Example:
+    For example, given the following script block:
+
+    {
+        Write-Host 'Hello'
+        Write-Host 'World'
+    }.Ast | Format-AstTree
+
+    You'll get the following tree structure:
 
     ScriptBlockAst
     `-- NamedBlockAst
-        `-- PipelineAst
-            `-- CommandAst: Write-Host 'Hello' *
+        >> Write-Host 'Hello'
+        >> Write-Host 'World'
+        |-- PipelineAst  <<  Write-Host 'Hello'
+        |   `-- CommandAst  <<  Write-Host 'Hello'
+        |       |-- StringConstantExpressionAst  <<  Write-Host
+        |       `-- StringConstantExpressionAst  <<  'Hello'
+        `-- PipelineAst  <<  Write-Host 'World'
+            `-- CommandAst  <<  Write-Host 'World'
+                |-- StringConstantExpressionAst  <<  Write-Host
+                `-- StringConstantExpressionAst  <<  'World'
 
 .PARAMETER Ast
     The AST node to format.
