@@ -12,6 +12,7 @@
 
 ## Table of Contents
 
+* [Introduction](#introduction)
 * [Examples](#examples)
   * [Analysis](#analysis)
   * [Remediation](#remediation)
@@ -19,6 +20,7 @@
 * [PSScriptAnalyzer Integration](#psscriptanalyzer-integration)
 * [Feature Comparison](#feature-comparison)
 * [Dependencies](#dependencies)
+* [Installation](#installation)
 
 ## Introduction
 

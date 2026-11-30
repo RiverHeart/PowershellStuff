@@ -19,7 +19,7 @@
   * [Task Invocation](#task-invocation)
   * [Task Parameters](#task-parameters)
 * [Installation](#installation)
-* [Similar Software](#similar-software)
+* [Similar Projects](#similar-projects)
 
 ## Introduction
 
