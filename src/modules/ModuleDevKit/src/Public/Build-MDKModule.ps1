@@ -33,6 +33,12 @@ using namespace System.Management.Automation.Host
     Continues without Git ignore filtering when ignore files are present but Git
     cannot be found. Use this only for unattended package builds.
 
+.PARAMETER IncludeCatalog
+    Create a catalog file alongside the module package.
+
+.PARAMETER IncludeChecksum
+    Create a SHA256 checksum file alongside the module package.
+
 .EXAMPLE
     Build-MDKModule -ProjectPath ./src/modules/project/project.psd1
 #>
@@ -46,8 +52,14 @@ function Invoke-MDKModuleBuild {
         [ValidateNotNullOrEmpty()]
         [string] $DestinationPath,
 
-        [switch] $Force
+        [switch] $Force,
+        [switch] $IncludeCatalog,
+        [switch] $IncludeChecksum
     )
+
+    if ($IncludeCatalog -and (-not (Get-Command New-FileCatalog -ErrorAction SilentlyContinue))) {
+        throw "The 'New-FileCatalog' cmdlet is required to include a catalog but is only supported on Windows."
+    }
 
     $ProjectPathResolved = Resolve-Path -LiteralPath $ProjectPath -ErrorAction Stop
     if ((Test-Path $ProjectPathResolved -PathType Container)) {
@@ -227,6 +239,29 @@ function Invoke-MDKModuleBuild {
 
         $ResolvedDestinationPath = [Path]::GetFullPath($DestinationPath)
         New-Directory $ResolvedDestinationPath -ErrorAction Stop
+
+        if ($IncludeCatalog) {
+            New-FileCatalog `
+                -Path $StagingModulePath `
+                -CatalogVersion 2 `
+                -CatalogFilePath (Join-Path $ResolvedDestinationPath "$($Project.Name).cat") `
+                -ErrorAction Stop
+        }
+
+        if ($IncludeChecksum) {
+            Get-ChildItem `
+                -Path $StagingModulePath `
+                -File `
+                -Recurse |
+                Get-FileHash -Algorithm SHA256 |
+                ForEach-Object {
+                    "$($_.Hash) $($_.Path.Substring($StagingModulePath.Length).TrimStart('\', '/'))"
+                } |
+                Set-Content `
+                    -Path (Join-Path $ResolvedDestinationPath "$($Project.Name).sha256") `
+                    -Force `
+                    -ErrorAction Stop
+        }
 
         Compress-MDKModule `
             -ModulePath $StagingModulePath `
