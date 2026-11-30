@@ -175,9 +175,13 @@ App 'Window' {
 } | Show-WPFWindow
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Who Is This For?
 
 Primarily, GUI development beginners and PowerShell aficionados. Seasoned WPF developers are already at home with C#/XAML and would be unlikely to use this DSL.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Why Make This?
 
@@ -191,12 +195,16 @@ Many reasons, but a few big ones:
 - If we're allowed to write legit apps in an interpreted language, like Python, I think it's only fair Powershell gets a shot.
 - Web technologies are great in a lot of ways: browser sandboxing, cross platform, built-in accessibility features, ease of distribution via the internet and Electron, the simplicity of vanilla HTML/CSS/Javascript... and then there are all the issues with it, both as a technology and for developing applications, which I shan't bother to recount except to claim as motivation for wanting an enjoyable desktop app authoring experience.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Why Use It
 
 - Build WPF applications directly in PowerShell.
 - Keep UI layout, event handling, and style definitions close together.
 - Reduce boilerplate compared to typical C#/XAML-first workflows.
 - Keep setup friction low for beginners and prototyping.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## When Not To Use It
 
@@ -208,6 +216,8 @@ Many reasons, but a few big ones:
 - You need a guarantee I'll work on this forever.
     - Microsoft seems to believe they own our computers more than we do. If I migrate to Linux full-time it'll make it difficult to work on this unless it turns into a work project or I pursue Avalonia as a backend target.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## System Requirements
 
 - Windows OS
@@ -218,6 +228,8 @@ Many reasons, but a few big ones:
 Since Windows PowerShell v5, PowerShell ISE (editor), and WPF come pre-installed on Windows, you already meet the system requirements.
 
 For a more powerful editing experience, you can install [VSCode](https://code.visualstudio.com/download) with the PowerShell extension. When you open this project, you'll be prompted to install extensions recommended by it.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Project Status
 
@@ -233,6 +245,8 @@ Usable for experimentation and personal tools, still evolving.
     - Kind of pointless to go through the trouble if no one else is using this.
     - And I haven't decided on a name yet.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Project Goals
 
 - Make a fun, practical, leaky abstraction.
@@ -242,6 +256,8 @@ Usable for experimentation and personal tools, still evolving.
 - Keep barrier to entry low by staying compatible with PowerShell 5.
 - Let users compose UI from regular functions rather than opaque tooling.
 - Provide enough examples to prove real-world usefulness.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Getting Started
 
@@ -297,6 +313,8 @@ Use `-Bare` for a more minimal starter without the default File menu shell:
 New-WPFProject MyApp -Bare
 ```
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Similar Projects
 
 ### Contemporary Projects
@@ -310,6 +328,8 @@ I always knew that there were WPF PowerShell modules out there but I didn't thin
 * **PowerBoots (2008):** Early attempt to integrate WPF with PowerShell.
 * **WPK (2009):** Microsoft's attempt to standardize a UI-generation kit for administrative tool building.
 * **[ShowUI](https://github.com/ShowUI/ShowUI) (2011-2014):** A combined evolution of PowerBoots and WPK.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Documentation
 
@@ -329,3 +349,5 @@ I always knew that there were WPF PowerShell modules out there but I didn't thin
 - [RFC: Link Scriptblock Endpoints (Deferred)](./Docs/rfc/RFC-006-Link-Scriptblock-Endpoints.md)
 - [Examples](./Examples)
 - [DSL Development Resources](./Docs/DSLDevelopmentResources.md)
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>

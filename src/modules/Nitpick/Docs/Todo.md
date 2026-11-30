@@ -3,10 +3,10 @@
 - [ ] Implement `AvoidObviousParameters` which discourages the use of path parameters for cmdlets like `Join-Path` and `Copy-Item` where the arguments are obvious and only contribute noise. Exceptions include commands that span multiple lines or use `-LiteralPath`.
 - [ ] Investigate if there's a way to detect a leaked `$LASTEXITCODE` or an enforceable convention that protects against leaks.
   - For reference, PleaseWork had an issue where `Test-GitIgnoredPath` called `git check-ignore` which correctly returned exit code 1 meaning “not ignored” but caused the task to fail because nothing else set the exit code before the task finished.
-- [ ] Implement `MisleadingBooleanCast` correctness rule for `[bool] "False"`
 - [ ] Implement `EmptyCatchBlock` quality rule.
 - [ ] Implement `UnnecessaryArrayWrapper` quality rule.
   - Examples: `@(Foo).Count` | `foreach ($foo in @($foobar))`.
+  - The foreach example is invalid however if it's being used to avoid mutating `$foorbar` during enumeration.
 - [ ] In VSCode, I've noticed that automatic linking fails when the file name is longer than the terminal width and is wrapped onto a new line. Investigate if there's anything to be done about this or make a limitation note.
 - [ ] When displaying findings, descriptions that are long can wrap, especially on small terminals. Investigate using `[Console]::WindowWidth` to calculate a gutter area so we can perform manual wrapping that keeps the gutter clean.
 - [ ] Bare names in config can still match a local folder. The config reader keeps WPF as a name, but Resolve-NitpickModuleSource runs the existence check later. If the folder you run from contains a WPF folder, that folder is used instead of the installed module. -Module has always behaved this way. Fixing it for config would mean passing "this came from config" through to that later step.
