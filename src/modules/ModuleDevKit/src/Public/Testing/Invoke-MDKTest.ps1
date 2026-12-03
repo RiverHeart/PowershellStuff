@@ -154,8 +154,68 @@ function Invoke-MDKTest {
 
         [Parameter(ParameterSetName = 'Run')]
         [ValidateSet('None', 'Full')]
-        [string] $CoverageMode = 'None'
+        [string] $CoverageMode = 'None',
+
+        # Preserves the outermost caller's session state across recursive calls.
+        [Parameter(DontShow)]
+        [System.Management.Automation.SessionState] $CallerSessionState
     )
+
+    if ($null -eq $CallerSessionState) {
+        $CallerSessionState = $PSCmdlet.SessionState
+    }
+
+    # Runs Pester in the caller's session state; see the Q&A below for why.
+    $InvokePesterInCaller = {
+        param([PesterConfiguration] $Configuration)
+
+        $PesterCommand = Get-Command -Name Invoke-Pester -Module Pester -CommandType Function |
+            Sort-Object -Property { $_.Module.Version } -Descending |
+            Select-Object -First 1
+
+        <#
+        **Question:** Why create the invoker with `[scriptblock]::Create()`?
+        **Answer:** Pester runs test files in the session state of whoever calls it. A literal
+        or `NewScriptBlock()` scriptblock stays bound to ModuleDevKit, so tests would run
+        inside the module. Only an unbound scriptblock honors `$CallerSessionState`.
+
+        **Question:** Why bind parameters in a nested `& { param(...) }` instead of at the top?
+        **Answer:** `InvokeScript(SessionState, ...)` runs in the *current* scope of the target
+        session state; a top-level `param()` binds into that scope rather than a new one. When
+        ModuleDevKit is the caller (recursion, or Invoke-MDKTestCoverage without forwarding),
+        that scope is this helper's, whose `$Configuration` parameter is optimized, and
+        rebinding it throws:
+
+            Cannot overwrite variable Configuration because the variable has been optimized.
+
+        The outer block only touches `$args`; the nested block binds in a fresh child scope.
+        (Invoke-Pester's own `-Configuration` lives in Pester's session state and is unrelated.)
+
+        **Question:** Why reset `$ErrorActionPreference` in two places?
+        **Answer:** Callers such as PleaseWork tasks set `Stop`, which turns non-terminating
+        errors inside tests into failures.
+          - Test code inherits from the caller's scope, so the child scope sets `Continue`.
+          - Functions in modules under test resolve through their module scope and then the
+            global scope, so the global value is overridden and restored around the run,
+            like `$global:DebugPreference` below.
+        `Invoke-Pester -ErrorAction Continue` does not help; it only affects Pester's own
+        session state.
+        #>
+        $UnboundInvoker = [scriptblock]::Create('& { param($Command, $Configuration) $ErrorActionPreference = ''Continue''; & $Command -Configuration $Configuration } @args')
+        $PreviousGlobalErrorActionPreference = $global:ErrorActionPreference
+        try {
+            $global:ErrorActionPreference = 'Continue'
+            $PSCmdlet.InvokeCommand.InvokeScript(
+                $CallerSessionState,
+                $UnboundInvoker,
+                @($PesterCommand, $Configuration)
+            ) |
+                Where-Object { $_ -is [Pester.Run] } |
+                Select-Object -Last 1
+        } finally {
+            $global:ErrorActionPreference = $PreviousGlobalErrorActionPreference
+        }
+    }
 
     $OriginalPSModulePath = $env:PSModulePath
     $PushedLocation = $false
@@ -326,6 +386,7 @@ function Invoke-MDKTest {
                     $InvokeParameters = @{
                         Project = $Target.ProjectName
                         ListTags = $true
+                        CallerSessionState = $CallerSessionState
                     }
 
                     if (-not [string]::IsNullOrWhiteSpace($Target.TestSuiteName)) {
@@ -346,6 +407,7 @@ function Invoke-MDKTest {
                     PassThru = $true
                     ErrorAction = 'Continue'
                     CoverageMode = $CoverageMode
+                    CallerSessionState = $CallerSessionState
                 }
 
                 if (-not [string]::IsNullOrWhiteSpace($Target.TestSuiteName)) {
@@ -445,7 +507,7 @@ function Invoke-MDKTest {
             $DiscoveryConfiguration.Output.Verbosity = 'None'
             $DiscoveryConfiguration.Run.SkipRun = $true
 
-            $DiscoveryResult = Invoke-Pester -Configuration $DiscoveryConfiguration
+            $DiscoveryResult = & $InvokePesterInCaller -Configuration $DiscoveryConfiguration
 
             $AllTags = [List[string]]::new()
             $AllBlocks = [List[object]]::new()
@@ -518,72 +580,28 @@ function Invoke-MDKTest {
                 Write-Debug 'Debug output disabled for this invocation.'
             }
 
-            $Configuration = [PesterConfiguration]::Default
-            $Configuration.Run.Path = $ResolvedPath
-            $Configuration.Run.PassThru = $true
-            $Configuration.Output.Verbosity = if ($DetailedOutput) {
-                'Detailed'
-            } elseif ($SuiteConfig.Output.Verbosity) {
-                [string] $SuiteConfig.Output.Verbosity
-            } else {
-                'None'
+            $ConfigurationParameters = @{
+                Project = $Target.ProjectName
+                Path = $ResolvedPath
+                Tag = $Tag
+                ExcludeTag = $ExcludeTag
+                DetailedOutput = $DetailedOutput
+                CoverageMode = $CoverageMode
             }
-
-            $EffectiveIncludeTags = if ($null -ne $Tag -and $Tag.Count -gt 0) { $Tag } else { @($SuiteConfig.Filter.Tag) }
-            if ($EffectiveIncludeTags.Count -gt 0) {
-                $Configuration.Filter.Tag = @($EffectiveIncludeTags)
-                Write-Host ("Include Tags: {0}" -f (@($EffectiveIncludeTags) -join ', '))
+            if ($TestSuiteName) {
+                $ConfigurationParameters.TestSuite = $TestSuiteName
             }
+            $ConfigurationTarget = New-MDKTestConfiguration @ConfigurationParameters
+            $Configuration = $ConfigurationTarget.Configuration
 
-            $EffectiveExcludeTags = if ($null -ne $ExcludeTag -and $ExcludeTag.Count -gt 0) { $ExcludeTag } else { @($SuiteConfig.Filter.ExcludeTag) }
-            if ($EffectiveExcludeTags.Count -gt 0) {
-                $Configuration.Filter.ExcludeTag = @($EffectiveExcludeTags)
-                Write-Host ("Exclude Tags: {0}" -f (@($EffectiveExcludeTags) -join ', '))
+            if ($Configuration.Filter.Tag.Value.Count -gt 0) {
+                Write-Host ("Include Tags: {0}" -f ($Configuration.Filter.Tag.Value -join ', '))
+            }
+            if ($Configuration.Filter.ExcludeTag.Value.Count -gt 0) {
+                Write-Host ("Exclude Tags: {0}" -f ($Configuration.Filter.ExcludeTag.Value -join ', '))
             }
 
             if ($CoverageMode -eq 'Full') {
-                if (
-                    -not ($SuiteConfig.PSObject.Properties.Name -contains 'Coverage') -or
-                    $null -eq $SuiteConfig.Coverage
-                ) {
-                    throw "Test target '$TargetDisplayName' does not define Coverage configuration."
-                }
-
-                $Configuration.CodeCoverage.Enabled = $true
-                $CoveragePath = @($SuiteConfig.Coverage.Path | ForEach-Object {
-                    if ([Path]::IsPathRooted($_)) {
-                        $_
-                    } else {
-                        Join-Path -Path $SuiteBaseDirectory -ChildPath $_
-                    }
-                })
-                if ($CoveragePath.Count -eq 0) {
-                    throw "Test target '$TargetDisplayName' must define at least one Coverage.Path entry."
-                }
-
-                $Configuration.CodeCoverage.Path = $CoveragePath
-                $Configuration.CodeCoverage.OutputPath = Resolve-CoverageOutputPath `
-                    -SuiteConfig $SuiteConfig `
-                    -RepositoryRoot $RepoRoot `
-                    -ProjectName $Target.ProjectName `
-                    -TestSuite $(if ($TestSuiteName) { $TestSuiteName } else { $Target.ProjectName })
-
-                $Configuration.CodeCoverage.UseBreakpoints = $false
-                $CoverageOptions = @(
-                    'CoveragePercentTarget'
-                    'ExcludeTests'
-                    'OutputEncoding'
-                    'OutputFormat'
-                    'RecursePaths'
-                    'SingleHitBreakpoints'
-                    'UseBreakpoints'
-                )
-                foreach ($CoverageOption in $CoverageOptions) {
-                    if ($SuiteConfig.Coverage.PSObject.Properties.Name -contains $CoverageOption) {
-                        $Configuration.CodeCoverage.$CoverageOption = $SuiteConfig.Coverage.$CoverageOption
-                    }
-                }
-
                 $CoverageOutputDirectory = Split-Path `
                     -Path $Configuration.CodeCoverage.OutputPath.Value `
                     -Parent
@@ -595,7 +613,7 @@ function Invoke-MDKTest {
                     Out-Null
             }
 
-            $Result = Invoke-Pester -Configuration $Configuration
+            $Result = & $InvokePesterInCaller -Configuration $Configuration
         } finally {
             $DebugPreference = $PreviousDebugPreference
             $global:DebugPreference = $PreviousGlobalDebugPreference
@@ -606,30 +624,6 @@ function Invoke-MDKTest {
             return
         }
 
-        $AllTests = @()
-        if ($Result.PSObject.Properties.Name -contains 'Tests' -and $null -ne $Result.Tests) {
-            $AllTests = @($Result.Tests)
-        }
-
-        $NonPassing = @()
-        if ($AllTests.Count -gt 0) {
-            $NonPassing = @($AllTests | Where-Object {
-                $_.Result -ne 'Passed' -and $_.Result -ne 'NotRun'
-            })
-        }
-
-        $Passing = @()
-        if ($AllTests.Count -gt 0) {
-            $Passing = @($AllTests | Where-Object { $_.Result -eq 'Passed' })
-        }
-
-        if ($ShowPassed -and $Passing.Count -gt 0) {
-            foreach ($Test in $Passing) {
-                Write-Host ("[+] {0}" -f $Test.ExpandedPath)
-            }
-        }
-
-        # Discovery and setup failures never reach FailedCount, so they are reported separately.
         $FailedContainers = @()
         if ($Result.PSObject.Properties.Name -contains 'Containers' -and
             $null -ne $Result.Containers
@@ -646,89 +640,7 @@ function Invoke-MDKTest {
             $FailedBlocks = @($Result.FailedBlocks | Where-Object { @($_.ErrorRecord).Count -gt 0 })
         }
 
-        <#
-        .SYNOPSIS
-            Returns a one-line summary of the first error record, preferring parse error details.
-        #>
-        function Get-FirstErrorLine {
-            param([object[]] $ErrorRecords)
-
-            foreach ($Record in @($ErrorRecords)) {
-                $Exception = $Record.Exception
-
-                # Parse errors put the location first and the message several lines down.
-                if ($Exception -is [ParseException] -and @($Exception.Errors).Count -gt 0) {
-                    $ParseError = @($Exception.Errors)[0]
-                    return ('{0}:{1}: {2}' -f
-                        $ParseError.Extent.File,
-                        $ParseError.Extent.StartLineNumber,
-                        $ParseError.Message
-                    )
-                }
-
-                $Message = if ($Exception) { $Exception.Message } else { "$Record" }
-                if (-not [string]::IsNullOrWhiteSpace($Message)) {
-                    return ($Message -split "`r?`n")[0]
-                }
-            }
-
-            return ''
-        }
-
-        foreach ($Container in $FailedContainers) {
-            Write-Host ("[-] Container failed: {0}`n    {1}" -f
-                $Container.Item,
-                (Get-FirstErrorLine $Container.ErrorRecord)
-            )
-        }
-
-        foreach ($Block in $FailedBlocks) {
-            Write-Host ("[-] Block failed: {0}`n    {1}" -f
-                $Block.ExpandedPath,
-                (Get-FirstErrorLine $Block.ErrorRecord)
-            )
-        }
-
-        if ($NonPassing.Count -gt 0) {
-            foreach ($Test in $NonPassing) {
-                $ErrorMessage = Get-FirstErrorLine $Test.ErrorRecord
-                if ([string]::IsNullOrWhiteSpace($ErrorMessage) -and $Test.Block) {
-                    $ErrorMessage = Get-FirstErrorLine $Test.Block.ErrorRecord
-                }
-
-                if ([string]::IsNullOrWhiteSpace($ErrorMessage)) {
-                    Write-Host ("[-] {0} ({1})" -f $Test.ExpandedPath, $Test.Result)
-                } else {
-                    Write-Host ("[-] {0} ({1})`n    {2}" -f $Test.ExpandedPath, $Test.Result, $ErrorMessage)
-                }
-            }
-        } elseif ($FailedContainers.Count -eq 0 -and $FailedBlocks.Count -eq 0 -and -not $ShowPassed) {
-            Write-Host 'All tests passed. No non-passing tests to report.'
-        }
-
-        $DurationSeconds = 0
-        if ($Result.PSObject.Properties.Name -contains 'Duration' -and
-            $null -ne $Result.Duration
-        ) {
-            $DurationSeconds = $Result.Duration.TotalSeconds
-        }
-
-        Write-Host ("Tests completed in {0:N2}s" -f $DurationSeconds)
-        Write-Host (
-            "Tests Passed: {0}, Failed: {1}, Skipped: {2}, Inconclusive: {3}, NotRun: {4}" -f
-            $Result.PassedCount,
-            $Result.FailedCount,
-            $Result.SkippedCount,
-            $Result.InconclusiveCount,
-            $Result.NotRunCount
-        )
-
-        if ($FailedContainers.Count -gt 0 -or $FailedBlocks.Count -gt 0) {
-            Write-Host (
-                "Failed Containers: {0}, Failed Blocks: {1}" -f
-                $FailedContainers.Count, $FailedBlocks.Count
-            )
-        }
+        $Result | Format-MDKTestResult -ShowPassed:$ShowPassed | ForEach-Object { Write-Host $_ }
 
         if ($PassThru) {
             $Result

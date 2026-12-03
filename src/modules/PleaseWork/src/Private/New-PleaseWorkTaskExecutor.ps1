@@ -36,6 +36,10 @@ function New-PleaseWorkTaskExecutor {
         } else {
             [RunspaceFactory]::CreateRunspace($InitialSessionState)
         }
+        # UI frameworks such as WPF require an STA thread, which only exists on Windows.
+        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+            $Runspace.ApartmentState = [System.Threading.ApartmentState]::STA
+        }
 
         try {
             $Runspace.Open()

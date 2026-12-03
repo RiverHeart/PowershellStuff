@@ -15,9 +15,11 @@
     )
     FunctionsToExport = @(
         # Testing
+        'Format-MDKTestResult'
         'Invoke-MDKNewCodeGate'
         'Invoke-MDKTest'
         'Invoke-MDKTestCoverage'
+        'New-MDKTestConfiguration'
 
         # General
         'Invoke-MDKModuleBuild'
@@ -73,9 +75,11 @@
         'src/Public/Test-GitIgnoredPath.ps1'
 
         # Public/Testing
+        'src/Public/Testing/Format-MDKTestResult.ps1'
         'src/Public/Testing/Invoke-MDKNewCodeGate.ps1'
         'src/Public/Testing/Invoke-MDKTest.ps1'
         'src/Public/Testing/Invoke-MDKTestCoverage.ps1'
+        'src/Public/Testing/New-MDKTestConfiguration.ps1'
     )
     PrivateData = @{
         PSData = @{
