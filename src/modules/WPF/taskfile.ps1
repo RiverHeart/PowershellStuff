@@ -3,13 +3,14 @@ $PleaseConfig = @{
 }
 
 test: {
-    param([string] $Path)
+    [TaskOptions(ApartmentState = 'STA')]
+    param(
+        [string] $Project,
+        [string] $TestSuite,
+        [string[]] $Path
+    )
 
-    if ($Path) {
-        & "$GitRoot/tools/Invoke-Test.ps1" -Suite WPF -Path $Path
-    } else {
-        & "$GitRoot/tools/Invoke-Test.ps1" -Suite WPF
-    }
+    Invoke-MDKTest @PSBoundParameters
 }
 
 lint: {

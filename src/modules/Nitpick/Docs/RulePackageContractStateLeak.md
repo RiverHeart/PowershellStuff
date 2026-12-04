@@ -1,13 +1,14 @@
 # Rule Package Contract Test State Leak
 
-The leak originates in the "pins a literal path" test's teardown, not in the
-later test that reports it.
+The original leak originated in the "pins a literal path" test's teardown, not
+in the later test that reported it. The corrective directions below are now
+implemented.
 
 ## Where It Occurs
 
 In [RulePackages.Contracts.Tests.ps1](../Tests/RulePackages.Contracts.Tests.ps1),
 the test named "pins a literal path despite a same-named module already being
-loaded elsewhere" performs the following sequence:
+loaded elsewhere" originally performed the following sequence:
 
 1. Line 284 imports the **First** package into the test's scope.
 2. `Find-Nitpick` acquires the same-named **Second** package through a dynamic
@@ -95,6 +96,5 @@ The two corrective directions are:
 2. **Perform test-package removal outside `InModuleScope Nitpick`**, leaving
    only registry cleanup inside it.
 
-These are findings and corrective directions, not implemented fixes. The
-investigation did not change repository files, existing edits were preserved,
-and temporary diagnostic fixtures were removed.
+Both corrective directions are now implemented: the wrapper suppresses implicit
+exports, and test-package removal runs in the importing test scope.

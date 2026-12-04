@@ -42,6 +42,24 @@ build: {
             $Snapshot.Tasks.ScriptBlockText | Should -Match 'Get-SnapshotSetting'
         }
 
+        It 'captures TaskOptions without retaining the attribute in task text' {
+            $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
+            @'
+test: {
+    [TaskOptions(ApartmentState = 'MTA')]
+    param([string] $Path)
+
+    "Path=$Path"
+}
+'@ | Set-Content -LiteralPath $TaskFile
+
+            $Snapshot = New-PleaseWorkTaskSnapshot -Path $TaskFile
+
+            $Snapshot.Tasks.Options.ApartmentState | Should -Be 'MTA'
+            $Snapshot.Tasks.ScriptBlockText | Should -Not -Match 'TaskOptions'
+            $Snapshot.Tasks.ScriptBlockText | Should -Match 'param\(\[string\] \$Path\)'
+        }
+
         It 'returns independent copies of mutable TaskFile values' {
             $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
             @'
