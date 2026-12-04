@@ -97,6 +97,7 @@ Scope of this page:
     * [Import](#import)
     * [Show-WPFWindow](#show-wpfwindow)
     * [Start-WPFApplication](#start-wpfapplication)
+    * [Get-WPFApplication](#get-wpfapplication)
     * [New-WPFProject](#new-wpfproject)
     * [Get-WPFTextInput](#get-wpftextinput)
 * [Application Storage](#application-storage)
@@ -1435,6 +1436,36 @@ Window 'Main' {
 Resource WindowBackground Background
 ```
 
+#### Raw WPF resources
+
+For resources the DSL cannot express, create them using WPF APIs and add them
+to the current dictionary. Inside `Resources`, `$this` is that dictionary:
+
+```powershell
+Resources {
+    $ExpanderStyle = [System.Windows.Markup.XamlReader]::Parse(@'
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+       TargetType="Expander">
+    <Setter Property="Margin" Value="0,0,0,4" />
+</Style>
+'@)
+    $this['PropertyCategoryExpanderStyle'] = $ExpanderStyle
+}
+```
+
+Apply the resource using `Resource PropertyCategoryExpanderStyle Style` inside
+an `Expander`, or use dynamic lookup on a programmatically created control:
+
+```powershell
+$Expander.SetResourceReference(
+    [System.Windows.FrameworkElement]::StyleProperty,
+    'PropertyCategoryExpanderStyle'
+)
+```
+
+Prefer the DSL's native resource and template keywords when they cover the
+required structure.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Theme
@@ -2152,17 +2183,33 @@ Window 'Window' {
 ### Start-WPFApplication
 
 Imports an application module and runs a module-relative entry point inside its
-session state. This lets the entry point use application functions without
-exporting them from the module.
+session state. The entry point can use application functions without exporting
+them from the module. Specify `-EntryPoint`, or set
+`PrivateData.Application.EntryPoint` in the manifest:
 
 ```powershell
 Start-WPFApplication `
     -ModulePath "$PSScriptRoot/MyApp.psd1" `
-    -EntryPoint 'src/Views/main.gui.ps1' `
     -Force
 ```
 
-The entry point must be a file beneath the application module root.
+The entry point must be a relative file path beneath the module root. An
+explicit `-EntryPoint` overrides the manifest value.
+
+An application module tagged `WPFApplication` on `$env:PSModulePath` can also
+be started by name:
+
+```powershell
+Start-WPFApplication -Name MyApp
+```
+
+### Get-WPFApplication
+
+Lists available modules tagged `WPFApplication` without importing them:
+
+```powershell
+Get-WPFApplication -Name MyApp
+```
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
