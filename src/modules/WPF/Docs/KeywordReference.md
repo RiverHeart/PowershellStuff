@@ -1435,6 +1435,36 @@ Window 'Main' {
 Resource WindowBackground Background
 ```
 
+#### Raw WPF resources
+
+For resources the DSL cannot express, create them using WPF APIs and add them
+to the current dictionary. Inside `Resources`, `$this` is that dictionary:
+
+```powershell
+Resources {
+    $ExpanderStyle = [System.Windows.Markup.XamlReader]::Parse(@'
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+       TargetType="Expander">
+    <Setter Property="Margin" Value="0,0,0,4" />
+</Style>
+'@)
+    $this['PropertyCategoryExpanderStyle'] = $ExpanderStyle
+}
+```
+
+Apply the resource using `Resource PropertyCategoryExpanderStyle Style` inside
+an `Expander`, or use dynamic lookup on a programmatically created control:
+
+```powershell
+$Expander.SetResourceReference(
+    [System.Windows.FrameworkElement]::StyleProperty,
+    'PropertyCategoryExpanderStyle'
+)
+```
+
+Prefer the DSL's native resource and template keywords when they cover the
+required structure.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ### Theme

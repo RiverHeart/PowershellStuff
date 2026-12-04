@@ -6,8 +6,9 @@ using namespace System.Windows.Controls
 
 .DESCRIPTION
     Given a descriptor from Get-WpfDesignerPropertyDescriptor, constructs the
-    matching editor control for its EditorKind and two-way binds it to the
-    property on Target. Controls are constructed directly via .NET rather
+    matching editor control for its EditorKind and binds it to the property
+    on Target. Read-only text editors use a one-way binding; other editors
+    use two-way bindings. Controls are constructed directly via .NET rather
     than the DSL keyword functions, since this runs outside a declarative DSL
     tree and not every control type has a DSL keyword (CheckBox) or supports
     auto-attach suppression (TextBox).
@@ -38,8 +39,13 @@ function Get-WpfDesignerPropertyEditor {
         'Text' {
             $TextBox = [System.Windows.Controls.TextBox]::new()
             $TextBox.DataContext = $Target
-            BindProperty -InputObject $TextBox Text $Descriptor.Name -Mode TwoWay
-            Add-WpfDesignerEnterCommit -InputObject $TextBox
+            $TextBox.IsReadOnly = [bool] $Descriptor.IsReadOnly
+            if ($TextBox.IsReadOnly) {
+                BindProperty -InputObject $TextBox Text $Descriptor.Name
+            } else {
+                BindProperty -InputObject $TextBox Text $Descriptor.Name -Mode TwoWay
+                Add-WpfDesignerEnterCommit -InputObject $TextBox
+            }
             $TextBox
         }
         'Number' {
