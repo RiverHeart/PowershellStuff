@@ -16,7 +16,7 @@ using namespace System.Management.Automation.Language
     excluded. No automatic correction is offered because snapshot iteration
     changes behavior and allocates additional memory.
 #>
-function Test-AvoidLiveCollectionMutation {
+function Test-CollectionMutationDuringEnumeration {
     [CmdletBinding(DefaultParameterSetName='ScriptBlockAst')]
     [OutputType('NitpickFinding', 'PSCustomObject')]
     param(
@@ -48,8 +48,10 @@ function Test-AvoidLiveCollectionMutation {
     $ShouldRecurse =
         if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
         else { $Behavior.SearchNestedScriptBlocks }
+
     $Unwrap = {
         param($Node)
+
         while ($true) {
             if ($Node -is [ParenExpressionAst]) {
                 $Node = $Node.Pipeline
@@ -65,18 +67,23 @@ function Test-AvoidLiveCollectionMutation {
             }
         }
     }
+
     $GetReceiverPath = {
         param($Node)
+
         $Suffix = ''
         $Node = & $Unwrap $Node
-        while ($Node -is [MemberExpressionAst] -and
-            $Node -isnot [InvokeMemberExpressionAst] -and -not $Node.Static -and
+        while (
+            $Node -is [MemberExpressionAst] -and
+            $Node -isnot [InvokeMemberExpressionAst] -and
+            -not $Node.Static -and
             $Node.Member -is [StringConstantExpressionAst]
         ) {
             $Name = $Node.Member.Value
             $Suffix = "/$($Name.Length):$Name$Suffix"
             $Node = & $Unwrap $Node.Expression
         }
+
         if ($Node -is [VariableExpressionAst]) {
             $Name = $Node.VariablePath.UserPath
             return "$($Name.Length):$Name$Suffix"
@@ -86,34 +93,45 @@ function Test-AvoidLiveCollectionMutation {
     $ReportedOffsets = @{}
     $Loops = $ScriptBlockAst.FindAll({
         param($Node)
+
         $Node -is [ForEachStatementAst]
     }, $ShouldRecurse)
+
     foreach ($Loop in $Loops) {
         $Collection = & $Unwrap $Loop.Condition
         $DictionaryView = $false
-        if ($Collection -is [MemberExpressionAst] -and -not $Collection.Static -and
+
+        if ($Collection -is [MemberExpressionAst] -and
+            -not $Collection.Static -and
             $Collection.Member -is [StringConstantExpressionAst]
         ) {
             if ($Collection -is [InvokeMemberExpressionAst]) {
                 if ($Collection.Member.Value -ne 'GetEnumerator' -or
                     $Collection.Arguments.Count -ne 0
                 ) { continue }
+
                 $Collection = & $Unwrap $Collection.Expression
             } elseif ($Collection.Member.Value -in 'Keys', 'Values') {
                 $DictionaryView = $true
                 $Collection = & $Unwrap $Collection.Expression
             }
         }
+
         $ReceiverPath = & $GetReceiverPath $Collection
+
         if (-not $ReceiverPath) { continue }
 
         # A foreach variable with the receiver's name hides/rebinds that receiver.
         if ((& $GetReceiverPath $Loop.Variable) -eq $ReceiverPath) { continue }
 
         $Type = $null
+
         if ($Collection -is [VariableExpressionAst]) {
             $Scope = $Loop.Parent
-            while ($Scope -and $Scope -isnot [ScriptBlockAst]) { $Scope = $Scope.Parent }
+            while ($Scope -and $Scope -isnot [ScriptBlockAst]) {
+                $Scope = $Scope.Parent
+            }
+
             if ($Scope -and $Scope.ParamBlock) {
                 foreach ($Parameter in $Scope.ParamBlock.Parameters) {
                     if ($Parameter.Name.VariablePath.UserPath -eq $Collection.VariablePath.UserPath) {
@@ -123,28 +141,41 @@ function Test-AvoidLiveCollectionMutation {
                 }
             }
         }
+
         if ($Type -and $Type.Namespace -eq 'System.Collections.Concurrent') { continue }
-        $IsDictionary = $DictionaryView -or
-            ($Type -and [IDictionary].IsAssignableFrom($Type))
-        $IsMutableList = $Type -and -not $Type.IsArray -and $Type -ne [array] -and
+
+        $IsDictionary = $DictionaryView -or ($Type -and [IDictionary].IsAssignableFrom($Type))
+
+        $IsMutableList = (
+            $Type -and
+            -not $Type.IsArray -and
+            $Type -ne [array] -and
             [IList].IsAssignableFrom($Type)
+        )
 
         $Mutations = $Loop.Body.FindAll({
             param($Node)
+
             $Node -is [InvokeMemberExpressionAst] -or
                 $Node -is [AssignmentStatementAst] -or
                 ($Node -is [UnaryExpressionAst] -and
-                    $Node.TokenKind.ToString() -in 'PlusPlus', 'MinusMinus', 'PostfixPlusPlus', 'PostfixMinusMinus')
+                    $Node.TokenKind.ToString() -in @(
+                        'PlusPlus', 'MinusMinus', 'PostfixPlusPlus', 'PostfixMinusMinus'
+                    ))
         }, $false)
+
         foreach ($Mutation in $Mutations) {
             $Receiver = $null
+
             if ($Mutation -is [InvokeMemberExpressionAst]) {
                 if ($Mutation.Static -or
                     $Mutation.Member -isnot [StringConstantExpressionAst] -or
-                    $Mutation.Member.Value -notin 'Add', 'AddRange', 'Clear', 'Insert',
-                        'InsertRange', 'Remove', 'RemoveAt', 'RemoveAll', 'RemoveRange',
-                        'Reverse', 'Sort', 'Enqueue', 'Dequeue', 'Push', 'Pop'
+                    $Mutation.Member.Value -notin @(
+                        'Add', 'AddRange', 'Clear', 'Insert', 'InsertRange',
+                        'Remove', 'RemoveAt', 'RemoveAll', 'RemoveRange',
+                        'Reverse', 'Sort', 'Enqueue', 'Dequeue', 'Push', 'Pop')
                 ) { continue }
+
                 if ($Type -and ($Type.IsArray -or $Type -eq [array])) { continue }
                 $Receiver = $Mutation.Expression
             } else {
@@ -153,20 +184,26 @@ function Test-AvoidLiveCollectionMutation {
                 } else {
                     & $Unwrap $Mutation.Child
                 }
-                if ($Target -is [IndexExpressionAst] -and ($IsDictionary -or $IsMutableList)) {
+
+                if ($Target -is [IndexExpressionAst] -and
+                    ($IsDictionary -or $IsMutableList)
+                ) {
                     $Receiver = $Target.Target
-                } elseif ($Target -is [MemberExpressionAst] -and
+                } elseif (
+                    $Target -is [MemberExpressionAst] -and
                     $Target -isnot [InvokeMemberExpressionAst] -and
                     -not $Target.Static -and $IsDictionary
                 ) {
                     $Receiver = $Target.Expression
                 }
             }
+
             if (-not $Receiver -or (& $GetReceiverPath $Receiver) -ne $ReceiverPath) { continue }
             if ($ReportedOffsets.ContainsKey($Mutation.Extent.StartOffset)) { continue }
             $ReportedOffsets[$Mutation.Extent.StartOffset] = $true
 
             $FilePath = if ($Mutation.Extent.File) { $Mutation.Extent.File } else { '<ScriptBlock>' }
+
             New-NitpickFinding `
                 -RuleId $RuleId `
                 -Message "This mutation of '$($Collection.Extent.Text)' may invalidate the live foreach enumerator. Enumerate a snapshot (for example, @($($Loop.Condition.Extent.Text))) or defer mutations until after the loop." `

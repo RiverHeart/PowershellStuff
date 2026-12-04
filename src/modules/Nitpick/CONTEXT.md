@@ -16,16 +16,31 @@ _Avoid_: Engine, runner
 A rule's own callable body (the function or scriptblock an author writes) that generates findings and corrections. A producer never determines its own identity; it only supplies finding content (message, severity, corrections).
 _Avoid_: Rule author's code (reserve "callable" for the underlying PowerShell object itself)
 
+**Finding message**:
+The immediate report of the detected condition and the best safe next step. The
+next step may be a concrete change or a request to verify or disambiguate when a
+safe transformation cannot be determined. It does not imply an available
+correction.
+_Avoid_: Generic remediation advice, automatic-fix promise
+
 **Namespace**:
 A rule's logical owner; its qualifier is the owning module's name even when the rule is implemented in a supporting module. Use `Local` for a rule registered without an owning module.
 _Avoid_: Package name, implementation module (when used as the rule's identity)
 
 **Local Name**:
-A rule's canonical identifier within its namespace (for example `UseIsNotOperator`), assigned once by the coordinator at discovery or registration time. The descriptor retains it as `Name`; native findings and corrections carry only the qualified `RuleId`. Diagnostic conversion derives external `RuleName` and `RuleSuppressionID` fields from this local component. Renames have no compatibility alias.
+A rule's canonical identifier within its namespace (for example `NegatedIsOperator`), assigned once by the coordinator at discovery or registration time. The descriptor retains it as `Name`; native findings and corrections carry only the qualified `RuleId`. Diagnostic conversion derives external `RuleName` and `RuleSuppressionID` fields from this local component. Renames have no compatibility alias.
+The Local Name describes the detected condition rather than prescribing a remedy.
+The finding message carries the action the user should take and its rationale.
+Do not use `Use`, `Avoid`, `Review`, or `Possible` as leading naming templates in
+a Local Name; these words remain valid inside a name when they describe the
+detected condition.
+This convention applies to the identity's Local Name, not the approved
+PowerShell verb of its producer command; a producer may be named
+`Test-<LocalName>`.
 _Avoid_: Display name, suppression ID (as if these were separate from Local Name)
 
 **Rule ID**:
-A rule's fully qualified identity: `Namespace/Local Name` (for example `WPF/AvoidBlockingUI`). Used for selection, the registry key, and conflict/attribution across native findings.
+A rule's fully qualified identity: `Namespace/Local Name` (for example `WPF/BlockingUIDelegation`). Used for selection, the registry key, and conflict/attribution across native findings.
 _Avoid_: Qualified name, full name
 
 **Adapter**:
