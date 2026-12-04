@@ -94,7 +94,8 @@ function New-PleaseWorkTaskSnapshot {
                 Help = $Declaration.Help
                 Dependencies = $Declaration.Dependencies
                 PathSpecs = $Declaration.PathSpecs
-                ScriptBlock = $Arguments[-1]
+                Options = $Declaration.Options
+                ScriptBlockText = $Declaration.ScriptBlockText
             })
         }
 
@@ -282,7 +283,8 @@ function New-PleaseWorkTaskSnapshot {
                         Help = $_.Help
                         Dependencies = $_.Dependencies
                         PathSpecs = $_.PathSpecs
-                        ScriptBlockText = [string] $_.ScriptBlock
+                        Options = $_.Options
+                        ScriptBlockText = $_.ScriptBlockText
                     }
                 }
         )

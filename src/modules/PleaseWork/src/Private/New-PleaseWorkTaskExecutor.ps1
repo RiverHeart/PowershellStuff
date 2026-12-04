@@ -1,5 +1,6 @@
 using namespace System.Collections
 using namespace System.Management.Automation.Runspaces
+using namespace System.Threading
 
 <#
 .SYNOPSIS
@@ -22,7 +23,11 @@ function New-PleaseWorkTaskExecutor {
         [InitialSessionState] $InitialSessionState,
 
         [Parameter()]
-        [string] $WorkingDirectory
+        [string] $WorkingDirectory,
+
+        [Parameter()]
+        [ValidateSet('STA', 'MTA')]
+        [string] $ApartmentState
     )
 
     $Runspace = $null
@@ -36,9 +41,15 @@ function New-PleaseWorkTaskExecutor {
         } else {
             [RunspaceFactory]::CreateRunspace($InitialSessionState)
         }
-        # UI frameworks such as WPF require an STA thread, which only exists on Windows.
-        if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
-            $Runspace.ApartmentState = [System.Threading.ApartmentState]::STA
+
+        if (-not [string]::IsNullOrEmpty($ApartmentState)) {
+            if ($ApartmentState -eq 'STA' -and
+                [Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT
+            ) {
+                throw 'ApartmentState STA is not supported on this platform.'
+            }
+
+            $Runspace.ApartmentState = [Enum]::Parse([ApartmentState], $ApartmentState)
         }
 
         try {

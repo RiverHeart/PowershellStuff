@@ -23,6 +23,25 @@ second: { 'second' }
         @(Invoke-PleaseWork -TaskFile $TaskFile) | Should -Be @('first')
     }
 
+    It 'applies a task STA apartment-state requirement on Windows' `
+        -Skip:(
+            [Environment]::OSVersion.Platform -ne
+                [PlatformID]::Win32NT
+        ) {
+        $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
+        @'
+test: {
+    [TaskOptions(ApartmentState = 'STA')]
+    param()
+
+    [System.Threading.Thread]::CurrentThread.GetApartmentState().ToString()
+}
+'@ | Set-Content -LiteralPath $TaskFile
+
+        @(Invoke-PleaseWork -Name test -TaskFile $TaskFile) |
+            Should -Be @('STA')
+    }
+
     It 'binds parameters from the environment-provided default task' {
         $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
         @'

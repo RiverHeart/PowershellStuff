@@ -129,18 +129,26 @@ function Invoke-PleaseWorkTask {
     $StartedAt = [datetime]::UtcNow
     $TaskError = $null
     $Output = @()
+
     try {
-        $Executor = New-PleaseWorkTaskExecutor `
-            -ScriptBlock $InvocationScript `
-            -Parameters @{
+        $ExecutorParameters = @{
+            ScriptBlock = $InvocationScript
+            Parameters = @{
                 TaskScript = $TaskDefinition.ScriptBlockText
                 TaskContext = $IsolatedContext
                 TaskConfig = $IsolatedConfig
                 TaskArguments = $Arguments
-            } `
-            -InitialSessionState $InitialSessionState `
-            -WorkingDirectory $WorkingDirectory
+            }
+            InitialSessionState = $InitialSessionState
+            WorkingDirectory = $WorkingDirectory
+        }
 
+        if ($TaskDefinition.Options.ContainsKey('ApartmentState')) {
+            $ExecutorParameters.ApartmentState =
+                $TaskDefinition.Options.ApartmentState
+        }
+
+        $Executor = New-PleaseWorkTaskExecutor @ExecutorParameters
         $Runspace = $Executor.Runspace
 
         $InvocationOutput = [PSDataCollection[psobject]]::new()

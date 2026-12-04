@@ -148,6 +148,9 @@ function Get-TaskDeclaration {
         $ParameterAsts = if ($null -ne $TaskBodyAst.ParamBlock) {
             $TaskBodyAst.ParamBlock.Parameters
         }
+        $ResolvedTaskOptions = Resolve-TaskOptions `
+            -Name $TaskName `
+            -ScriptBlockAst $TaskBodyAst
 
         Write-Output ([pscustomobject] @{
             Name = $TaskName
@@ -155,6 +158,8 @@ function Get-TaskDeclaration {
             Dependencies = $Dependencies.ToArray()
             PathSpecs = $PathSpecs.ToArray()
             ParameterAsts = $ParameterAsts
+            Options = $ResolvedTaskOptions.Options
+            ScriptBlockText = $ResolvedTaskOptions.ScriptBlockText
             Comments = $Comments.ToArray()
             Description = Get-TaskDescription -Comments $Comments.ToArray()
             Help = Get-PleaseWorkTaskHelp -ScriptBlockAst $TaskBodyAst

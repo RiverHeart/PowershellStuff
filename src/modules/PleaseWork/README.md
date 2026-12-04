@@ -18,6 +18,7 @@
   * [Task Definitions](#task-definitions)
   * [Task Invocation](#task-invocation)
   * [Task Parameters](#task-parameters)
+  * [Task Options](#task-options)
 * [Installation](#installation)
 * [Similar Projects](#similar-projects)
 
@@ -98,6 +99,25 @@ build: {
 
 please build -Configuration Release -Force
 ```
+
+### Task Options
+
+Tasks can declare execution requirements before their `param` block. For
+example, a task that hosts WPF or another STA-only API can request an STA
+runspace:
+
+```powershell
+test: {
+    [TaskOptions(ApartmentState = 'STA')]
+    param([string] $Path)
+
+    # Run STA-dependent work.
+}
+```
+
+`ApartmentState` accepts `STA` or `MTA`. Tasks without the option keep the
+PowerShell runspace factory's platform default. PleaseWork validates task options
+while loading the TaskFile and fails if a requirement cannot be met.
 
 ## Installation
 
