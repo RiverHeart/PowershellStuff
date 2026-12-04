@@ -72,6 +72,66 @@ build: { 'build' }
             $Declaration.Description | Should -BeNullOrEmpty
         }
 
+        It 'captures TaskOptions and removes them from executable task text' {
+            $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
+            @'
+test: {
+    [TaskOptions(ApartmentState = 'STA')]
+    param([string] $Path)
+
+    "Path=$Path"
+}
+'@ | Set-Content -LiteralPath $TaskFile
+
+            $Declaration = @(Get-TaskFileDeclaration -Path $TaskFile)[0]
+
+            $Declaration.Options.ApartmentState | Should -Be 'STA'
+            $Declaration.ScriptBlockText | Should -Not -Match 'TaskOptions'
+            $Declaration.ScriptBlockText | Should -Match 'param\(\[string\] \$Path\)'
+            $Declaration.ParameterAsts.Name.VariablePath.UserPath |
+                Should -Be 'Path'
+        }
+
+        It 'rejects invalid TaskOptions: <Label>' -ForEach @(
+            @{
+                Label = 'unknown option'
+                Source = "test: { [TaskOptions(FutureOption = 'Foo')] param() }"
+                Message = "*unknown option 'FutureOption'*"
+            }
+            @{
+                Label = 'unsupported apartment state'
+                Source = "test: { [TaskOptions(ApartmentState = 'Invalid')] param() }"
+                Message = "*must be 'STA' or 'MTA'*"
+            }
+            @{
+                Label = 'positional option'
+                Source = "test: { [TaskOptions('STA')] param() }"
+                Message = '*does not accept positional arguments*'
+            }
+            @{
+                Label = 'duplicate attributes'
+                Source = @'
+test: {
+    [TaskOptions(ApartmentState = 'STA')]
+    [TaskOptions(ApartmentState = 'MTA')]
+    param()
+}
+'@
+                Message = '*only one TaskOptions attribute*'
+            }
+            @{
+                Label = 'parameter placement'
+                Source = "test: { param([TaskOptions()] [string] `$Path) }"
+                Message = '*must decorate the task body, not a task parameter*'
+            }
+        ) {
+            $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
+            $Source | Set-Content -LiteralPath $TaskFile
+
+            { Get-TaskFileDeclaration -Path $TaskFile } |
+                Should -Throw $Message
+        }
+
         It 'rejects nonliteral changed pathspecs' {
             $TaskFile = Join-Path $TestDrive 'TaskFile.ps1'
             "build: changed(`$Path) { 'build' }" | Set-Content -LiteralPath $TaskFile

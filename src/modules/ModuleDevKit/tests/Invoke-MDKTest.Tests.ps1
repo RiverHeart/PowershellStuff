@@ -8,6 +8,7 @@ Describe 'ModuleDevKit smoke tests' {
         $ExpectedCommands = @(
             'Build-MDKModule'
             'Compress-MDKModule'
+            'Format-MDKTestResult'
             'Get-GitIgnoreFile'
             'Get-GitRepositoryRoot'
             'Invoke-MDKModuleBuild'
@@ -15,6 +16,7 @@ Describe 'ModuleDevKit smoke tests' {
             'Invoke-MDKTest'
             'Invoke-MDKTestCoverage'
             'New-MDKProject'
+            'New-MDKTestConfiguration'
             'Test-GitIgnoredPath'
         )
 
@@ -272,5 +274,51 @@ if (`$SingleResults.Count -ne 1 -or `$SingleResults[0].PassedCount -ne 1) {
         $Output = @(& pwsh -NoProfile -NonInteractive -Command $Command 2>&1)
         $LASTEXITCODE | Should -Be 0
         ($Output | Out-String) | Should -Match 'Tests Passed: 1, Failed: 0'
+    }
+
+    It 'runs tests in the caller session state across multiple targets' {
+        $Sandbox = Join-Path -Path $TestDrive -ChildPath 'scope-sandbox'
+        @'
+{
+    "isRoot": true,
+    "Projects": [
+        { "Name": "First", "ConfigPath": "First/pester.json" },
+        { "Name": "Second", "ConfigPath": "Second/pester.json" }
+    ]
+}
+'@ | Set-Content -Path (New-Item -Path (Join-Path $Sandbox 'pester.json') -Force)
+        'function Get-ScopeProbe { 1 }' |
+            Set-Content -Path (New-Item -Path (Join-Path $Sandbox 'ScopeProbe/ScopeProbe.psm1') -Force)
+
+        foreach ($ProjectName in 'First', 'Second') {
+            '{ "Run": { "Path": ["Tests"] } }' |
+                Set-Content -Path (New-Item -Path (Join-Path $Sandbox "$ProjectName/pester.json") -Force)
+            @'
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '../../ScopeProbe/ScopeProbe.psm1') -Force
+    function Test-LocalProbe { }
+}
+AfterAll { Remove-Module ScopeProbe -ErrorAction SilentlyContinue }
+Describe 'Scope' {
+    It 'defines test functions outside ModuleDevKit' {
+        (Get-Command Test-LocalProbe).ModuleName | Should -Not -Be 'ModuleDevKit'
+    }
+    It 'resolves the imported module from InModuleScope' {
+        InModuleScope ScopeProbe { Get-Module ScopeProbe } | Should -Not -BeNullOrEmpty
+    }
+}
+'@ | Set-Content -Path (New-Item -Path (Join-Path $Sandbox "$ProjectName/Tests/Scope.Tests.ps1") -Force)
+        }
+
+        $Command = @"
+Import-Module -Name '$($ModuleManifest.Replace("'", "''"))' -Force -ErrorAction Stop
+Set-Location -LiteralPath '$($Sandbox.Replace("'", "''"))'
+Invoke-MDKTest -ListTags
+Invoke-MDKTest -ExitOnError
+"@
+
+        $Output = @(& pwsh -NoProfile -NonInteractive -Command $Command 2>&1)
+        $LASTEXITCODE | Should -Be 0 -Because ($Output | Out-String)
+        @($Output | Where-Object { "$_" -match 'Tests Passed: 2, Failed: 0' }).Count | Should -Be 2
     }
 }

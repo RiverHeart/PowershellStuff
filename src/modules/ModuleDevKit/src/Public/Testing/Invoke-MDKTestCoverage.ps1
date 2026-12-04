@@ -143,6 +143,7 @@ function Invoke-MDKTestCoverage {
             Project = $target.ProjectName
             CoverageMode = 'Full'
             PassThru = $true
+            CallerSessionState = $PSCmdlet.SessionState
             ErrorAction = 'Stop'
         }
         if (-not [string]::IsNullOrWhiteSpace($target.TestSuiteName)) {

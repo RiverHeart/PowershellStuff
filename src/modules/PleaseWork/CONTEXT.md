@@ -18,6 +18,18 @@ _Avoid_: Task body, installation phase
 One request to run a selected task and its dependency plan.
 _Avoid_: Task, TaskFile load
 
+**Task Options**:
+Execution requirements declared by one task and applied to that task's
+invocation. They describe the environment needed to run the task, not task
+arguments or dependencies. An unsatisfied requirement prevents execution.
+_Avoid_: Task settings, project configuration
+
+**Apartment State Requirement**:
+A Task Option that requires a task's runspace to use a particular thread
+apartment state. If no requirement is declared, the host's normal runspace
+default applies.
+_Avoid_: Runspace type, threading model
+
 **Session-State Isolation**:
 A task's guarantee that it cannot observe PowerShell session-state changes left
 by another task. External process and system effects are not rolled back.
