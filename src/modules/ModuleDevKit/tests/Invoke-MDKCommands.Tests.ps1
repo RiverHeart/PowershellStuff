@@ -388,7 +388,7 @@ Describe 'Excluded' -Tag One, Ignore {
         }
     }
 
-    It 'makes repository modules discoverable before parsing test files' -Tag RepositoryModulePath {
+    It 'makes repository modules discoverable before parsing test files' -Tag RepositoryModulePath, ExitOnErrorSuccess {
         $Sandbox = New-TestRunnerSandbox -RootPath (
             Join-Path -Path $TestDrive -ChildPath 'repository-module-path'
         )
@@ -414,19 +414,56 @@ Describe 'Repository dependency' {
         $Run.Text | Should -Match 'Tests Passed: 1, Failed: 0'
     }
 
-    It 'accepts Suite as an alias and limits execution to a suite-relative path' {
-        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path -Path $TestDrive -ChildPath 'focused-run')
+    Context 'Ordinary runner scenarios' {
+        BeforeAll {
+            $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path $TestDrive 'ordinary-runner-scenarios')
+            $ScriptPath = Join-Path $Sandbox.RootPath 'Invoke-RunnerScenarios.ps1'
+            $EscapedManifest = $ModuleManifest.Replace("'", "''")
+            # Keep nested Pester runs isolated without launching a process per scenario.
+            @"
+param([string] `$CommaPath)
 
-        $Run = Invoke-ExternalPwshScript `
-            -WorkingDirectory $Sandbox.RootPath `
-            -ScriptPath $Sandbox.EntryScriptPath `
-            -Arguments @('-Suite', 'Fake', '-Path', 'Tests/Selected.tests.ps1')
+`$ErrorActionPreference = 'Stop'
+Import-Module -Name '$EscapedManifest' -Force -ErrorAction Stop
+`$Results = @{}
+`$Results.Alias = @(
+    Invoke-MDKTest -Suite Fake -Path 'Tests/Selected.tests.ps1' -ErrorAction Stop 6>&1
+) | Out-String
+`$Results.Detailed = @(
+    Invoke-MDKTest -TestSuite Fake -Path 'Tests/Selected.tests.ps1' -DetailedOutput -ErrorAction Stop 6>&1
+) | Out-String
+`$Results.Comma = @(
+    Invoke-MDKTest -Suite Fake -Path `$CommaPath -ErrorAction Continue 2>&1 6>&1
+) | Out-String
+ConvertTo-Json -InputObject `$Results -Compress
+"@ | Set-Content -LiteralPath $ScriptPath -NoNewline
 
-        $Run.Text | Should -Match 'Test Suite: Fake'
-        $Run.Text | Should -Match 'PowerShell: \d+\.\d+\.\d+'
-        $Run.Text | Should -Match 'Pester: 5\.'
-        $Run.Text | Should -Match 'Tests Passed: 1, Failed: 0'
-        $Run.Text | Should -Not -Match 'Unselected test'
+            $Run = Invoke-ExternalPwshScript `
+                -WorkingDirectory $Sandbox.RootPath `
+                -ScriptPath $ScriptPath `
+                -Arguments @('-CommaPath', 'Tests/Selected.tests.ps1, Tests/Unselected.tests.ps1')
+            $Run.ExitCode | Should -Be 0 -Because $Run.Text
+            $ScenarioResults = $Run.Text | ConvertFrom-Json -ErrorAction Stop
+        }
+
+        It 'accepts Suite as an alias and limits execution to a suite-relative path' -Tag RunnerScenarios {
+            $ScenarioResults.Alias | Should -Match 'Test Suite: Fake'
+            $ScenarioResults.Alias | Should -Match 'PowerShell: \d+\.\d+\.\d+'
+            $ScenarioResults.Alias | Should -Match 'Pester: 5\.'
+            $ScenarioResults.Alias | Should -Match 'Tests Passed: 1, Failed: 0'
+            $ScenarioResults.Alias | Should -Not -Match 'Unselected test'
+        }
+
+        It 'enables detailed Pester console output when requested' -Tag RunnerScenarios {
+            $ScenarioResults.Detailed | Should -Match 'Starting discovery in'
+            $ScenarioResults.Detailed | Should -Match 'Tests Passed: 1, Failed: 0'
+        }
+
+        It 'splits comma-joined Path entries' -Tag RunnerScenarios {
+            $ScenarioResults.Comma | Should -Match 'Selected\.tests\.ps1'
+            $ScenarioResults.Comma | Should -Match 'Unselected\.tests\.ps1'
+            $ScenarioResults.Comma | Should -Match 'Tests Passed: 1, Failed: 1'
+        }
     }
 
     It 'does not exit the host for failed tests by default' {
@@ -449,28 +486,6 @@ Describe 'Repository dependency' {
 
         $Run.ExitCode | Should -Be 2
         $Run.Text | Should -Match 'Tests Passed: 0, Failed: 1'
-    }
-
-    It 'returns exit code 0 with ExitOnError when tests pass' {
-        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path -Path $TestDrive -ChildPath 'exit-on-success-run')
-        $Run = Invoke-ExternalPwshScript `
-            -WorkingDirectory $Sandbox.RootPath `
-            -ScriptPath $Sandbox.EntryScriptPath `
-            -Arguments @('-Suite', 'Fake', '-Path', 'Tests/Selected.tests.ps1', '-ExitOnError')
-
-        $Run.ExitCode | Should -Be 0
-        $Run.Text | Should -Match 'Tests Passed: 1, Failed: 0'
-    }
-
-    It 'enables detailed Pester console output when requested' {
-        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path -Path $TestDrive -ChildPath 'detailed-run')
-        $Run = Invoke-ExternalPwshScript `
-            -WorkingDirectory $Sandbox.RootPath `
-            -ScriptPath $Sandbox.EntryScriptPath `
-            -Arguments @('-TestSuite', 'Fake', '-Path', 'Tests/Selected.tests.ps1', '-DetailedOutput')
-
-        $Run.Text | Should -Match 'Starting discovery in'
-        $Run.Text | Should -Match 'Tests Passed: 1, Failed: 0'
     }
 
     It 'reports a discovery failure as a failed run instead of all tests passed' {
@@ -505,23 +520,6 @@ Describe 'Repository dependency' {
         $Run.Text | Should -Match '\[-\] Block failed: Broken setup\s+setup boom'
         $Run.Text | Should -Match '\[-\] Broken setup\.never runs \(Failed\)\s+setup boom'
         $Run.Text | Should -Match 'Failed Containers: 0, Failed Blocks: 1'
-    }
-
-    It 'splits comma-joined Path entries' {
-        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path -Path $TestDrive -ChildPath 'comma-path-run')
-        $Run = Invoke-ExternalPwshScript `
-            -WorkingDirectory $Sandbox.RootPath `
-            -ScriptPath $Sandbox.EntryScriptPath `
-            -Arguments @(
-                '-Suite'
-                'Fake'
-                '-Path'
-                'Tests/Selected.tests.ps1, Tests/Unselected.tests.ps1'
-            )
-
-        $Run.Text | Should -Match 'Selected\.tests\.ps1'
-        $Run.Text | Should -Match 'Unselected\.tests\.ps1'
-        $Run.Text | Should -Match 'Tests Passed: 1, Failed: 1'
     }
 
     It 'restores the edition-specific user module path before Pester discovery' {
