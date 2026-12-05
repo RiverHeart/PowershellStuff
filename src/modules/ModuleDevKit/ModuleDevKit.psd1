@@ -1,6 +1,6 @@
 @{
     RootModule = 'ModuleDevKit.psm1'
-    ModuleVersion = '0.1.0'
+    ModuleVersion = '0.2.0'
     CompatiblePSEditions = @('Desktop', 'Core')
     GUID = 'e73ed904-8b47-45a3-9ed5-3d602c7e720b'
     Author = 'Riverheart'
@@ -38,6 +38,9 @@
         'ModuleDevKit.psd1'
         'ModuleDevKit.psm1'
         'README.md'
+
+        # Data
+        'src/Data/Invoke-MDKTestChild.ps1'
 
         # Data/Templates
         'src/Data/Templates/example.psm1'
@@ -83,7 +86,7 @@
     )
     PrivateData = @{
         PSData = @{
-            Tags = @('ModuleDevelopment', 'Packaging', 'ProjectManagement')
+            Tags = @('ModuleDevelopment', 'Packaging', 'ProjectManagement', 'Testing')
             LicenseUri = 'https://github.com/RiverHeart/PowershellStuff/blob/main/LICENSE'
             ProjectUri = 'https://github.com/RiverHeart/PowershellStuff/tree/main/src/modules/ModuleDevKit'
         }

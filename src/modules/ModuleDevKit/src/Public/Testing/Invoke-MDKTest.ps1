@@ -3,6 +3,7 @@ using namespace System.IO
 using namespace System.Collections.Generic
 using namespace System.Management.Automation
 using namespace System.Management.Automation.Host
+using namespace System.Text
 
 <#
 .SYNOPSIS
@@ -32,6 +33,10 @@ using namespace System.Management.Automation.Host
 
 .PARAMETER Project
     Optional name of a configured project. If omitted, all configured projects are considered.
+
+.PARAMETER Edition
+    PowerShell edition to use. Defaults to the current edition. A different edition
+    runs in a child process and does not support PassThru.
 
 .PARAMETER TestSuite
     Optional name of a configured test suite. If omitted, all configured test suites are considered.
@@ -64,7 +69,8 @@ using namespace System.Management.Automation.Host
     Also prints passing tests in addition to non-passing tests.
 
 .PARAMETER PassThru
-    Returns the full Pester result object after printing the summary.
+    Returns the full Pester result object after printing the summary. Only supported
+    when running in the current edition.
 
 .PARAMETER ExitOnError
     Exits the hosting PowerShell process with code 2 when Pester reports a failed
@@ -100,11 +106,9 @@ using namespace System.Management.Automation.Host
     Invoke-MDKTest -TestSuite Example -ListTags
 
 .EXAMPLE
-    Runs the Example suite under Windows PowerShell. The host used to launch this
-    script selects the PowerShell runtime; Invoke-MDKTest restores that edition's
-    CurrentUser module path before discovering Pester.
+    Runs the Example suite under Windows PowerShell, including from PowerShell Core.
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command 'Invoke-MDKTest -Suite Example'
+    Invoke-MDKTest -Edition Desktop -Suite Example
 
 .EXAMPLE
     Run tests against multiple files.
@@ -127,6 +131,9 @@ function Invoke-MDKTest {
 
         [ValidateNotNullOrEmpty()]
         [string] $Project,
+
+        [ValidateSet('Core', 'Desktop')]
+        [string] $Edition = $PSEdition,
 
         [Parameter(Mandatory, ParameterSetName = 'List')]
         [switch] $ListSuites,
@@ -158,11 +165,75 @@ function Invoke-MDKTest {
 
         # Preserves the outermost caller's session state across recursive calls.
         [Parameter(DontShow)]
-        [System.Management.Automation.SessionState] $CallerSessionState
+        [SessionState] $CallerSessionState = $PSCmdlet.SessionState
     )
 
-    if ($null -eq $CallerSessionState) {
-        $CallerSessionState = $PSCmdlet.SessionState
+    if ($Edition -ne $PSEdition) {
+        if ($PassThru) {
+            throw 'PassThru is not supported when running tests in a different PowerShell edition.'
+        }
+
+        $ExecutableName = if ($Edition -eq 'Desktop') { 'powershell' } else { 'pwsh' }
+        $Executable = Get-Command -Name $ExecutableName -CommandType Application -ErrorAction Stop |
+            Select-Object -First 1 -ExpandProperty Source
+
+        $Parameters = @{}
+        foreach ($ParameterName in @(
+            'Project', 'TestSuite', 'ListSuites', 'ListTags', 'Tag', 'ExcludeTag',
+            'Path', 'DebugOutput', 'DetailedOutput', 'ShowPassed', 'CoverageMode',
+            'Verbose', 'Debug', 'WarningAction', 'InformationAction'
+        )) {
+            if ($PSBoundParameters.ContainsKey($ParameterName)) {
+                $Value = $PSBoundParameters[$ParameterName]
+                if ($Value -is [switch]) {
+                    $Value = [bool] $Value
+                }
+                $Parameters[$ParameterName] = $Value
+            }
+        }
+
+        if ($PSCmdlet.ParameterSetName -eq 'Run') {
+            $Parameters.ExitOnError = $true
+        }
+
+        $BootstrapPath = Join-Path $Script:ModuleRoot 'src\Data\Invoke-MDKTestChild.ps1'
+        $ManifestPath = Join-Path $Script:ModuleRoot 'ModuleDevKit.psd1'
+        $InputPath = [Path]::GetTempFileName()
+
+        try {
+            $InputData = @{
+                ModuleManifest = $ManifestPath
+                ModulePath = $env:PSModulePath
+                Parameters = $Parameters
+            } | ConvertTo-Json -Depth 5
+
+            [File]::WriteAllText($InputPath, $InputData, [UTF8Encoding]::new($false))
+
+            & {
+                $ErrorActionPreference = 'Continue'
+                $PSNativeCommandUseErrorActionPreference = $false
+                & $Executable `
+                    -NoProfile `
+                    -NonInteractive `
+                    -File $BootstrapPath `
+                    -InputPath $InputPath 2>&1 |
+                    ForEach-Object { Write-Host $_ }
+            }
+
+            $ChildExitCode = $LASTEXITCODE
+        } finally {
+            Remove-Item -LiteralPath $InputPath -Force -ErrorAction Stop
+        }
+
+        if ($ChildExitCode -ne 0) {
+            if ($ExitOnError -and $ChildExitCode -eq 2) {
+                exit 2
+            }
+
+            Write-Error "PowerShell $Edition test process exited with code $ChildExitCode."
+        }
+
+        return
     }
 
     # Runs Pester in the caller's session state; see the Q&A below for why.

@@ -115,7 +115,9 @@ param(
 
     [string[]] `$Path,
     [switch] `$ExitOnError,
-    [switch] `$DetailedOutput
+    [switch] `$DetailedOutput,
+    [ValidateSet('Core', 'Desktop')]
+    [string] `$Edition
 )
 
 Import-Module -LiteralPath '$EscapedManifest' -Force -ErrorAction Stop
@@ -252,6 +254,140 @@ exit /b 0
 }
 
 Describe 'Invoke-MDKTest' {
+    It 'runs selected tests in the other edition with restored paths and array parameters' `
+        -Tag CrossEdition -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        $Sandbox = New-TestRunnerSandbox -RootPath (
+            Join-Path -Path $TestDrive -ChildPath 'cross-edition paths'
+        )
+        $TargetEdition = if ($PSEdition -eq 'Core') { 'Desktop' } else { 'Core' }
+        $UserDirectory = if ($TargetEdition -eq 'Desktop') { 'WindowsPowerShell' } else { 'PowerShell' }
+        $TargetUserPath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "$UserDirectory\Modules"
+        $RepositoryModules = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        $SecondTestPath = Join-Path $Sandbox.RootPath "Suite\Tests\Second 'file'.tests.ps1"
+
+        @'
+Describe 'First' -Tag One {
+    It 'runs' { $true | Should -BeTrue }
+}
+'@ | Set-Content -LiteralPath (Join-Path $Sandbox.RootPath 'Suite\Tests\Selected.tests.ps1')
+        @'
+Describe 'Second' -Tag Two {
+    It 'restores both module paths' {
+        $Paths = @($env:PSModulePath -split [IO.Path]::PathSeparator)
+        $Paths | Should -Contain $env:MDK_TEST_USER_PATH
+        $Paths | Should -Contain $env:MDK_TEST_REPOSITORY_PATH
+    }
+}
+Describe 'Excluded' -Tag One, Ignore {
+    It 'does not run' { throw 'Excluded test ran' }
+}
+'@ | Set-Content -LiteralPath $SecondTestPath
+
+        $OriginalModulePath = $env:PSModulePath
+        $OriginalUserPath = $env:MDK_TEST_USER_PATH
+        $OriginalRepositoryPath = $env:MDK_TEST_REPOSITORY_PATH
+        Push-Location -LiteralPath $Sandbox.RootPath
+        try {
+            $env:PSModulePath = @(
+                $env:PSModulePath -split [IO.Path]::PathSeparator |
+                    Where-Object { $_ -ne $TargetUserPath -and $_ -ne $RepositoryModules }
+            ) -join [IO.Path]::PathSeparator
+            $env:MDK_TEST_USER_PATH = $TargetUserPath
+            $env:MDK_TEST_REPOSITORY_PATH = $RepositoryModules
+
+            $Output = @(Invoke-MDKTest -Edition $TargetEdition -Suite Fake `
+                -Path @('Tests\Selected.tests.ps1', "Tests\Second 'file'.tests.ps1") `
+                -Tag @('One', 'Two') -ExcludeTag @('Ignore', 'Slow') -ErrorAction Stop 6>&1)
+            $Text = $Output | Out-String
+            $Text | Should -Match "PowerShell: .+ \($TargetEdition\)"
+            $Text | Should -Match 'Tests Passed: 2, Failed: 0'
+            $env:PSModulePath | Should -Not -Match ([regex]::Escape($TargetUserPath))
+        } finally {
+            Pop-Location
+            $env:PSModulePath = $OriginalModulePath
+            $env:MDK_TEST_USER_PATH = $OriginalUserPath
+            $env:MDK_TEST_REPOSITORY_PATH = $OriginalRepositoryPath
+        }
+    }
+
+    It 'rejects PassThru before launching another edition' -Tag CrossEdition {
+        $TargetEdition = if ($PSEdition -eq 'Core') { 'Desktop' } else { 'Core' }
+        { Invoke-MDKTest -Edition $TargetEdition -PassThru } |
+            Should -Throw '*PassThru is not supported*'
+    }
+
+    It 'returns live results when the requested edition is the current edition' -Tag CrossEdition {
+        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path $TestDrive 'same-edition')
+        Push-Location -LiteralPath $Sandbox.RootPath
+        try {
+            $Result = @(Invoke-MDKTest -Edition $PSEdition -Suite Fake `
+                -Path 'Tests\Selected.tests.ps1' -PassThru 6>&1) |
+                Where-Object { $_ -is [Pester.Run] }
+            $Result.FailedCount | Should -Be 0
+            $Result.PassedCount | Should -Be 1
+        } finally {
+            Pop-Location
+        }
+    }
+
+    It 'lists suites in the other edition' `
+        -Tag CrossEdition -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path $TestDrive 'cross-edition-list')
+        $TargetEdition = if ($PSEdition -eq 'Core') { 'Desktop' } else { 'Core' }
+        Push-Location -LiteralPath $Sandbox.RootPath
+        try {
+            $Output = @(Invoke-MDKTest -Edition $TargetEdition -ListSuites -ErrorAction Stop 6>&1) |
+                Out-String
+            $Output | Should -Match 'Configured test targets:'
+            $Output | Should -Match 'Fake'
+        } finally {
+            Pop-Location
+        }
+    }
+
+    It 'propagates cross-edition test failure as exit code 2 when requested' `
+        -Tag CrossEdition -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path $TestDrive 'cross-edition-failure')
+        $Run = Invoke-ExternalPwshScript `
+            -WorkingDirectory $Sandbox.RootPath `
+            -ScriptPath $Sandbox.EntryScriptPath `
+            -Arguments @(
+                '-Suite', 'Fake', '-Path', 'Tests/Unselected.tests.ps1',
+                '-Edition', 'Desktop', '-ExitOnError'
+            )
+
+        $Run.ExitCode | Should -Be 2
+        $Run.Text | Should -Match 'Tests Passed: 0, Failed: 1'
+    }
+
+    It 'reports cross-edition failures without exiting the caller by default' `
+        -Tag CrossEdition -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path $TestDrive 'cross-edition-nonterminating')
+        $TargetEdition = if ($PSEdition -eq 'Core') { 'Desktop' } else { 'Core' }
+        Push-Location -LiteralPath $Sandbox.RootPath
+        try {
+            {
+                Invoke-MDKTest -Edition $TargetEdition -Suite Fake `
+                    -Path 'Tests\Unselected.tests.ps1' -ErrorAction Stop 6>&1 | Out-Null
+            } | Should -Throw '*test process exited with code 2*'
+        } finally {
+            Pop-Location
+        }
+    }
+
+    It 'reports cross-edition startup and selection errors' `
+        -Tag CrossEdition -Skip:([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        $Sandbox = New-TestRunnerSandbox -RootPath (Join-Path $TestDrive 'cross-edition-error')
+        $TargetEdition = if ($PSEdition -eq 'Core') { 'Desktop' } else { 'Core' }
+        Push-Location -LiteralPath $Sandbox.RootPath
+        try {
+            { Invoke-MDKTest -Edition $TargetEdition -Project Missing -ErrorAction Stop 6>&1 | Out-Null } |
+                Should -Throw '*test process exited with code 1*'
+        } finally {
+            Pop-Location
+        }
+    }
+
     It 'makes repository modules discoverable before parsing test files' -Tag RepositoryModulePath {
         $Sandbox = New-TestRunnerSandbox -RootPath (
             Join-Path -Path $TestDrive -ChildPath 'repository-module-path'

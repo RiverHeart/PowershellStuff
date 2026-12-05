@@ -11,6 +11,16 @@ A project config referenced by `Projects` may use either `Run` or `TestSuites`.
 Calling `Invoke-MDKTest` without selectors runs every configured project and suite.
 Use `-Project` and optionally `-TestSuite` to narrow the run.
 
+Use `-Edition Desktop` or `-Edition Core` to run in a different PowerShell
+edition. The target executable and required modules must be installed. The child
+process restores the target user module path before importing ModuleDevKit and
+preserves the caller's module paths. Formatted output is forwarded to the caller;
+`-PassThru` is not supported across editions. Same-edition calls remain in process.
+
+```powershell
+Invoke-MDKTest -Project Nitpick -Edition Desktop
+```
+
 `New-MDKTestConfiguration` resolves the same target layouts without invoking
 Pester. It returns one object per selected target, with `ProjectName`,
 `TestSuiteName`, `ConfigPath`, `RepositoryRoot`, and a `Configuration` property

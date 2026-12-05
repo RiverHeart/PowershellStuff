@@ -83,23 +83,20 @@ Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
 Invoke-MDKTest -Project TabCentral -TestSuite TabCentral
 ```
 
-The host used to launch `Invoke-MDKTest` selects the PowerShell runtime. Always
-run tests through the repository runner so it can restore the edition-specific
-CurrentUser module path before discovering Pester. For a PowerShell 5.1 run:
+Use `-Edition` to run tests in another PowerShell edition. The target runtime
+and required modules must be installed. Cross-edition runs forward formatted
+output but do not support `-PassThru`.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `
-    'Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force; Invoke-MDKTest -Project AstEditor -TestSuite AstEditor'
+Invoke-MDKTest -Project AstEditor -TestSuite AstEditor -Edition Desktop
 ```
 
 Do not probe Pester availability by launching `powershell.exe` directly from
 `pwsh`; the inherited `PSModulePath` can hide Windows PowerShell user modules.
 
 ```powershell
-powershell.exe `
-    -NoProfile `
-    -ExecutionPolicy Bypass `
-    -Command 'Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force; Invoke-MDKTest -Project AstEditor -TestSuite AstEditor -Path Tests/A.Tests.ps1,Tests/B.Tests.ps1'
+Invoke-MDKTest -Project AstEditor -TestSuite AstEditor -Edition Desktop `
+    -Path Tests/A.Tests.ps1, Tests/B.Tests.ps1
 ```
 
 Use `-ExitOnError` for external automation that needs a failed run to terminate
