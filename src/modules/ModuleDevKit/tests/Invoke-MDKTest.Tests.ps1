@@ -29,7 +29,7 @@ Describe 'ModuleDevKit smoke tests' {
     }
 
     It 'creates a standalone project test config with a direct Run target' {
-        New-MDKProject -Name BootstrapProject -Path $TestDrive -Confirm:$false
+        New-MDKProject -Name BootstrapProject -Directory $TestDrive -Confirm:$false
 
         $ProjectRoot = Join-Path -Path $TestDrive -ChildPath 'BootstrapProject'
         $PesterConfig = Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'pester.json') |
@@ -38,6 +38,16 @@ Describe 'ModuleDevKit smoke tests' {
         $PesterConfig.isRoot | Should -BeTrue
         $PesterConfig.Run.Path | Should -Be @('tests')
         (Test-Path -LiteralPath (Join-Path $ProjectRoot 'tests') -PathType Container) |
+            Should -BeTrue
+    }
+
+    It 'infers the project name from a positional destination path' {
+        $ProjectRoot = Join-Path -Path $TestDrive -ChildPath 'ImplicitBootstrapProject'
+        New-MDKProject $ProjectRoot -Bare -Confirm:$false
+
+        (Test-Path -LiteralPath (Join-Path $ProjectRoot 'ImplicitBootstrapProject.psd1')) |
+            Should -BeTrue
+        (Test-Path -LiteralPath (Join-Path $ProjectRoot 'ImplicitBootstrapProject.psm1')) |
             Should -BeTrue
     }
 
