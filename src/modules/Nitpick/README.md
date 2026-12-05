@@ -7,7 +7,7 @@
 
 # Nitpick
 
-[Install](#installation) • [Documentation](./docs/Manual.md) • [PSGallery](https://www.powershellgallery.com/packages/Nitpick)
+[Install](#installation) • [Documentation](./Docs/Manual.md) • [PSGallery](https://www.powershellgallery.com/packages/Nitpick)
 </div>
 
 ## Table of Contents
