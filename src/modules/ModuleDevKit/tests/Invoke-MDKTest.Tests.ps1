@@ -11,6 +11,7 @@ Describe 'ModuleDevKit smoke tests' {
             'Format-MDKTestResult'
             'Get-GitIgnoreFile'
             'Get-GitRepositoryRoot'
+            'Install-MDKBootstrap'
             'Invoke-MDKModuleBuild'
             'Invoke-MDKNewCodeGate'
             'Invoke-MDKTest'

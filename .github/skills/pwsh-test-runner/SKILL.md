@@ -34,11 +34,23 @@ shared by multiple projects selects that suite in each matching project, so use
 
 ## Repository tools
 
-Import the repository's ModuleDevKit module from the repository root:
+Initialize module discovery in each fresh PowerShell process before running
+tests. `Init-LocalDev` comes from the installed `MDKBootstrap` module and
+prepends the directories configured in `PSModulePathExtra`, allowing
+`Invoke-MDKTest` to autoload the working copy of ModuleDevKit:
 
 ```powershell
-Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
+Init-LocalDev
+Invoke-MDKTest -Project TabCentral
 ```
+
+Install the bootstrap with `Install-MDKBootstrap` and set `PSModulePathExtra`
+to include this checkout's `src\modules` directory. See the
+[ModuleDevKit README](../../../src/modules/ModuleDevKit/README.md#local-development-bootstrap)
+for setup. The environment variable must be available to the test process;
+restart the host if it does not inherit a newly configured user variable.
+Initialize before loading repository modules: it does not replace modules
+already loaded from other locations.
 
 Use `-ListSuites` to inspect the configured targets:
 
@@ -72,14 +84,14 @@ Use `Invoke-MDKTestCoverage` when you need a dedicated coverage command and opti
 Run all suites in one project:
 
 ```powershell
-Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
+Init-LocalDev
 Invoke-MDKTest -Project ModuleDevKit
 ```
 
 Run one configured suite (`-Suite` is an alias for `-TestSuite`):
 
 ```powershell
-Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
+Init-LocalDev
 Invoke-MDKTest -Project TabCentral -TestSuite TabCentral
 ```
 
