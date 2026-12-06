@@ -3,19 +3,18 @@ using namespace System.Management.Automation.Language
 
 <#
 .SYNOPSIS
-    Detects warning or error streams redirected to $null on PowerShell commands.
+    Detects action streams redirected to $null on PowerShell commands.
 
 .DESCRIPTION
-    PowerShell commands that support common parameters can suppress warning and
-    error output with -WarningAction SilentlyContinue or
-    -ErrorAction SilentlyContinue. Redirecting those streams to $null is still
-    observable by hosts and test instrumentation.
+    PowerShell commands can use the corresponding -WarningAction or -ErrorAction
+    parameter to suppress an action stream at the command boundary. Redirecting
+    the stream to $null can remain observable by hosts and test instrumentation.
 
-    This rule is diagnostic-only because the replacement action parameter can
-    change command behavior, and tests may prefer to mock Write-Warning or
-    Write-Error when their invocation is the behavior under test.
+    This rule is diagnostic-only because the corresponding action parameter can
+    change command behavior. Tests may instead mock Write-Warning or Write-Error
+    when their invocation is the behavior under test.
     Standalone native findings use
-    Nitpick/UseActionPreferenceForStreamSuppression. Coordinated execution
+    Nitpick/ActionStreamRedirectedToNull. Coordinated execution
     replaces that identity with the executing descriptor's ID.
 
 .PARAMETER ScriptBlockAst
@@ -29,11 +28,11 @@ using namespace System.Management.Automation.Language
     Returns rule metadata instead of findings.
 
 .EXAMPLE
-    Test-UseActionPreferenceForStreamSuppression -ScriptBlockAst (
+    Test-ActionStreamRedirectedToNull -ScriptBlockAst (
         [scriptblock]::Create("Write-Warning 'message' 3>`$null").Ast
     )
 #>
-function Test-UseActionPreferenceForStreamSuppression {
+function Test-ActionStreamRedirectedToNull {
     [CmdletBinding(DefaultParameterSetName = 'ScriptBlockAst')]
     [OutputType('NitpickFinding', 'PSCustomObject')]
     param(
@@ -55,11 +54,11 @@ function Test-UseActionPreferenceForStreamSuppression {
         Name = $RuleName
         CommandName = $Command.Name
         Category = 'Quality'
-        Description = 'Detects warning or error streams redirected to $null when an action preference is available.'
+        Description = 'Detects an action stream redirected to $null when the command supports the corresponding action parameter.'
         Severity = 'Information'
         Explanation = (
-            'WarningAction and ErrorAction suppress the stream at the command boundary, ' +
-            'while redirection can remain observable to hosts and test instrumentation.'
+            'A corresponding action parameter suppresses the stream at the command boundary, ' +
+            'while redirecting the stream to $null can remain observable to hosts and test instrumentation.'
         )
     }
 
@@ -122,7 +121,6 @@ function Test-UseActionPreferenceForStreamSuppression {
 
         if (-not $CommandActionSupport[$CacheKey]) { continue }
 
-        $StreamNumber = if ($Redirection.FromStream -eq 'Warning') { 3 } else { 2 }
         $FilePath = if ($Redirection.Extent.File) {
             $Redirection.Extent.File
         } else {
@@ -143,8 +141,11 @@ function Test-UseActionPreferenceForStreamSuppression {
 
         New-NitpickFinding `
             -RuleId $RuleId `
-            -Message ("Prefer '-{0} SilentlyContinue' over '{1}>`$null' for PowerShell command '{2}'.{3}" -f
-                $ActionParameter, $StreamNumber, $CommandName, $TestingHint) `
+            -Message ((
+                "The {0} stream from PowerShell command '{1}' is redirected to `$null. " +
+                "Consider '-{2} SilentlyContinue' to suppress it at the command boundary.{3}"
+            ) -f $Redirection.FromStream.ToString().ToLowerInvariant(), $CommandName,
+                $ActionParameter, $TestingHint) `
             -ViolationExtent $Redirection.Extent `
             -Severity $Metadata.Severity `
             -ScriptPath $FilePath `

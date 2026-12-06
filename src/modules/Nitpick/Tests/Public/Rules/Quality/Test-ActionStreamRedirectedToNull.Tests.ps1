@@ -5,7 +5,7 @@ BeforeAll {
 
     <#
     .SYNOPSIS
-        Parses a fixture and invokes the stream suppression rule.
+        Parses a fixture and invokes the action-stream rule.
 
     .PARAMETER Source
         PowerShell source to parse.
@@ -13,7 +13,7 @@ BeforeAll {
     .PARAMETER Recurse
         Whether to inspect nested scriptblocks.
     #>
-    function Invoke-ActionPreferenceRule {
+    function Invoke-ActionStreamRule {
         param(
             [string] $Source,
             [bool] $Recurse = $false
@@ -24,7 +24,7 @@ BeforeAll {
         $Ast = [Parser]::ParseInput($Source, [ref] $Tokens, [ref] $ParseErrors)
         $ParseErrors | Should -BeNullOrEmpty
 
-        Test-UseActionPreferenceForStreamSuppression -ScriptBlockAst $Ast -Context @{
+        Test-ActionStreamRedirectedToNull -ScriptBlockAst $Ast -Context @{
             RuleBehavior = @{
                 SearchNestedScriptBlocks = $Recurse
             }
@@ -32,8 +32,8 @@ BeforeAll {
     }
 }
 
-Describe 'Test-UseActionPreferenceForStreamSuppression' {
-    It 'reports discarded <Stream> output from <CommandName>' -ForEach @(
+Describe 'Test-ActionStreamRedirectedToNull' {
+    It 'reports the <Stream> stream redirected to $null from <CommandName>' -ForEach @(
         @{
             Stream = 'warning'
             CommandName = 'Write-Warning'
@@ -56,19 +56,20 @@ Describe 'Test-UseActionPreferenceForStreamSuppression' {
             Extent = '2>$null'
         }
     ) {
-        $Findings = @(Invoke-ActionPreferenceRule -Source $Source)
+        $Findings = @(Invoke-ActionStreamRule -Source $Source)
 
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be 'Nitpick/UseActionPreferenceForStreamSuppression'
+        $Findings[0].RuleId | Should -Be 'Nitpick/ActionStreamRedirectedToNull'
         $Findings[0].Severity | Should -Be 'Information'
         $Findings[0].ViolationExtent.Text | Should -BeExactly $Extent
+        $Findings[0].Message | Should -BeLike "*$Stream stream*redirected to `$null*"
         $Findings[0].Message | Should -BeLike "*-$Action SilentlyContinue*"
         $Findings[0].Corrections | Should -BeNullOrEmpty
     }
 
     It 'mentions mocking the writer in tests' {
-        $WarningFinding = @(Invoke-ActionPreferenceRule -Source 'Write-Warning ''message'' 3>$null')
-        $ErrorFinding = @(Invoke-ActionPreferenceRule -Source 'Write-Error ''message'' 2>$null')
+        $WarningFinding = @(Invoke-ActionStreamRule -Source 'Write-Warning ''message'' 3>$null')
+        $ErrorFinding = @(Invoke-ActionStreamRule -Source 'Write-Error ''message'' 2>$null')
 
         $WarningFinding[0].Message | Should -Match 'mock Write-Warning'
         $ErrorFinding[0].Message | Should -Match 'mock Write-Error'
@@ -83,45 +84,45 @@ Describe 'Test-UseActionPreferenceForStreamSuppression' {
         @{ Label = 'invoked native command stderr'; Source = '& git status 2>$null' }
         @{ Label = 'unknown command stderr'; Source = 'Invoke-UnresolvedThing 2>$null' }
     ) {
-        @(Invoke-ActionPreferenceRule -Source $Source) | Should -BeNullOrEmpty
+        @(Invoke-ActionStreamRule -Source $Source) | Should -BeNullOrEmpty
     }
 
     It 'respects nested scriptblock traversal and reports each redirection' {
         $Nested = 'function Invoke-Example { Write-Warning ''nested'' 3>$null }'
-        @(Invoke-ActionPreferenceRule -Source $Nested) | Should -BeNullOrEmpty
-        @(Invoke-ActionPreferenceRule -Source $Nested -Recurse $true) | Should -HaveCount 1
+        @(Invoke-ActionStreamRule -Source $Nested) | Should -BeNullOrEmpty
+        @(Invoke-ActionStreamRule -Source $Nested -Recurse $true) | Should -HaveCount 1
 
         $Source = @'
 Write-Warning 'one' 3>$null
 Write-Error 'two' 2>$null
 '@
-        @(Invoke-ActionPreferenceRule -Source $Source) | Should -HaveCount 2
+        @(Invoke-ActionStreamRule -Source $Source) | Should -HaveCount 2
     }
 
     It 'supports metadata, discovery and coordinated identity' {
-        $Details = Test-UseActionPreferenceForStreamSuppression -Details
+        $Details = Test-ActionStreamRedirectedToNull -Details
 
-        $Details.Name | Should -Be 'UseActionPreferenceForStreamSuppression'
+        $Details.Name | Should -Be 'ActionStreamRedirectedToNull'
         $Details.Category | Should -Be 'Quality'
         $Details.Severity | Should -Be 'Information'
-        @(Find-Nitpick -IncludeRule Nitpick/UseActionPreferenceForStreamSuppression) |
+        @(Find-Nitpick -IncludeRule Nitpick/ActionStreamRedirectedToNull) |
             Should -HaveCount 1
 
         $Findings = @(Start-Nitpicking -Script 'Write-Warning ''message'' 3>$null' `
-            -IncludeRule Nitpick/UseActionPreferenceForStreamSuppression `
+            -IncludeRule Nitpick/ActionStreamRedirectedToNull `
             -Output Object `
             -NoSummary
         )
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be 'Nitpick/UseActionPreferenceForStreamSuppression'
+        $Findings[0].RuleId | Should -Be 'Nitpick/ActionStreamRedirectedToNull'
     }
 
     It 'supports exact qualified suppression' {
         # nitpick disable-next-line Nitpick/AvoidLongLines
-        $Source = 'Write-Warning ''intentional'' 3>$null # nitpick disable-line Nitpick/UseActionPreferenceForStreamSuppression -- Deliberate stream redirection.'
+        $Source = 'Write-Warning ''intentional'' 3>$null # nitpick disable-line Nitpick/ActionStreamRedirectedToNull -- Deliberate stream redirection.'
 
         @(Start-Nitpicking -Script $Source `
-            -IncludeRule Nitpick/UseActionPreferenceForStreamSuppression `
+            -IncludeRule Nitpick/ActionStreamRedirectedToNull `
             -Output Object `
             -NoSummary
         ) | Should -HaveCount 0
@@ -129,8 +130,8 @@ Write-Error 'two' 2>$null
 
     It 'offers no automatic correction because intent determines the replacement' {
         $Source = 'Write-Warning ''message'' 3>$null'
-        $Findings = Invoke-ActionPreferenceRule -Source $Source
-        $Rule = Find-Nitpick -IncludeRule Nitpick/UseActionPreferenceForStreamSuppression
+        $Findings = Invoke-ActionStreamRule -Source $Source
+        $Rule = Find-Nitpick -IncludeRule Nitpick/ActionStreamRedirectedToNull
 
         $Proposal = Resolve-NitpickCorrectionProposal `
             -Script $Source `
