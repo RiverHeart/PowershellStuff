@@ -96,6 +96,7 @@ Invoke-MDKTest -ListSuites
         "Path": [
             "Coverage.ps1"
         ],
+        "CoveragePercentTarget": 70,
         "OutputFormat": "JaCoCo",
         "OutputPath": "artifacts/coverage/Smoke.coverage.xml",
         "ExcludeTests": true
