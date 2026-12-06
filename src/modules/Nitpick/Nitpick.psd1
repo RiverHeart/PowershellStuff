@@ -103,7 +103,7 @@ FunctionsToExport = @(
     'Test-PossibleTypeResolutionFailure'
     'Test-StringArgToSwitchParameter'
     'Test-ActionStreamRedirectedToNull'
-    'Test-UseDeclaredVarsMoreThanAssignments'
+    'Test-VarAssignedButUnused'
     'Test-UseIsNotOperator'
     'Measure-AvoidLongLines'
 )
@@ -218,7 +218,7 @@ FileList = @(
     'Public/Rules/Correctness/Test-StringArgToSwitchParameter.Rule.ps1'
     'Public/Rules/Maintainability/Test-AvoidGlobalVars.Rule.ps1'
     'Public/Rules/Quality/Test-ActionStreamRedirectedToNull.Rule.ps1'
-    'Public/Rules/Quality/Test-UseDeclaredVarsMoreThanAssignments.Rule.ps1'
+    'Public/Rules/Quality/Test-VarAssignedButUnused.Rule.ps1'
     'Public/Rules/Style/Test-AvoidAmbiguousPipelineContinuation.Rule.ps1'
     'Public/Rules/Style/Test-AvoidExclaimOperator.ps1'
     'Public/Rules/Style/Test-AvoidLongLines.ps1'
@@ -249,7 +249,7 @@ PrivateData = @{
             'Measure-AvoidTrailingWhitespace'
             'Test-StringArgToSwitchParameter'
             'Test-ActionStreamRedirectedToNull'
-            'Test-UseDeclaredVarsMoreThanAssignments'
+            'Test-VarAssignedButUnused'
             'Test-UseIsNotOperator'
         )
     }
