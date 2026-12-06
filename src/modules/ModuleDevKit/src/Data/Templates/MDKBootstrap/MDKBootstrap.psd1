@@ -6,10 +6,10 @@
     Author = 'Riverheart'
     Description = 'Initializes local repository module paths for development.'
     PowerShellVersion = '5.1'
-    FunctionsToExport = @('Init-LocalDev')
+    FunctionsToExport = @('Initialize-LocalDev')
     CmdletsToExport = @()
     VariablesToExport = @()
-    AliasesToExport = @()
+    AliasesToExport = @('Init-LocalDev')
     FileList = @(
         'MDKBootstrap.psd1'
         'MDKBootstrap.psm1'

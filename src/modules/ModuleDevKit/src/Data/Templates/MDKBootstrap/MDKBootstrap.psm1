@@ -12,8 +12,9 @@
 
     Adds the configured extra module paths to the start of PSModulePath.
 #>
-function Init-LocalDev {
+function Initialize-LocalDev {
     [CmdletBinding()]
+    [Alias('Init-LocalDev')]
     param()
 
     if ([string]::IsNullOrWhiteSpace($env:PSModulePathExtra)) {
@@ -45,4 +46,6 @@ function Init-LocalDev {
     $env:PSModulePath = $Paths -join $Separator
 }
 
-Export-ModuleMember -Function Init-LocalDev
+Export-ModuleMember `
+    -Function 'Initialize-LocalDev' `
+    -Alias 'Init-LocalDev'
