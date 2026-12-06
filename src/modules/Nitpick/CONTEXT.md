@@ -23,6 +23,11 @@ safe transformation cannot be determined. It does not imply an available
 correction.
 _Avoid_: Generic remediation advice, automatic-fix promise
 
+**Action Stream**:
+A PowerShell stream for which a command exposes a corresponding `*Action`
+parameter that can control handling at the command boundary.
+_Avoid_: Output stream (when that broader term includes the success stream)
+
 **Namespace**:
 A rule's logical owner; its qualifier is the owning module's name even when the rule is implemented in a supporting module. Use `Local` for a rule registered without an owning module.
 _Avoid_: Package name, implementation module (when used as the rule's identity)
@@ -31,9 +36,11 @@ _Avoid_: Package name, implementation module (when used as the rule's identity)
 A rule's canonical identifier within its namespace (for example `NegatedIsOperator`), assigned once by the coordinator at discovery or registration time. The descriptor retains it as `Name`; native findings and corrections carry only the qualified `RuleId`. Diagnostic conversion derives external `RuleName` and `RuleSuppressionID` fields from this local component. Renames have no compatibility alias.
 The Local Name describes the detected condition rather than prescribing a remedy.
 The finding message carries the action the user should take and its rationale.
+
 Do not use `Use`, `Avoid`, `Review`, or `Possible` as leading naming templates in
 a Local Name; these words remain valid inside a name when they describe the
 detected condition.
+
 This convention applies to the identity's Local Name, not the approved
 PowerShell verb of its producer command; a producer may be named
 `Test-<LocalName>`.
