@@ -13,7 +13,7 @@ This repository contains a collection of PowerShell modules and scripts for vari
 
 # Skills
 
-- `.github/skills/pwsh-test-runner`: A skill for discovering, listing, and running tests across the repository, including Pester suite discovery, tag discovery, and execution. Before any test execution, load this skill and import `./src/modules/ModuleDevKit/ModuleDevKit.psd1`; use `Invoke-MDKTest` as the default test entrypoint.
+- `.github/skills/pwsh-test-runner`: A skill for discovering, listing, and running tests across the repository, including Pester suite discovery, tag discovery, and execution. Before test execution, load this skill and run `Init-LocalDev` in the test process; use `Invoke-MDKTest` as the default test entrypoint.
 
 # Test Execution Order
 

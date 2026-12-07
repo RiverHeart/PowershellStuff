@@ -509,7 +509,7 @@ External DiagnosticRecord-only scaffolds are not native producers and remain unc
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
-- **AvoidLiveCollectionMutation** reports mutations inside `foreach` over the
+- **CollectionMutationDuringEnumeration** reports mutations inside `foreach` over the
   same collection, its live `.Keys`/`.Values` view, or `.GetEnumerator()`.
   This includes dictionary index/property writes (even updates to existing
   values), indexed writes to dictionary/list-typed parameters, and common

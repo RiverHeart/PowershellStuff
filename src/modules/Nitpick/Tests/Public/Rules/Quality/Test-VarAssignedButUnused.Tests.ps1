@@ -3,7 +3,7 @@ using namespace System.Management.Automation.Language
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
 
-    function Invoke-DeclaredVariableRule {
+    function Invoke-VarAssignedButUnusedRule {
         param(
             [string] $Source,
             [bool] $Recurse = $false
@@ -13,18 +13,18 @@ BeforeAll {
         $ParseErrors = $null
         $Ast = [Parser]::ParseInput($Source, [ref] $Tokens, [ref] $ParseErrors)
         $ParseErrors | Should -BeNullOrEmpty
-        Test-UseDeclaredVarsMoreThanAssignments -ScriptBlockAst $Ast -Context @{
+        Test-VarAssignedButUnused -ScriptBlockAst $Ast -Context @{
             RuleBehavior = @{ SearchNestedScriptBlocks = $Recurse }
         }
     }
 }
 
-Describe 'Test-UseDeclaredVarsMoreThanAssignments' {
-    It 'reports a variable assigned but never read' {
-        $Findings = @(Invoke-DeclaredVariableRule -Source '$Unused = 1')
+Describe 'Test-VarAssignedButUnused' {
+    It 'reports a variable assigned but never used' {
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source '$Unused = 1')
 
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be 'Nitpick/UseDeclaredVarsMoreThanAssignments'
+        $Findings[0].RuleId | Should -Be 'Nitpick/VarAssignedButUnused'
         $Findings[0].Severity | Should -Be 'Warning'
         $Findings[0].ViolationExtent.Text | Should -Be '$Unused'
         $Findings[0].Message | Should -Be "Variable 'Unused' is assigned but never used."
@@ -39,7 +39,18 @@ Describe 'Test-UseDeclaredVarsMoreThanAssignments' {
         @{ Label = 'nested scriptblock'; Source = '$Used = 1; & { Write-Output $Used }' }
         @{ Label = 'function body'; Source = '$Used = 1; function Get-Used { $Used }' }
     ) {
-        @(Invoke-DeclaredVariableRule -Source $Source) | Should -BeNullOrEmpty
+        @(Invoke-VarAssignedButUnusedRule -Source $Source) | Should -BeNullOrEmpty
+    }
+
+    It 'counts a ref output binding as use' {
+        $Source = '$Value = 0; [int]::TryParse(''1'', [ref] $Value)'
+
+        @(Invoke-VarAssignedButUnusedRule -Source $Source) | Should -BeNullOrEmpty
+    }
+
+    It 'ignores assignments to $null' {
+        @(Invoke-VarAssignedButUnusedRule -Source '$null = Write-Output ''discarded''') |
+            Should -BeNullOrEmpty
     }
 
     It 'excludes parameters, automatic variables, and externally shared scopes' {
@@ -53,10 +64,10 @@ $script:ModuleState = 2
 $env:Feature = 'enabled'
 '@
 
-        @(Invoke-DeclaredVariableRule -Source $Source) | Should -BeNullOrEmpty
+        @(Invoke-VarAssignedButUnusedRule -Source $Source) | Should -BeNullOrEmpty
     }
 
-    It 'reports each unread assignment in its own lexical scope' {
+    It 'reports each unused assignment in its own lexical scope' {
         $Source = @'
 $Outer = 1
 function Test-Outer {
@@ -64,8 +75,8 @@ function Test-Outer {
 }
 '@
 
-        $TopLevel = @(Invoke-DeclaredVariableRule -Source $Source)
-        $Recursive = @(Invoke-DeclaredVariableRule -Source $Source -Recurse $true)
+        $TopLevel = @(Invoke-VarAssignedButUnusedRule -Source $Source)
+        $Recursive = @(Invoke-VarAssignedButUnusedRule -Source $Source -Recurse $true)
 
         $TopLevel | Should -HaveCount 1
         $TopLevel.ViolationExtent.Text | Should -Be '$Outer'
@@ -73,34 +84,34 @@ function Test-Outer {
         $Recursive.ViolationExtent.Text | Should -Be @('$Outer', '$Inner')
     }
 
-    It 'reports repeated unread assignments only at the first assignment' {
-        $Findings = @(Invoke-DeclaredVariableRule -Source '$Unused = 1; $Unused = 2')
+    It 'reports repeated unused assignments only at the first assignment' {
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source '$Unused = 1; $Unused = 2')
 
         $Findings | Should -HaveCount 1
         $Findings[0].ViolationExtent.StartOffset | Should -Be 0
     }
 
-    It 'does not let an outer read count as use of an inner assignment' {
+    It 'does not let an outer use count for an inner assignment' {
         $Source = 'function Get-Inner { $Inner = 2 }; Write-Output $Inner'
 
-        $Findings = @(Invoke-DeclaredVariableRule -Source $Source -Recurse $true)
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source -Recurse $true)
 
         $Findings | Should -HaveCount 1
         $Findings[0].ViolationExtent.Text | Should -Be '$Inner'
     }
 
     It 'supports metadata, discovery, coordinated identity, and suppression' {
-        $Details = Test-UseDeclaredVarsMoreThanAssignments -Details
-        $Details.Name | Should -Be 'UseDeclaredVarsMoreThanAssignments'
+        $Details = Test-VarAssignedButUnused -Details
+        $Details.Name | Should -Be 'VarAssignedButUnused'
         $Details.Category | Should -Be 'Quality'
         $Details.Severity | Should -Be 'Warning'
-        @(Find-Nitpick -IncludeRule Nitpick/UseDeclaredVarsMoreThanAssignments) |
+        @(Find-Nitpick -IncludeRule Nitpick/VarAssignedButUnused) |
             Should -HaveCount 1
 
         # nitpick disable-next-line Nitpick/AvoidLongLines
-        $Source = '$Unused = 1 # nitpick disable-line Nitpick/UseDeclaredVarsMoreThanAssignments -- Reserved for a future step.'
+        $Source = '$Unused = 1 # nitpick disable-line Nitpick/VarAssignedButUnused -- Reserved for a future step.'
         @(Start-Nitpicking -Script $Source `
-            -IncludeRule Nitpick/UseDeclaredVarsMoreThanAssignments `
+            -IncludeRule Nitpick/VarAssignedButUnused `
             -Output Object -NoSummary) | Should -BeNullOrEmpty
     }
 }

@@ -70,6 +70,12 @@ Copyright = '2025'
 
 # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
 FunctionsToExport = @(
+
+    # Lists
+    'Add-ListItem'
+    'New-List'
+
+    # General
     'Add-ToCollection'
     'Convert-PSObjectToHashtable'
     'ConvertFrom-Json'
@@ -122,6 +128,12 @@ AliasesToExport = '*'
 
 # List of all files packaged with this module
 FileList = @(
+
+    # Lists
+    'Public/Add-ListItem.ps1'
+    'Public/Lists/New-List.ps1'
+
+    # General
     'Public/Add-ToCollection.ps1'
     'Public/Convert-PSObjectToHashtable.ps1'
     'Public/ConvertFrom-Json.ps1'
