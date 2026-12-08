@@ -1,15 +1,22 @@
 <#
 .SYNOPSIS
-    Helper utility to quickly get property values not exposed
-    by Get-Member.
+    Helper utility to quickly get property values not exposed by Get-Member.
+
+.DESCRIPTION
+    Get-PSObjectProperty is a helper utility to quickly retrieve property values
+    from objects, especially those not exposed by Get-Member.
+
+    It expands upon a pattern I often write:
+
+        $Object.PSObject.Properties | ft name,value
 
 .EXAMPLE
     Basic usage
 
-    $MyInvocation | Get-Property
+    $MyInvocation | Get-PSObjectProperty
 #>
-function Get-Property {
-    [Alias('gprop')]
+function Get-PSObjectProperty {
+    [Alias('inspect')]
     param(
         [Parameter(Mandatory,ValueFromPipeline)]
         [object[]] $InputObject,
@@ -27,7 +34,8 @@ function Get-Property {
                 ForEach-Object {
                     $Result[$_.Name] = $_.Value
                 }
-            $Result
+
+            Write-Output $Result
         }
     }
 }
