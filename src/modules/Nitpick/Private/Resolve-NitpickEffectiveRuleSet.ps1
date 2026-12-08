@@ -64,9 +64,11 @@ function Resolve-NitpickEffectiveRuleSet {
         ForEach-Object { $DiscoveredRules.Add($_) }
 
     $RegisteredRules = Get-Nitpick
+
     $KnownRuleIds = [List[string]]::new()
     $DiscoveredRules | ForEach-Object { $KnownRuleIds.Add($_.Id) }
     $RegisteredRules | ForEach-Object { $KnownRuleIds.Add($_.Id) }
+
     $HasKnownRuleMatch = @(
         @($RegisteredRules) + @($DiscoveredRules) |
             Where-NitpickIncluded -PropertyPath Id -Include $IncludeRule -Wildcard
@@ -76,9 +78,11 @@ function Resolve-NitpickEffectiveRuleSet {
         # A registered descriptor is the schema authority; discovered descriptors
         # only supply schemas for IDs that are not registered.
         $RegisteredIds = @($RegisteredRules | ForEach-Object { $_.Id })
+
         $SettingsDescriptors = @($RegisteredRules) + @(
             $DiscoveredRules | Where-Object { $_.Id -notin $RegisteredIds }
         )
+
         $null = ConvertTo-NitpickRuleSettingsMap `
             -RuleSettings $RuleSettings `
             -Rule $SettingsDescriptors `
@@ -92,6 +96,7 @@ function Resolve-NitpickEffectiveRuleSet {
             $Selector
         }
     }
+
     if ($UnmatchedSelectors.Count -gt 0) {
         throw ((
             "No Nitpick rules match the IncludeRule selector(s): {0}. " +
@@ -103,21 +108,29 @@ function Resolve-NitpickEffectiveRuleSet {
     $EffectiveRules = @{}
 
     $RegisteredRules |
-        Where-NitpickIncluded -PropertyPath Id -Include $IncludeRule -Exclude $ExcludeRule -Wildcard |
-        ForEach-Object { $EffectiveRules[$_.Id] = $_ }
+        Where-NitpickIncluded `
+            -PropertyPath Id `
+            -Include $IncludeRule `
+            -Exclude $ExcludeRule `
+            -Wildcard |
+            ForEach-Object { $EffectiveRules[$_.Id] = $_ }
 
     $DiscoveredRules |
-        Where-NitpickIncluded -PropertyPath Id -Include $IncludeRule -Exclude $ExcludeRule -Wildcard |
-        ForEach-Object {
-            $Existing = $EffectiveRules[$_.Id]
-            if ($Existing) {
-                if (-not (Test-NitpickCallableIdentity -Left $Existing.Callable -Right $_.Callable)) {
-                    throw "Different Nitpick callables share the rule ID '$($_.Id)'. Exclude the rule or remove the conflicting registration/module."
+        Where-NitpickIncluded `
+            -PropertyPath Id `
+            -Include $IncludeRule `
+            -Exclude $ExcludeRule `
+            -Wildcard |
+            ForEach-Object {
+                $Existing = $EffectiveRules[$_.Id]
+                if ($Existing) {
+                    if (-not (Test-NitpickCallableIdentity -Left $Existing.Callable -Right $_.Callable)) {
+                        throw "Different Nitpick callables share the rule ID '$($_.Id)'. Exclude the rule or remove the conflicting registration/module."
+                    }
+                    return
                 }
-                return
+                $EffectiveRules[$_.Id] = $_
             }
-            $EffectiveRules[$_.Id] = $_
-        }
 
     [object[]] $Rules = @(
         $EffectiveRules.Values | Where-Object { -not $EditorMode -or $_.EditorEnabled }
@@ -127,12 +140,14 @@ function Resolve-NitpickEffectiveRuleSet {
         if ($KnownRuleIds.Count -eq 0) {
             throw 'No Nitpick rules were discovered or registered. Import a rule module or register a rule before running Start-Nitpicking.'
         }
+
         if (-not $HasKnownRuleMatch) {
             throw ((
                 'No Nitpick rules match the IncludeRule selector(s): {0}. ' +
                 'Use Find-Nitpick for discovery and Get-Nitpick for registered rules.'
             ) -f ($IncludeRule -join ', '))
         }
+
         throw 'No eligible Nitpick rules remain after applying rule exclusions and editor-mode filtering.'
     }
 
