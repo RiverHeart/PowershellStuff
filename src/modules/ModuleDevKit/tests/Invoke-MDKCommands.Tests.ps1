@@ -518,7 +518,7 @@ ConvertTo-Json -InputObject `$Results -Compress
 
         $Run.ExitCode | Should -Be 2
         $Run.Text | Should -Match '\[-\] Block failed: Broken setup\s+setup boom'
-        $Run.Text | Should -Match '\[-\] Broken setup\.never runs \(Failed\)\s+setup boom'
+        $Run.Text | Should -Match 'Setup\.tests\.ps1\r?\n[\s\S]*\d+: Broken setup\.never runs \(Failed\) - setup boom'
         $Run.Text | Should -Match 'Failed Containers: 0, Failed Blocks: 1'
     }
 

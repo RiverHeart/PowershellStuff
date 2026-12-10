@@ -6,8 +6,10 @@ using namespace System.Management.Automation
 
 .DESCRIPTION
     Formats the result of Invoke-Pester -PassThru without running tests or
-    changing their execution scope. Discovery and setup failures are reported
-    separately because they are not included in Pester's failed test count.
+    changing their execution scope. Non-passing tests are grouped by test file
+    and prefixed with the test declaration line, when available. Discovery and
+    setup failures are reported separately because they are not included in
+    Pester's failed test count.
 
 .PARAMETER InputObject
     A Pester result returned by Invoke-Pester -PassThru.
@@ -84,16 +86,30 @@ function Format-MDKTestResult {
                 (Get-FirstTestErrorLine $Block.ErrorRecord)
             )
         }
-        foreach ($Test in $NonPassing) {
-            $ErrorMessage = Get-FirstTestErrorLine $Test.ErrorRecord
-            if ([string]::IsNullOrWhiteSpace($ErrorMessage) -and $Test.Block) {
-                $ErrorMessage = Get-FirstTestErrorLine $Test.Block.ErrorRecord
-            }
 
-            if ([string]::IsNullOrWhiteSpace($ErrorMessage)) {
-                Write-Output ("[-] {0} ({1})" -f $Test.ExpandedPath, $Test.Result)
-            } else {
-                Write-Output ("[-] {0} ({1})`n    {2}" -f $Test.ExpandedPath, $Test.Result, $ErrorMessage)
+        $TestGroups = $NonPassing | Group-Object {
+            $Path = $_.ScriptBlock.Ast.Extent.File
+            if ([string]::IsNullOrWhiteSpace($Path)) { '<unknown file>' } else { $Path }
+        }
+
+        foreach ($Group in $TestGroups) {
+            Write-Output ("{0}" -f $Group.Name)
+
+            foreach ($Test in $Group.Group) {
+                $ErrorMessage = Get-FirstTestErrorLine $Test.ErrorRecord
+
+                if ([string]::IsNullOrWhiteSpace($ErrorMessage) -and $Test.Block) {
+                    $ErrorMessage = Get-FirstTestErrorLine $Test.Block.ErrorRecord
+                }
+
+                $Line = if ($Test.StartLine -gt 0) { $Test.StartLine } else { '?' }
+
+                if ([string]::IsNullOrWhiteSpace($ErrorMessage)) {
+                    Write-Output ("  {0}: {1} ({2})" -f $Line, $Test.ExpandedPath, $Test.Result)
+                } else {
+                    Write-Output ("  {0}: {1} ({2}) - {3}" -f
+                        $Line, $Test.ExpandedPath, $Test.Result, $ErrorMessage)
+                }
             }
         }
         if ($NonPassing.Count -eq 0 -and $FailedContainers.Count -eq 0 -and

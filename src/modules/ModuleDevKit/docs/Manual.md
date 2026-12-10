@@ -57,6 +57,8 @@ $Result = Invoke-Pester -Output None -PassThru
 $Result | Format-MDKTestResult
 ```
 
-The formatter prints compact summaries, including discovery and setup errors.
-Use `-ShowPassed` to include passing tests. It does not change the result or
-set an exit code; callers should inspect `$Result.Result` for failures.
+The formatter groups non-passing tests by file and prefixes each with its test
+declaration line. It reports discovery and setup errors separately; tests without
+a file or line use an explicit unknown-location placeholder. Use `-ShowPassed`
+to include passing tests. It does not change the result or set an exit code;
+callers should inspect `$Result.Result` for failures.

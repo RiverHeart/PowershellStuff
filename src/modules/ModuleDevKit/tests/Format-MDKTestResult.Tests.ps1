@@ -29,6 +29,12 @@ Describe 'Passing example' {
 }
 '@ | Set-Content -LiteralPath (Join-Path $FixtureRoot 'Passing.Tests.ps1')
 
+    @'
+Describe 'Other example' {
+    It 'fails too' { 2 | Should -Be 3 }
+}
+'@ | Set-Content -LiteralPath (Join-Path $FixtureRoot 'Other.Tests.ps1')
+
     $EscapedFixtureRoot = $FixtureRoot.Replace("'", "''")
     $EscapedManifest = $ModuleManifest.Replace("'", "''")
     $Command = @"
@@ -41,6 +47,15 @@ foreach (`$FileName in @('Mixed.Tests.ps1', 'Passing.Tests.ps1', 'Setup.Tests.ps
         ShowPassed = @(`$Result | Format-MDKTestResult -ShowPassed)
     }
 }
+`$Combined = Invoke-Pester -Path @(
+    (Join-Path '$EscapedFixtureRoot' 'Mixed.Tests.ps1'),
+    (Join-Path '$EscapedFixtureRoot' 'Other.Tests.ps1')
+) -Output None -PassThru
+`$FixtureResults.Combined = @(`$Combined | Format-MDKTestResult)
+`$MissingLocation = `$Combined.Tests | Where-Object { `$_.ExpandedPath -eq 'Example.fails' }
+`$MissingLocation.ScriptBlock = `$null
+`$MissingLocation.StartLine = 0
+`$FixtureResults.UnknownLocation = @(`$Combined | Format-MDKTestResult)
 ConvertTo-Json -InputObject `$FixtureResults -Depth 5 -Compress
 "@
     $HostExecutable = (Get-Process -Id $PID).Path
@@ -53,11 +68,27 @@ Describe 'Format-MDKTestResult' {
     It 'reports failed and skipped tests without printing passing tests by default' {
         $Text = $FixtureResults.'Mixed.Tests.ps1'.Default -join [Environment]::NewLine
 
-        $Text | Should -Match 'Example\.fails \(Failed\)'
-        $Text | Should -Match 'Expected 2, but got 1'
-        $Text | Should -Match 'Example\.skips \(Skipped\)'
+        $Text | Should -Match 'Mixed\.Tests\.ps1\r?\n'
+        $Text | Should -Match '3: Example\.fails \(Failed\) - Expected 2, but got 1'
+        $Text | Should -Match '4: Example\.skips \(Skipped\)'
+        $Text | Should -Not -Match '\[-\] Example\.'
         $Text | Should -Not -Match '\[\+\] Example\.passes'
         $Text | Should -Match 'Tests Passed: 1, Failed: 1, Skipped: 1'
+    }
+
+    It 'groups non-passing tests under their respective files' {
+        $Text = $FixtureResults.Combined -join [Environment]::NewLine
+
+        $Text | Should -Match '(?s)Mixed\.Tests\.ps1\r?\n.*3: Example\.fails.*4: Example\.skips'
+        $Text | Should -Match '(?s)Other\.Tests\.ps1\r?\n.*2: Other example\.fails too'
+        ([regex]::Matches($Text, 'Mixed\.Tests\.ps1\r?\n')).Count | Should -Be 1
+        ([regex]::Matches($Text, 'Other\.Tests\.ps1\r?\n')).Count | Should -Be 1
+    }
+
+    It 'reports tests when location metadata is unavailable' {
+        $Text = $FixtureResults.UnknownLocation -join [Environment]::NewLine
+
+        $Text | Should -Match '(?s)<unknown file>\r?\n.*\?: Example\.fails \(Failed\) - Expected 2, but got 1'
     }
 
     It 'optionally includes passing tests' {
