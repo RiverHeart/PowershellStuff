@@ -19,10 +19,13 @@ A root `pester.json` marked with `"isRoot": true` uses exactly one layout:
 - `Run` defines all tests for one project without requiring a suite name.
 
 A project config referenced by `Projects` may itself use `Run` or `TestSuites`.
-With no selectors, `Invoke-MDKTest` runs every configured project and suite.
-Use `-Project` and optionally `-TestSuite` to narrow execution. A suite name
-shared by multiple projects selects that suite in each matching project, so use
-`-Project` to restrict it to one.
+With no selectors, `Invoke-MDKTest` uses `Name` from the nearest `project.psd1`,
+searching upward from the caller's location through the repository root.
+Without a project file, a single configured project is selected automatically;
+multiple configured projects require `-Project`, even with `-TestSuite`.
+Project selection accepts wildcard patterns. Use `-Project 'Nitpick*'` for
+matching projects or `-Project '*'` to explicitly run all projects.
+Use `-TestSuite` to narrow execution within the selected projects.
 
 ## What to use it for
 
@@ -58,8 +61,11 @@ Use `-ListSuites` to inspect the configured targets:
 Invoke-MDKTest -ListSuites
 ```
 
-With no selectors, `Invoke-MDKTest` runs every configured target. Prefer
-`-Project` (and `-TestSuite` where needed) for the normal focused test loop.
+With no selectors, `Invoke-MDKTest` runs the nearest project's targets or the
+only configured project's targets. It reports an error rather than running all
+projects when multiple projects are configured and none is selected.
+`-ListSuites` always lists all configured targets without requiring selection.
+Prefer `-Project` (and `-TestSuite` where needed) for the normal focused test loop.
 
 Use the dedicated module command for coverage and optional new-code gating:
 
@@ -80,6 +86,19 @@ Use compact output by default. Only enable detailed Pester console output when n
 Use `Invoke-MDKTestCoverage` when you need a dedicated coverage command and optional new-code gate integration.
 
 ## Common invocations
+
+Explicitly run all projects (potentially time intensive):
+
+```powershell
+Init-LocalDev
+Invoke-MDKTest -Project '*'
+```
+
+Run projects matching a wildcard pattern:
+
+```powershell
+Invoke-MDKTest -Project 'Nitpick*'
+```
 
 Run all suites in one project:
 

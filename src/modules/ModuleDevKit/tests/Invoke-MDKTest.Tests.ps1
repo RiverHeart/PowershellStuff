@@ -144,7 +144,7 @@ Invoke-MDKTestCoverage -TestSuite Smoke
         $OutputText | Should -Match "Coverage Mode: Full"
     }
 
-    It 'runs all configured projects without a suite selector and supports project suites' {
+    It 'requires project selection for multiple projects and supports discovery and wildcards' {
         $Sandbox = Join-Path -Path $TestDrive -ChildPath 'project-runner-sandbox'
         $FirstProject = Join-Path -Path $Sandbox -ChildPath 'First'
         $FirstUnitTests = Join-Path -Path $FirstProject -ChildPath 'Tests/Unit'
@@ -155,6 +155,13 @@ Invoke-MDKTestCoverage -TestSuite Smoke
         $SingleTests = Join-Path -Path $SingleProject -ChildPath 'tests'
         New-Item -Path $FirstUnitTests, $FirstIntegrationTests, $SecondTests, $SingleTests `
             -ItemType Directory -Force | Out-Null
+
+        "@{ Name = 'First' }" |
+            Set-Content -LiteralPath (Join-Path $FirstProject 'project.psd1')
+        "@{ Name = 'Second' }" |
+            Set-Content -LiteralPath (Join-Path $SecondTests 'project.psd1')
+        'test: { Invoke-MDKTest }' |
+            Set-Content -LiteralPath (Join-Path $FirstProject 'taskfile.ps1')
 
         @'
 {
@@ -260,14 +267,74 @@ Describe 'Single project' {
         $Command = @"
 Import-Module -Name '$EscapedModuleManifest' -Force -ErrorAction Stop
 Set-Location -LiteralPath '$EscapedSandbox'
-`$AllResults = @(Invoke-MDKTest -PassThru)
+foreach (`$Selection in @(@{}, @{ TestSuite = 'Unit' }, @{ ListTags = `$true })) {
+    `$SelectionError = `$null
+    try {
+        Invoke-MDKTest @Selection -ErrorAction Stop | Out-Null
+    } catch {
+        `$SelectionError = `$_
+    }
+    if (`$null -eq `$SelectionError -or "`$SelectionError" -notlike '*Multiple projects are configured*') {
+        throw 'A multi-project run without a project selector did not report a selection error.'
+    }
+    if ((Get-Location).Path -ne '$EscapedSandbox') {
+        throw 'A project selection error did not restore the caller location.'
+    }
+}
+`$AllResults = @(Invoke-MDKTest -Project '*' -PassThru)
 if (`$AllResults.Count -ne 3 -or (`$AllResults | Measure-Object -Property PassedCount -Sum).Sum -ne 3) {
-    throw 'The no-selector run did not execute all three configured project suites.'
+    throw 'The explicit all-project wildcard did not execute all three configured project suites.'
+}
+`$WildcardResults = @(Invoke-MDKTest -Project 'f*' -PassThru)
+if (`$WildcardResults.Count -ne 2 -or (`$WildcardResults | Measure-Object -Property PassedCount -Sum).Sum -ne 2) {
+    throw 'A project wildcard did not select only matching projects and their suites.'
+}
+`$WildcardSuiteResults = @(Invoke-MDKTest -Project '*' -TestSuite Unit -PassThru)
+if (`$WildcardSuiteResults.Count -ne 1 -or `$WildcardSuiteResults[0].PassedCount -ne 1) {
+    throw 'A project wildcard did not respect the suite selector.'
+}
+`$SelectionError = `$null
+try {
+    Invoke-MDKTest -Project 'Missing*' -ErrorAction Stop | Out-Null
+} catch {
+    `$SelectionError = `$_
+}
+if (`$null -eq `$SelectionError -or "`$SelectionError" -notlike '*Unknown project*') {
+    throw 'An unmatched project wildcard did not report an error.'
 }
 `$FirstResults = @(Invoke-MDKTest -Project First -PassThru)
 if (`$FirstResults.Count -ne 2 -or (`$FirstResults | Measure-Object -Property PassedCount -Sum).Sum -ne 2) {
     throw 'Project selection without a suite selector did not run all of that project suites.'
 }
+foreach (`$RelativeDirectory in @('First', 'First\Tests\Unit')) {
+    `$CallerDirectory = Join-Path '$EscapedSandbox' `$RelativeDirectory
+    Set-Location -LiteralPath `$CallerDirectory
+    `$LocalResults = @(Invoke-MDKTest -PassThru)
+    if (`$LocalResults.Count -ne 2 -or (`$LocalResults | Measure-Object -Property PassedCount -Sum).Sum -ne 2) {
+        throw 'Project discovery did not run only the nearest project suites.'
+    }
+    if ((Get-Location).Path -ne `$CallerDirectory) {
+        throw 'Project discovery did not preserve the caller location.'
+    }
+}
+pw test
+if (-not `$?) {
+    throw 'The discovered project test task failed.'
+}
+`$OverrideResults = @(Invoke-MDKTest -Project Second -PassThru)
+if (`$OverrideResults.Count -ne 1 -or `$OverrideResults[0].PassedCount -ne 1) {
+    throw 'An explicit project did not override discovery.'
+}
+Set-Location -LiteralPath (Join-Path '$EscapedSandbox' 'Second\Tests')
+`$NearestResults = @(Invoke-MDKTest -PassThru)
+if (`$NearestResults.Count -ne 1 -or `$NearestResults[0].PassedCount -ne 1) {
+    throw 'Discovery did not use Name from the nearest project file.'
+}
+`$ExplicitSuiteResults = @(Invoke-MDKTest -Project First -TestSuite Unit -PassThru)
+if (`$ExplicitSuiteResults.Count -ne 1 -or `$ExplicitSuiteResults[0].PassedCount -ne 1) {
+    throw 'An explicit suite did not override discovery.'
+}
+Set-Location -LiteralPath '$EscapedSandbox'
 `$UnitResults = @(Invoke-MDKTest -Project First -TestSuite Unit -PassThru)
 if (`$UnitResults.Count -ne 1 -or `$UnitResults[0].PassedCount -ne 1) {
     throw 'Project and suite selection did not restrict execution to the Unit suite.'
@@ -275,6 +342,12 @@ if (`$UnitResults.Count -ne 1 -or `$UnitResults[0].PassedCount -ne 1) {
 Invoke-MDKTestCoverage -Project First -TestSuite Unit -CoverageMode Full
 if (-not (Test-Path -LiteralPath (Join-Path '$EscapedSandbox' 'artifacts/coverage/First.Unit.coverage.xml'))) {
     throw 'Coverage did not resolve a project and suite from the Projects manifest.'
+}
+'{"isRoot": true, "Projects": [{"Name": "First", "ConfigPath": "First/pester.json"}]}' |
+    Set-Content -LiteralPath (Join-Path '$EscapedSandbox' 'pester.json')
+`$OnlyProjectResults = @(Invoke-MDKTest -PassThru)
+if (`$OnlyProjectResults.Count -ne 2 -or (`$OnlyProjectResults | Measure-Object -Property PassedCount -Sum).Sum -ne 2) {
+    throw 'A single configured project with multiple suites was not selected automatically.'
 }
 Set-Location -LiteralPath (Join-Path '$EscapedSandbox' 'Single')
 `$SingleResults = @(Invoke-MDKTest -PassThru)
@@ -286,6 +359,42 @@ if (`$SingleResults.Count -ne 1 -or `$SingleResults[0].PassedCount -ne 1) {
         $Output = @(& pwsh -NoProfile -NonInteractive -Command $Command 2>&1)
         $LASTEXITCODE | Should -Be 0
         ($Output | Out-String) | Should -Match 'Tests Passed: 1, Failed: 0'
+    }
+
+    It 'reports <Reason> instead of falling back to all projects' -ForEach @(
+        @{
+            Reason = 'a missing project name'
+            ProjectFileContent = '@{}'
+            ExpectedError = 'must define a non-empty Name'
+        }
+        @{
+            Reason = 'an invalid project file'
+            ProjectFileContent = '@{ Name ='
+            ExpectedError = 'could not be parsed'
+        }
+        @{
+            Reason = 'an unconfigured project'
+            ProjectFileContent = "@{ Name = 'Unconfigured' }"
+            ExpectedError = "Unknown project 'Unconfigured'"
+        }
+    ) {
+        $Sandbox = Join-Path $TestDrive 'invalid-project-sandbox'
+        $ProjectDirectory = Join-Path $Sandbox 'Project'
+        $null = New-Item -Path $ProjectDirectory -ItemType Directory -Force
+        '{"isRoot": true, "Run": {"Path": ["Project"]}}' |
+            Set-Content -LiteralPath (Join-Path $Sandbox 'pester.json')
+        $ProjectFileContent |
+            Set-Content -LiteralPath (Join-Path $ProjectDirectory 'project.psd1')
+        $Command = @"
+`$ErrorActionPreference = 'Stop'
+Import-Module -Name '$($ModuleManifest.Replace("'", "''"))' -Force -ErrorAction Stop
+Set-Location -LiteralPath '$($ProjectDirectory.Replace("'", "''"))'
+Invoke-MDKTest
+"@
+
+        $Output = @(& pwsh -NoProfile -NonInteractive -Command $Command 2>&1)
+        $LASTEXITCODE | Should -Not -Be 0
+        ($Output | Out-String) | Should -Match $ExpectedError
     }
 
     It 'runs tests in the caller session state across multiple targets' {
@@ -325,8 +434,8 @@ Describe 'Scope' {
         $Command = @"
 Import-Module -Name '$($ModuleManifest.Replace("'", "''"))' -Force -ErrorAction Stop
 Set-Location -LiteralPath '$($Sandbox.Replace("'", "''"))'
-Invoke-MDKTest -ListTags
-Invoke-MDKTest -ExitOnError
+Invoke-MDKTest -Project '*' -ListTags
+Invoke-MDKTest -Project '*' -ExitOnError
 "@
 
         $Output = @(& pwsh -NoProfile -NonInteractive -Command $Command 2>&1)

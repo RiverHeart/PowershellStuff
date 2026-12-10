@@ -8,8 +8,21 @@ A root `pester.json` marked with `"isRoot": true` defines exactly one layout:
 - `Run` configures all tests for a single project without requiring a suite name.
 
 A project config referenced by `Projects` may use either `Run` or `TestSuites`.
-Calling `Invoke-MDKTest` without selectors runs every configured project and suite.
-Use `-Project` and optionally `-TestSuite` to narrow the run.
+Calling `Invoke-MDKTest` without selectors uses `Name` from the nearest
+`project.psd1`, searching upward from the caller's location through the repository
+root. All suites for that project run, including when called from a subdirectory
+or through `pw test`. A malformed project file or an unconfigured project name
+reports an error rather than running every project.
+
+Without a project file, a single configured project runs automatically. When
+multiple projects are configured, `-Project` is required, even if `-TestSuite`
+is supplied. Project selection accepts wildcard patterns: use `-Project 'Nitpick*'`
+to select matching projects or `-Project '*'` to explicitly run everything.
+An unmatched pattern reports an error.
+
+Explicit `-Project` or `-TestSuite` selectors override discovery.
+`-ListSuites` continues to list all configured targets without requiring selection;
+`-ListTags` uses the same project discovery as a test run.
 
 Use `-Edition Desktop` or `-Edition Core` to run in a different PowerShell
 edition. The target executable and required modules must be installed. The child

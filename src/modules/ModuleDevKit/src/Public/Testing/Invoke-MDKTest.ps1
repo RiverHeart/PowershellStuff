@@ -11,7 +11,9 @@ using namespace System.Text
 
 .DESCRIPTION
     Invokes Pester using PassThru so results can be summarized without parsing noisy console output.
-    When no project or test suite is selected, all configured targets are run.
+    When no project or test suite is selected, the nearest project.psd1 selects
+    the project by Name. Otherwise, a multi-project configuration requires an
+    explicit Project selection. Use -Project '*' to opt in to running all projects.
     By default, only failing or non-passing tests are printed, followed by stable summary lines:
 
     Tests completed in <seconds>s
@@ -32,7 +34,12 @@ using namespace System.Text
     require coverage for code so that the agent doesn't forget to add a test for new code.
 
 .PARAMETER Project
-    Optional name of a configured project. If omitted, all configured projects are considered.
+    Name or wildcard pattern of configured projects. With no project or suite selector,
+    defaults to Name from the nearest project.psd1 at or above the caller's
+    location, stopping at the repository root. Without a project file, Project
+    is required when multiple projects are configured, even with TestSuite.
+    A single configured project is selected automatically. Use '*' to explicitly
+    select all projects. Explicit selectors override discovery.
 
 .PARAMETER Edition
     PowerShell edition to use. Defaults to the current edition. A different edition
@@ -82,7 +89,20 @@ using namespace System.Text
     Runs Pester with the suite's Coverage configuration when set to Full.
 
 .EXAMPLE
+    Runs the nearest project's tests, or the only configured project's tests.
+    Reports an error if multiple projects are configured and none is selected.
+
     Invoke-MDKTest
+
+.EXAMPLE
+    Explicitly runs all configured projects and suites.
+
+    Invoke-MDKTest -Project '*'
+
+.EXAMPLE
+    Runs all configured projects whose names start with Nitpick.
+
+    Invoke-MDKTest -Project 'Nitpick*'
 
 .EXAMPLE
     Invoke-MDKTest -Project Example
@@ -355,6 +375,32 @@ function Invoke-MDKTest {
             return
         }
 
+        if (-not $ListSuites -and
+            [string]::IsNullOrWhiteSpace($Project) -and
+            [string]::IsNullOrWhiteSpace($TestSuite)
+        ) {
+            $ProjectDirectory = (Get-Location).Path
+            while (-not [string]::IsNullOrWhiteSpace($ProjectDirectory)) {
+                $ProjectFile = Join-Path $ProjectDirectory 'project.psd1'
+                if (Test-Path -LiteralPath $ProjectFile -PathType Leaf) {
+                    $ProjectData = Import-PowerShellDataFile -LiteralPath $ProjectFile -ErrorAction Stop
+                    if ($ProjectData.Name -isnot [string] -or
+                        [string]::IsNullOrWhiteSpace($ProjectData.Name)
+                    ) {
+                        throw "Project file '$ProjectFile' must define a non-empty Name."
+                    }
+
+                    $Project = $ProjectData.Name
+                    break
+                }
+
+                if ($ProjectDirectory -eq $RepoRoot) {
+                    break
+                }
+                $ProjectDirectory = Split-Path -Path $ProjectDirectory -Parent
+            }
+        }
+
         Push-Location -Path $RepoRoot -StackName 'DTTest'
         $PushedLocation = $true
 
@@ -415,19 +461,34 @@ function Invoke-MDKTest {
             return
         }
 
+        $KnownProjects = @(
+            $ConfiguredTargets |
+                ForEach-Object { $_.ProjectName } |
+                Sort-Object -Unique
+        )
+
+        if ([string]::IsNullOrWhiteSpace($Project) -and $KnownProjects.Count -gt 1) {
+            $AvailableProjects = $KnownProjects -join ', '
+            Write-Error "Multiple projects are configured. Specify -Project <name> or a wildcard pattern (use -Project '*' for all projects). Available projects: $AvailableProjects"
+            return
+        }
+
+        $ProjectPattern = if ($PSBoundParameters.ContainsKey('Project')) {
+            $Project
+        } else {
+            [WildcardPattern]::Escape([string] $Project)
+        }
+        $MatchingProjects = @($KnownProjects | Where-Object {
+            [string]::IsNullOrWhiteSpace($Project) -or $_ -like $ProjectPattern
+        })
+
         $SelectedTargets = @($ConfiguredTargets | Where-Object {
-            ([string]::IsNullOrWhiteSpace($Project) -or $_.ProjectName -eq $Project) -and
+            $_.ProjectName -in $MatchingProjects -and
             ([string]::IsNullOrWhiteSpace($TestSuite) -or $_.TestSuiteName -eq $TestSuite)
         })
 
         if ($SelectedTargets.Count -eq 0) {
-            $KnownProjects = @(
-                $ConfiguredTargets |
-                    ForEach-Object { $_.ProjectName } |
-                    Sort-Object -Unique
-            )
-
-            if (-not [string]::IsNullOrWhiteSpace($Project) -and $Project -notin $KnownProjects) {
+            if (-not [string]::IsNullOrWhiteSpace($Project) -and $MatchingProjects.Count -eq 0) {
                 $AvailableProjects = @(
                     $KnownProjects
                 ) -join ', '
@@ -436,7 +497,7 @@ function Invoke-MDKTest {
                 $AvailableSuites = @(
                     $ConfiguredTargets |
                         Where-Object {
-                            [string]::IsNullOrWhiteSpace($Project) -or $_.ProjectName -eq $Project
+                            $_.ProjectName -in $MatchingProjects
                         } |
                         Where-Object { -not [string]::IsNullOrWhiteSpace($_.TestSuiteName) } |
                         ForEach-Object { $_.TestSuiteName } |
