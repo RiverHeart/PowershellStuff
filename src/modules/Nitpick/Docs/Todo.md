@@ -15,7 +15,7 @@
 - [ ] Use the `Select-Object -First`/`-Last` + `StopUpstreamCommandsException` defect as a concrete test ground for PowerShell edition/version compatibility support in Nitpick: a rule (or rule category) that flags constructs known to behave differently, or outright break, across supported PowerShell versions/editions.
 - [ ] Add Nitpick rule for using `return` in `Begin` and `Process` blocks.
 - [ ] Add rule `ComparisonResultUsedAsAnExistenceTest` - `if ($Values -match $Pattern)` has the same filtering-versus-Boolean distinction. Deserves an explanation separate from an ordinary operator-style suggestion.
-- [x] Add rule `SuccessStreamLeakage` for statically known collection mutations that emit incidental return values.
+- [x] Add rule `SuccessStreamLeakage` for statically known mutations, including `StringBuilder` appends, that emit incidental return values.
 - [ ] Add rule `ArrayMutationDuringEnumeration` - Removing entries from a collection while directly enumerating that same collection. Start with obvious same-variable cases and known collection types; suggest enumerating a snapshot when appropriate.
 - [ ] Add rule `InvalidHashtableAssignment` - `$Options += @{ Name = 'new' }` throws when `Name` already exists; it isn’t an overwrite/merge operation. Detect statically provable duplicate keys.
 - [x] Add rule `MisleadingBreakContinueContext` - `break` and `continue` are not `ForEach-Object` iteration controls and can affect enclosing execution.

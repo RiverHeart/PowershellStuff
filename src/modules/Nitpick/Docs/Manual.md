@@ -591,13 +591,15 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   labeled local loops are accepted; deferred scriptblocks and `-Parallel`
   execution are excluded.
 - **SuccessStreamLeakage** reports directly emitted return values from a bounded
-  set of collection mutator methods when the receiver's type and non-void
-  return are statically known. For example, `ArrayList.Add` returns an index
-  that can leak from a function even though the primary purpose is mutation.
-  Assignments, `[void]` casts, conditions, pipelines, and redirections consume
-  the value and are excluded. Unknown receiver types and void methods are not
-  reported; no automatic correction is offered because returning status can be
-  intentional.
+  set of mutation methods when the receiver's type and non-void return are
+  statically known. For example, `ArrayList.Add` returns an index and
+  `StringBuilder.Append`/`AppendLine` return the builder for fluent chaining;
+  either return can leak from a function when the primary purpose is mutation.
+  StringBuilder methods are type-scoped, and an emitted fluent chain is reported
+  once at its outermost call. Assignments, `[void]` casts, conditions,
+  pipelines, and redirections consume the value and are excluded. Unknown
+  receiver types and void methods are not reported; no automatic correction is
+  offered because returning status can be intentional.
 - **StringArgToSwitchParameter** reports Boolean-like string literals such as
   `'false'` immediately following a switch parameter when the command's
   parameter metadata is available. The switch is enabled by its presence, and

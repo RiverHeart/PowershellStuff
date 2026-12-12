@@ -6,10 +6,10 @@ using namespace System.Management.Automation.Language
     Detects unconsumed return values from known collection mutations.
 
 .DESCRIPTION
-    Reports directly emitted, value-returning collection mutator calls when the
-    receiver type can be established statically. The rule recognizes a bounded
-    set of collection mutation method names and verifies that the resolved method
-    is not void.
+    Reports directly emitted, value-returning mutation calls when the receiver
+    type can be established statically. The rule recognizes a bounded set of
+    collection methods plus the fluent Append methods on StringBuilder and
+    verifies that the resolved method is not void.
 
     Assignments, casts to [void], conditions, pipelines, and redirections are
     excluded because they consume or intentionally handle the value. Unknown
@@ -65,6 +65,8 @@ function Test-SuccessStreamLeakage {
         else { $Behavior.SearchNestedScriptBlocks }
 
     $GetTypeFromExpression = $null
+    $GetVariableType = $null
+    # Peel parser wrappers so type inference sees the expression that produces the value.
     $UnwrapExpression = {
         param([Ast] $Expression)
 
@@ -104,12 +106,47 @@ function Test-SuccessStreamLeakage {
         }
 
         if ($Expression -is [InvokeMemberExpressionAst] -and
-            $Expression.Static -and
-            $Expression.Member -is [StringConstantExpressionAst] -and
-            $Expression.Member.Value -ieq 'new' -and
-            $Expression.Expression -is [TypeExpressionAst]
+            $Expression.Member -is [StringConstantExpressionAst]
         ) {
-            return $Expression.Expression.TypeName.GetReflectionType()
+            if ($Expression.Static -and
+                $Expression.Member.Value -ieq 'new' -and
+                $Expression.Expression -is [TypeExpressionAst]
+            ) {
+                return $Expression.Expression.TypeName.GetReflectionType()
+            }
+
+            if (-not $Expression.Static) {
+                # Fluent method calls (eg `$Foo.Add('Bar').Add('Baz')`) return a new expression
+                # whose receiver is the previous call.
+                $Receiver = $Expression.Expression
+                $ReceiverType = if ($Receiver -is [VariableExpressionAst] -and
+                    $GetVariableType
+                ) {
+                    $Scope = $Receiver.Parent
+                    while ($Scope -and $Scope -isnot [ScriptBlockAst]) {
+                        $Scope = $Scope.Parent
+                    }
+
+                    if ($Scope) {
+                        & $GetVariableType $Receiver $Scope
+                    }
+                } else {
+                    & $GetTypeFromExpression $Receiver
+                }
+                if (-not $ReceiverType) { return $null }
+
+                $ReturnTypes = @(
+                    $ReceiverType.GetMethods() |
+                        Where-Object {
+                            $_.Name -ieq $Expression.Member.Value -and
+                                -not $_.IsStatic
+                        } |
+                        Select-Object -ExpandProperty ReturnType -Unique
+                )
+                if ($ReturnTypes.Count -eq 1 -and $ReturnTypes[0] -ne [void]) {
+                    return $ReturnTypes[0]
+                }
+            }
         }
 
         return $null
@@ -134,6 +171,7 @@ function Test-SuccessStreamLeakage {
             }
         }
 
+        # Require every same-scope assignment to support one unambiguous type.
         $Assignments = $Scope.FindAll({
             param($Node)
 
@@ -174,6 +212,11 @@ function Test-SuccessStreamLeakage {
         'TryRemove'
         'TryUpdate'
     )
+    $StringBuilderMutatorNames = @(
+        'Append'
+        'AppendFormat'
+        'AppendLine'
+    )
 
     $Invocations = $ScriptBlockAst.FindAll({
         param($Node)
@@ -181,7 +224,10 @@ function Test-SuccessStreamLeakage {
         $Node -is [InvokeMemberExpressionAst] -and
             -not $Node.Static -and
             $Node.Member -is [StringConstantExpressionAst] -and
-            $Node.Member.Value -in $MutatorNames
+            (
+                $Node.Member.Value -in $MutatorNames -or
+                    $Node.Member.Value -in $StringBuilderMutatorNames
+            )
     }, $ShouldRecurse)
 
     foreach ($Invocation in $Invocations) {
@@ -212,8 +258,17 @@ function Test-SuccessStreamLeakage {
         }
         if (-not $ReceiverType) { continue }
 
+        $MethodName = $Invocation.Member.Value
+        # Append-like names are only mutators when the receiver is StringBuilder.
+        $IsKnownMutator = $MethodName -in $MutatorNames -or
+            (
+                $ReceiverType -eq [System.Text.StringBuilder] -and
+                    $MethodName -in $StringBuilderMutatorNames
+            )
+        if (-not $IsKnownMutator) { continue }
+
         $Methods = @($ReceiverType.GetMethods() | Where-Object {
-            $_.Name -ieq $Invocation.Member.Value -and
+            $_.Name -ieq $MethodName -and
                 -not $_.IsStatic -and
                 $_.ReturnType -ne [void]
         })
@@ -227,7 +282,7 @@ function Test-SuccessStreamLeakage {
 
         New-NitpickFinding `
             -RuleId $RuleId `
-            -Message "The '$($Invocation.Member.Value)' call returns a value that is emitted into the success stream. Assign that value when needed, or discard it explicitly with `$null assignment or a [void] cast." `
+            -Message "The '$MethodName' call returns a value that is emitted into the success stream. Assign that value when needed, or discard it explicitly with `$null assignment or a [void] cast." `
             -ViolationExtent $Invocation.Extent `
             -Severity $Metadata.Severity `
             -ScriptPath $FilePath `

@@ -53,6 +53,30 @@ Describe 'Test-SuccessStreamLeakage' {
             Source = 'param([System.Collections.Generic.List[string]] $Items) $Items.Remove(''value'')'
             Extent = '$Items.Remove(''value'')'
         }
+        @{
+            Method = 'Append'
+            Receiver = 'typed StringBuilder'
+            Source = 'param([System.Text.StringBuilder] $Builder) $Builder.Append(''value'')'
+            Extent = '$Builder.Append(''value'')'
+        }
+        @{
+            Method = 'AppendLine'
+            Receiver = 'local StringBuilder'
+            Source = '$Builder = [System.Text.StringBuilder]::new(); $Builder.AppendLine(''value'')'
+            Extent = '$Builder.AppendLine(''value'')'
+        }
+        @{
+            Method = 'AppendFormat'
+            Receiver = 'direct StringBuilder'
+            Source = '[System.Text.StringBuilder]::new().AppendFormat(''{0}'', ''value'')'
+            Extent = '[System.Text.StringBuilder]::new().AppendFormat(''{0}'', ''value'')'
+        }
+        @{
+            Method = 'AppendLine'
+            Receiver = 'fluent StringBuilder chain'
+            Source = 'param([System.Text.StringBuilder] $Builder) $Builder.Append(''value'').AppendLine()'
+            Extent = '$Builder.Append(''value'').AppendLine()'
+        }
     ) {
         $Findings = @(Invoke-SuccessStreamLeakageRule -Source $Source)
 
@@ -87,7 +111,32 @@ param(
 )
 $Unknown.Add('value')
 $List.Add('value')
-$Builder.Append('value')
+$Builder.ToString()
+'@
+
+        @(Invoke-SuccessStreamLeakageRule -Source $Source) | Should -BeNullOrEmpty
+    }
+
+    It 'does not apply StringBuilder method names to unrelated types' {
+        $Source = @'
+param(
+    [System.Collections.Generic.List[string]] $Items,
+    [System.Xml.XmlWriter] $Writer
+)
+$Items.Append('value')
+$Writer.AppendLine('value')
+'@
+
+        @(Invoke-SuccessStreamLeakageRule -Source $Source) | Should -BeNullOrEmpty
+    }
+
+    It 'does not report consumed StringBuilder return values' {
+        $Source = @'
+param([System.Text.StringBuilder] $Builder)
+$null = $Builder.Append('one')
+[void] $Builder.AppendLine('two')
+$Builder.AppendFormat('{0}', 'three') | Out-Null
+return $Builder.Append('four')
 '@
 
         @(Invoke-SuccessStreamLeakageRule -Source $Source) | Should -BeNullOrEmpty
