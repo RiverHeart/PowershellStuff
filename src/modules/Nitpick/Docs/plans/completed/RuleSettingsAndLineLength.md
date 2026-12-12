@@ -89,7 +89,7 @@ that existing rule selectors and suppression continue to work.
 
 ### Trailing whitespace and rule ordering
 
-[Measure-AvoidTrailingWhitespace](../Public/Rules/Test-AvoidTrailingWhitespace.ps1)
+[Measure-TrailingWhitespace](../Public/Rules/Test-TrailingWhitespace.ps1)
 and the new rule analyze the same original snapshot independently. No dependency
 or rule ordering is required. With a 120-unit limit, a line of 118 units plus
 three trailing spaces initially triggers both rules. If the whitespace

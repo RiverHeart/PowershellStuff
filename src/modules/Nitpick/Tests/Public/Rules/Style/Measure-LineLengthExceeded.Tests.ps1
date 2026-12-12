@@ -211,7 +211,7 @@ Describe 'Measure-LineLengthExceeded' {
         $Source = ('#' + ('x' * 117) + '   ')
         $Document = New-AstDocument -InputObject $Source
         $LongLines = New-Nitpick -Callable Measure-LineLengthExceeded
-        $TrailingWhitespace = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $TrailingWhitespace = New-Nitpick -Callable Measure-TrailingWhitespace
 
         $Both = Resolve-NitpickCorrectionProposal `
             -Document $Document `
@@ -219,7 +219,7 @@ Describe 'Measure-LineLengthExceeded' {
             -Rule @($LongLines, $TrailingWhitespace) `
             -RuleSettings @{
                 'Nitpick/LineLengthExceeded' = @{}
-                'Nitpick/AvoidTrailingWhitespace' = @{}
+                'Nitpick/TrailingWhitespace' = @{}
             }
 
         $Both.OriginalFindings | Should -HaveCount 2
@@ -235,7 +235,7 @@ Describe 'Measure-LineLengthExceeded' {
             ) `
             -Rule @($TrailingWhitespace, $LongLines) `
             -RuleSettings @{
-                'Nitpick/AvoidTrailingWhitespace' = @{}
+                'Nitpick/TrailingWhitespace' = @{}
                 'Nitpick/LineLengthExceeded' = @{}
             }
 
@@ -274,7 +274,7 @@ Describe 'Measure-LineLengthExceeded' {
         $Results = @(
             Start-Nitpicking `
                 -Path $Path `
-                -IncludeRule Nitpick/LineLengthExceeded,Nitpick/AvoidTrailingWhitespace `
+                -IncludeRule Nitpick/LineLengthExceeded,Nitpick/TrailingWhitespace `
                 -FixMode Apply `
                 -Output Object `
                 -NoSummary `

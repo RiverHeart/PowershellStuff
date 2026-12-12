@@ -296,7 +296,7 @@ Put a standalone directive in a file's leading comment/whitespace preamble:
 
 ```powershell
 # nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral -- Intentional fixture.
-# nitpick disable-target WPF/*, */AvoidTrailingWhitespace
+# nitpick disable-target WPF/*, */TrailingWhitespace
 ```
 
 For a directly submitted ScriptBlock, put the directive at the start of its body:
@@ -451,9 +451,9 @@ PSScriptAnalyzer entry points remain separate AST-based adapters.
 extents suitable for both findings and detached edits. Use tokens, not enclosing AST
 nodes, to distinguish meaningful token content from ordinary whitespace.
 
-`Measure-AvoidTrailingWhitespace` is the native document rule;
-`Test-AvoidTrailingWhitespace` is its PSScriptAnalyzer adapter.
-`Nitpick/AvoidTrailingWhitespace` reports trailing spaces and tabs, including blank
+`Measure-TrailingWhitespace` is the native document rule;
+`Test-TrailingWhitespace` is its PSScriptAnalyzer adapter.
+`Nitpick/TrailingWhitespace` reports trailing spaces and tabs, including blank
 lines and an unterminated final line, without changing line terminators. It preserves
 whitespace inside meaningful tokens, including strings, here-strings, and escaped
 spaces/tabs. Expandable strings are conservatively protected in their entirety,

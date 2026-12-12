@@ -150,7 +150,7 @@ Describe 'Regional state and reporting' {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/AvoidTrailingWhitespace `
+            -IncludeRule Nitpick/TrailingWhitespace `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop

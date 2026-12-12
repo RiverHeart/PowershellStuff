@@ -11,7 +11,7 @@ AfterAll {
     $env:WHATIF__QUIET = $PreviousQuietWhatIf
 }
 
-Describe 'AvoidTrailingWhitespace' {
+Describe 'TrailingWhitespace' {
     It 'trims ordinary trivia and preserves <Name> line endings' -ForEach @(
         @{ Name = 'CRLF'; NewLine = "`r`n" }
         @{ Name = 'LF'; NewLine = "`n" }
@@ -21,7 +21,7 @@ Describe 'AvoidTrailingWhitespace' {
         $Source = '$Value = 1  ' + $NewLine + " `t" + $NewLine + '# comment  ' + $NewLine + '$Other = 2' + "`t "
         $Expected = '$Value = 1' + $NewLine + $NewLine + '# comment' + $NewLine + '$Other = 2'
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $Rule = New-Nitpick -Callable Measure-TrailingWhitespace
 
         #=== Act ===#
         $Findings = @($Rule.Invoke($Document))
@@ -29,7 +29,7 @@ Describe 'AvoidTrailingWhitespace' {
         #=== Assert ===#
         $Findings | Should -HaveCount 4
         foreach ($Finding in $Findings) {
-            $Finding.RuleId | Should -Be 'Nitpick/AvoidTrailingWhitespace'
+            $Finding.RuleId | Should -Be 'Nitpick/TrailingWhitespace'
             $Finding.ViolationExtent.Text | Should -Match '^[ \t]+$'
             $Finding.Corrections | Should -HaveCount 1
             $Finding.Corrections[0].Applicability | Should -Be 'Safe'
@@ -61,7 +61,7 @@ Describe 'AvoidTrailingWhitespace' {
         #=== Arrange ===#
         $Document = New-AstDocument -InputObject $Source
         $Document.Root.ParseErrors | Should -HaveCount 0
-        $Rule = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $Rule = New-Nitpick -Callable Measure-TrailingWhitespace
 
         #=== Act ===#
         $Findings = @($Rule.Invoke($Document))
@@ -79,7 +79,7 @@ Describe 'AvoidTrailingWhitespace' {
         $Ast = [Parser]::ParseInput('$Value = 1  ', [ref] $null, [ref] $null)
 
         #=== Act ===#
-        $Findings = @(Measure-AvoidTrailingWhitespace -InputObject (New-AstDocument -InputObject $Ast))
+        $Findings = @(Measure-TrailingWhitespace -InputObject (New-AstDocument -InputObject $Ast))
 
         #=== Assert ===#
         $Findings | Should -HaveCount 1
@@ -89,18 +89,18 @@ Describe 'AvoidTrailingWhitespace' {
     }
 
     It 'discovers the document implementation' {
-        $Rule = @(Find-Nitpick -IncludeRule 'Nitpick/AvoidTrailingWhitespace')
+        $Rule = @(Find-Nitpick -IncludeRule 'Nitpick/TrailingWhitespace')
 
         $Rule | Should -HaveCount 1
         $Rule[0].DispatchType.Name | Should -BeExactly 'AstDocument'
-        $Rule[0].Callable.Name | Should -BeExactly 'Measure-AvoidTrailingWhitespace'
-        (Measure-AvoidTrailingWhitespace -Details).Name | Should -BeExactly 'AvoidTrailingWhitespace'
+        $Rule[0].Callable.Name | Should -BeExactly 'Measure-TrailingWhitespace'
+        (Measure-TrailingWhitespace -Details).Name | Should -BeExactly 'TrailingWhitespace'
     }
 
     It 'reports but does not automatically correct malformed snapshots' {
         #=== Arrange ===#
         $Document = New-AstDocument -InputObject "if (  `n"
-        $Rule = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $Rule = New-Nitpick -Callable Measure-TrailingWhitespace
 
         #=== Act ===#
         $Findings = @($Rule.Invoke($Document))
@@ -117,14 +117,14 @@ Describe 'AvoidTrailingWhitespace' {
 
         #=== Act ===#
         $Root = [Parser]::ParseInput($Source, [ref] $null, [ref] $null)
-        $Rule = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $Rule = New-Nitpick -Callable Measure-TrailingWhitespace
 
         #=== Assert ===#
         @($Rule.Invoke($Root)) | Should -HaveCount 2
-        @(Measure-AvoidTrailingWhitespace -InputObject (New-AstDocument -InputObject $Root)) |
+        @(Measure-TrailingWhitespace -InputObject (New-AstDocument -InputObject $Root)) |
             Should -HaveCount 1
         $Nested = $Root.Find({ param($Node) $Node -is [ScriptBlockExpressionAst] }, $true).ScriptBlock
-        @(Measure-AvoidTrailingWhitespace -InputObject (New-AstDocument -InputObject $Nested)) |
+        @(Measure-TrailingWhitespace -InputObject (New-AstDocument -InputObject $Nested)) |
             Should -HaveCount 1
     }
 
@@ -135,7 +135,7 @@ Describe 'AvoidTrailingWhitespace' {
         $Root = [Parser]::ParseInput($Source, $File, [ref] $null, [ref] $null)
         $Nested = $Root.Find({ param($Node) $Node -is [ScriptBlockExpressionAst] }, $true).ScriptBlock
         $Document = New-AstDocument -InputObject $Nested
-        $Rule = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $Rule = New-Nitpick -Callable Measure-TrailingWhitespace
 
         #=== Act ===#
         $Findings = @($Rule.Invoke($Document))
@@ -161,7 +161,7 @@ Describe 'AvoidTrailingWhitespace' {
         #=== Act ===#
         $Results = @(Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/AvoidTrailingWhitespace `
+            -IncludeRule Nitpick/TrailingWhitespace `
             -FixMode Apply `
             -Output Object `
             -Confirm:$false `

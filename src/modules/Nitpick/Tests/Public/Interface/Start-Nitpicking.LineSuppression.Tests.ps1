@@ -151,12 +151,12 @@ Describe 'Line suppression analysis and corrections' {
 
     It 'suppresses a standalone disable-line comment finding without skipping its producer' {
         #=== Arrange ===#
-        $Source = "# nitpick disable-line Nitpick/AvoidTrailingWhitespace   `n`$Value = 1"
+        $Source = "# nitpick disable-line Nitpick/TrailingWhitespace   `n`$Value = 1"
 
         #=== Act ===#
         $Results = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/AvoidTrailingWhitespace `
+            -IncludeRule Nitpick/TrailingWhitespace `
             -Output Object `
             -NoSummary `
             -ErrorOn Information `
@@ -167,7 +167,7 @@ Describe 'Line suppression analysis and corrections' {
         $Results | Should -HaveCount 0
 
         # A document rule reports comment whitespace on the directive's own line.
-        $Rule = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
+        $Rule = New-Nitpick -Callable Measure-TrailingWhitespace
         @($Rule.Invoke((New-AstDocument -InputObject $Source))) | Should -HaveCount 1
     }
 
