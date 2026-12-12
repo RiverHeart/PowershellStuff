@@ -21,9 +21,9 @@ using module AstEditor
 
 .EXAMPLE
     $Document = New-AstDocument -InputObject '$Value = 1  '
-    Measure-AvoidTrailingWhitespace -Document $Document
+    Measure-TrailingWhitespace -Document $Document
 #>
-function Measure-AvoidTrailingWhitespace {
+function Measure-TrailingWhitespace {
     [CmdletBinding(DefaultParameterSetName='Document')]
     [OutputType([object[]], [hashtable])]
     param(

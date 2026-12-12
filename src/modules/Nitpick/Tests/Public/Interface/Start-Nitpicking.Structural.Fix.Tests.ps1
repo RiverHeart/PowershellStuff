@@ -12,7 +12,7 @@ AfterAll {
 Describe 'Start-Nitpicking coordinated structural transactions' {
     It 'uses native nested traversal for initial analysis and fix reanalysis' {
         $Source = 'function Test-Value { param([Parameter(Mandatory=$true)] [string] $Name); -not ($Name -is [string]) }'
-        $Rules = @('Nitpick/UseIsNotOperator', 'Nitpick/AvoidParameterAttributeBool')
+        $Rules = @('Nitpick/TypeTestWithUnaryNot', 'Nitpick/ParameterAttributeBooleanLiteral')
         $Initial = @(Start-Nitpicking -Script $Source -IncludeRule $Rules -Output Object -NoSummary)
         $Initial | Should -HaveCount 2
 
@@ -43,7 +43,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
             $env:NO_COLOR = '1'
             $Result = Start-Nitpicking `
                 -Script $Source `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary
@@ -78,7 +78,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
         $Source = 'function Test-Value { -not ($Name -is [string]); -not ($Name -is [string] > $null) }'
         [array] $Output = Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -NoSummary
@@ -89,7 +89,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
         $Result.Report.EffectiveFindings | Should -HaveCount 1
         $Result.Report.EffectiveFindings[0].GetType().Name | Should -Be 'NitpickFinding'
         $Result.Report.EffectiveFindings[0].Corrections | Should -BeNullOrEmpty
-        $Result.Report.EffectiveFindings[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Result.Report.EffectiveFindings[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         $Result.Proposal.SkippedCorrections | Should -HaveCount 0
     }
 
@@ -111,7 +111,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
 
         [array] $Results = Start-Nitpicking `
             -Script $Ast `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorOn Information `
@@ -146,7 +146,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
     It 'previews and commits equivalent groups with detected counts and preserved bytes' {
         [array] $PreviewOutput = Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Preview `
             -Output Object `
             -ErrorOn Information `
@@ -173,7 +173,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
 
         [array] $ApplyOutput = Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorOn Information `
@@ -229,7 +229,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
 
         [array] $SecondOutput = Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorOn Information `
@@ -249,7 +249,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
 
         [array] $Results = Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -WhatIf `
             -Output Object `
@@ -290,7 +290,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
 
         [array] $Results = Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorOn Information `
@@ -347,7 +347,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
 
         [array] $Results = Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorOn Information `

@@ -38,7 +38,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'terminates before reading targets for an unmatched selector: <Selector>, FixMode: <FixMode>' -ForEach @(
-        @{ Selector = 'Test-UseIsNotOperator'; FixMode = 'Off' }
+        @{ Selector = 'Test-TypeTestWithUnaryNot'; FixMode = 'Off' }
         @{ Selector = 'MissingRule'; FixMode = 'Off' }
         @{ Selector = 'MissingRule'; FixMode = 'Apply' }
     ) {
@@ -61,38 +61,56 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'reports every unmatched selector rather than executing a partial rule set' {
-        Mock Test-UseIsNotOperator -ModuleName Nitpick { throw 'The valid rule must not run.' }
+        Mock Find-Nitpick -ModuleName Nitpick {}
+        Register-Nitpick -Name SelectionMatch -Source Tests -Callable {
+            param ($ScriptBlockAst)
+            throw 'The valid rule must not run.'
+        }
         Mock New-AstDocument -ModuleName Nitpick { throw 'Targets must not be parsed.' }
         $Output = [System.Collections.Generic.List[object]]::new()
 
         {
-            Start-Nitpicking -Script '-not ($Value -is [int])' `
-                -IncludeRule 'Nitpick/UseIsNotOperator',MissingRule,AnotherMissingRule,'Missing*' -Output Object |
+            Start-Nitpicking -Script {} `
+                -IncludeRule 'Local/SelectionMatch',MissingRule,AnotherMissingRule,'Local/Missing*' -Output Object |
                 ForEach-Object { $Output.Add($_) }
         } | Should -Throw '*No Nitpick rules match the IncludeRule selector(s): MissingRule, AnotherMissingRule.*'
 
         $Output | Should -HaveCount 0
-        Should -Invoke Test-UseIsNotOperator -ModuleName Nitpick -Times 0 -Exactly -Scope It
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
     }
 
     It 'accepts matching wildcard, case-insensitive, and overlapping selectors' {
-        $Summary = Start-Nitpicking `
-         -Script '-not ($Value -is [int])' `
-            -IncludeRule 'nitpick/useisnotoperator','*IsNot*','Missing*' `
-            -Output Object `
-            -ErrorAction Stop |
-            Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
+        Mock Find-Nitpick -ModuleName Nitpick {}
+        Register-Nitpick -Name SelectionMatch -Source Tests -Callable {
+            param ($ScriptBlockAst)
+            New-NitpickFinding -RuleId 'Local/SelectionMatch' -Message 'Selected' `
+                -ViolationExtent $ScriptBlockAst.Extent -Severity Information `
+                -ScriptPath '<ScriptBlock>' -Explanation 'Verifies selection.'
+        }
 
-        $Summary.RuleCount | Should -Be 1
-        $Summary.FindingCount | Should -Be 1
+        $SelectorSets = @(
+            @{ Selectors = @('local/selectionmatch') }
+            @{ Selectors = @('Local/Selection*') }
+            @{ Selectors = @('local/selectionmatch', 'Local/Selection*', 'Local/Missing*') }
+        )
+        foreach ($SelectorSet in $SelectorSets) {
+            $Summary = Start-Nitpicking `
+                -Script '$Value = 1' `
+                -IncludeRule $SelectorSet.Selectors `
+                -Output Object `
+                -ErrorAction Stop |
+                Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
+
+            $Summary.RuleCount | Should -Be 1
+            $Summary.FindingCount | Should -Be 1
+        }
     }
 
     It 'does ordinary lint without invoking target correction or emitting an envelope when FixMode is omitted' {
         Mock Resolve-NitpickTargetCorrection -ModuleName Nitpick { throw 'Lint must not resolve corrections.' }
 
         $Results = @(Start-Nitpicking -Script '-not ($Value -is [int])' `
-            -IncludeRule Nitpick/UseIsNotOperator -Output Object -ErrorAction Stop)
+            -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -ErrorAction Stop)
 
         @($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' }) | Should -HaveCount 1
         @($Results | Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }) | Should -HaveCount 0
@@ -100,13 +118,19 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'terminates when wildcard rule selection leaves no eligible rules' {
+        Mock Find-Nitpick -ModuleName Nitpick {}
+        Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
+
         {
-            Start-Nitpicking -Script {} -IncludeRule 'Missing*' -ErrorAction Continue
-        } | Should -Throw "No Nitpick rules match the IncludeRule selector(s): Missing*.*"
+            Start-Nitpicking -Script {} -IncludeRule 'Local/Missing*' -ErrorAction Continue
+        } | Should -Throw "No Nitpick rules match the IncludeRule selector(s): Local/Missing*.*"
     }
 
     It 'allows an unmatched rule wildcard alongside a matching rule wildcard' {
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule '*IsNot*','Missing*' -Output Object)
+        Mock Find-Nitpick -ModuleName Nitpick {}
+        Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
+
+        $Results = @(Start-Nitpicking -Script {} -IncludeRule 'Local/Selection*','Local/Missing*' -Output Object)
         $Results | Should -HaveCount 1
         $Results[0].RuleCount | Should -Be 1
     }
@@ -122,7 +146,7 @@ Describe 'Start-Nitpicking' {
         {
             @($Valid, (Join-Path $TestDrive 'Missing.ps1')) |
                 Start-Nitpicking `
-                    -IncludeRule Nitpick/UseIsNotOperator `
+                    -IncludeRule Nitpick/TypeTestWithUnaryNot `
                     -FixMode Apply `
                     -Output Object `
                     -ErrorAction Continue
@@ -140,7 +164,7 @@ Describe 'Start-Nitpicking' {
         Set-Content -LiteralPath $Valid -Value '$Value = 1'
         $Results = @(
             @($Empty.FullName, (Join-Path $TestDrive 'Missing*.ps1'), $Valid) |
-                Start-Nitpicking -IncludeRule Nitpick/UseIsNotOperator -Output Object -ErrorAction Stop
+                Start-Nitpicking -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -ErrorAction Stop
         )
         $Results | Should -HaveCount 1
         $Results[0].TargetCount | Should -Be 1
@@ -156,7 +180,7 @@ Describe 'Start-Nitpicking' {
     ) {
         $TestDrive = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString())) -ItemType Directory).FullName
         $SelectionFixture = $TestDrive
-        $Parameters = @{ Path = $TestDrive; IncludeRule = 'Nitpick/UseIsNotOperator'; Output = 'Object' }
+        $Parameters = @{ Path = $TestDrive; IncludeRule = 'Nitpick/TypeTestWithUnaryNot'; Output = 'Object' }
         if ($Mode -eq 'directory named like a script') {
             $null = New-Item -Path (Join-Path $TestDrive 'Fake.ps1') -ItemType Directory
         } elseif ($Mode -ne 'empty directory' -and $Mode -ne 'unmatched wildcard') {
@@ -185,7 +209,7 @@ Describe 'Start-Nitpicking' {
         Set-Content -LiteralPath $First -Value '$Value = 1'
         Set-Content -LiteralPath $Second -Value '$Value = 2'
         $Results = @(
-            @($First, $Second) | Start-Nitpicking -IncludeRule Nitpick/UseIsNotOperator `
+            @($First, $Second) | Start-Nitpicking -IncludeRule Nitpick/TypeTestWithUnaryNot `
                 -IncludePath $First,$Second,'*Missing*' -ExcludePath $First,'*Absent*' -Output Object
         )
         $Results | Should -HaveCount 1
@@ -200,35 +224,48 @@ Describe 'Start-Nitpicking' {
         Set-Content -LiteralPath $Valid -Value '$Value = 1'
         Mock New-AstDocument -ModuleName Nitpick { throw 'Analysis must not start.' }
         {
-            Start-Nitpicking -Path $TestDrive -IncludeRule Nitpick/UseIsNotOperator `
+            Start-Nitpicking -Path $TestDrive -IncludeRule Nitpick/TypeTestWithUnaryNot `
                 -IncludePath $Valid,$Missing -Output Object
         } | Should -Throw '*No file targets match the literal IncludePath selector(s):*Missing.ps1*'
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
     }
 
     It 'does not apply file-target requirements to in-memory scripts' {
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator `
+        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -IncludePath 'Missing.ps1' -ExcludePath '*' -Output Object)
         $Results | Should -HaveCount 1
         $Results[0].TargetCount | Should -Be 1
     }
 
     It 'validates known include selectors before applying exclusions' {
-        $Results = @(Start-Nitpicking -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-            -IncludeRule Nitpick/UseIsNotOperator,Nitpick/AvoidParameterAttributeBool `
-            -ExcludeRule '*IsNot*','Missing*' -Output Object -ErrorAction Stop)
+        Mock Find-Nitpick -ModuleName Nitpick {}
+        Register-Nitpick -Name ExcludedRule -Source Tests -Callable {
+            param ($ScriptBlockAst)
+            throw 'The excluded rule must not run.'
+        }
+        Register-Nitpick -Name IncludedRule -Source Tests -Callable {
+            param ($ScriptBlockAst)
+            New-NitpickFinding -RuleId 'Local/IncludedRule' -Message 'Selected' `
+                -ViolationExtent $ScriptBlockAst.Extent -Severity Information `
+                -ScriptPath '<ScriptBlock>' -Explanation 'Verifies selection.'
+        }
+
+        $Results = @(Start-Nitpicking -Script '$Value = 1' `
+            -IncludeRule Local/ExcludedRule,Local/IncludedRule `
+            -ExcludeRule 'Local/Excluded*','Local/Missing*' -Output Object -ErrorAction Stop)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
 
         $Summary.RuleCount | Should -Be 1
         $Summary.FindingCount | Should -Be 1
-        (Get-Nitpick -Name UseIsNotOperator) | Should -BeNullOrEmpty
+        ($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' }).RuleId |
+            Should -Be 'Local/IncludedRule'
     }
 
     It 'terminates when exclusions remove every selected rule' {
         Mock New-AstDocument -ModuleName Nitpick { throw 'Targets must not be parsed.' }
 
         {
-            Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -ExcludeRule '*' -ErrorAction Continue
+            Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -ExcludeRule '*' -ErrorAction Continue
         } | Should -Throw 'No eligible Nitpick rules remain after applying rule exclusions and editor-mode filtering.'
 
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
@@ -269,17 +306,17 @@ Describe 'Start-Nitpicking' {
 
     It 'does not persist automatically discovered rules even after repeated invocations' {
         foreach ($Invocation in 1..2) {
-            $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -Output Object)
+            $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object)
             $Results[0].RuleCount | Should -Be 1
             @(Get-Nitpick) | Should -HaveCount 0
         }
     }
 
     It 'preserves explicit metadata and executes the same discovered callable only once' {
-        $Registered = Register-Nitpick -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick) `
+        $Registered = Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) `
             -Category Quality -Source CustomSource -PassThru
         $Results = @(Start-Nitpicking -Script '-not ($Value -is [int])' `
-            -IncludeRule Nitpick/UseIsNotOperator -Output Object -ErrorAction Stop)
+            -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -ErrorAction Stop)
 
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be 1
@@ -293,37 +330,37 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'uses explicit editor enablement rather than discovered defaults' {
-        Register-Nitpick -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick) -EditorEnabled $false
+        Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -EditorEnabled $false
         {
-            Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -EditorMode
+            Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -EditorMode
         } | Should -Throw '*No eligible Nitpick rules remain*'
-        (Get-Nitpick -Name UseIsNotOperator).EditorEnabled | Should -BeFalse
+        (Get-Nitpick -Name TypeTestWithUnaryNot).EditorEnabled | Should -BeFalse
     }
 
     It 'rejects a conflicting explicit callable without modifying the registry or reading targets' {
         $Registered = Register-Nitpick `
             -Callable { param ($ScriptBlockAst) } `
-            -Namespace Nitpick -Name UseIsNotOperator -Source Tests -PassThru
+            -Namespace Nitpick -Name TypeTestWithUnaryNot -Source Tests -PassThru
 
         Mock New-AstDocument -ModuleName Nitpick { throw 'Analysis must not start.' }
         {
-            Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -ErrorAction Continue
-        } | Should -Throw "*Different Nitpick callables share the rule ID 'Nitpick/UseIsNotOperator'*"
+            Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -ErrorAction Continue
+        } | Should -Throw "*Different Nitpick callables share the rule ID 'Nitpick/TypeTestWithUnaryNot'*"
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
-        [object]::ReferenceEquals((Get-Nitpick -Id Nitpick/UseIsNotOperator), $Registered) | Should -BeTrue
+        [object]::ReferenceEquals((Get-Nitpick -Name Nitpick/TypeTestWithUnaryNot), $Registered) | Should -BeTrue
     }
 
     It 'does not partially register discovered rules after selector failure' {
         {
-            Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator,MissingRule
+            Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot,MissingRule
         } | Should -Throw '*No Nitpick rules match*'
         @(Get-Nitpick) | Should -HaveCount 0
     }
 
     It 'unregisters explicit metadata without disabling discovery' {
-        Register-Nitpick -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick) -EditorEnabled $false
-        Unregister-Nitpick -Id Nitpick/UseIsNotOperator
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -EditorMode -Output Object)
+        Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -EditorEnabled $false
+        Unregister-Nitpick -Id Nitpick/TypeTestWithUnaryNot
+        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -EditorMode -Output Object)
         $Results[0].RuleCount | Should -Be 1
         @(Get-Nitpick) | Should -HaveCount 0
     }
@@ -411,7 +448,7 @@ Describe 'Start-Nitpicking' {
                 -Path $TestDrive `
                 -IncludePath '*.ps1' `
                 -ExcludePath '*excluded.ps1' `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -Output Object
         )
 
@@ -488,7 +525,7 @@ Describe 'Start-Nitpicking' {
         $Results = @(
             Start-Nitpicking `
                 -Script { param([Parameter(Mandatory=$true)] [string] $Name) } `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -Output Object `
                 -NoSummary
         )
@@ -526,18 +563,18 @@ Describe 'Start-Nitpicking' {
         $Results = @(
             Start-Nitpicking `
                 -Script $Script.Ast `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool 6>&1
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral 6>&1
         )
 
         $Results.Count | Should -Be 2
         $Results[0] | Should -BeOfType ([string])
-        $Results[0] | Should -Match '^<ScriptBlock>\r?\n  \d+:\d+  information  Nitpick/AvoidParameterAttributeBool  Avoid assigning Boolean values to Parameter attribute arguments\r?\n\z'
+        $Results[0] | Should -Match '^<ScriptBlock>\r?\n  \d+:\d+  information  Nitpick/ParameterAttributeBooleanLiteral  Avoid assigning Boolean values to Parameter attribute arguments\r?\n\z'
         $Results[1] | Should -BeOfType ([string])
         $Results[1] | Should -Match '^1 finding \(1 information\) across 1 target in [\d,]+ ms$'
     }
 
     It 'returns only summary text without leading spacing when no findings exist' {
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/AvoidParameterAttributeBool 6>&1)
+        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/ParameterAttributeBooleanLiteral 6>&1)
 
         $Results | Should -HaveCount 1
         $Results[0] | Should -BeOfType ([string])
@@ -556,7 +593,7 @@ Describe 'Start-Nitpicking' {
         $Results = @(
             Start-Nitpicking `
                 -Path $Directory.FullName `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -NoSummary 6>&1
         )
 
@@ -604,7 +641,7 @@ Describe 'Start-Nitpicking' {
         $Source = 'param([Parameter(Mandatory=$true)] [string] $Name)'
         [array] $Results = Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/AvoidParameterAttributeBool `
+            -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
             -FixMode Preview `
             -Output Object
 

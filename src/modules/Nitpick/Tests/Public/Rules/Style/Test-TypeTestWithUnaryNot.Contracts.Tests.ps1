@@ -32,7 +32,7 @@ BeforeAll {
     }
 }
 
-Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionContract' {
+Describe 'TypeTestWithUnaryNot structural syntax contracts' -Tag 'AutocorrectionContract' {
     BeforeDiscovery {
         $Cases = @(
             @{ Label = 'ordinary spacing'; Source = '-not ($Value -is [int])'; Expected = ' ($Value -isnot [int])'; Count = 1 }
@@ -143,7 +143,7 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
         @{ Label = 'null'; Value = $null }
         @{ Label = 'array'; Value = @(1, 2) }
     ) {
-        # nitpick disable-next-line Nitpick/UseIsNotOperator
+        # nitpick disable-next-line Nitpick/TypeTestWithUnaryNot
         $Original = -not ($Value -is [int])
 
         $Corrected = ($Value -isnot [int])
@@ -153,7 +153,7 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
 
     It 'emits native coordinated corrections and previews exact text: <Label>' -ForEach $Cases {
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         $Findings = @($Rule.Invoke($Document.Ast))
         $Findings | Should -HaveCount $Count
 
@@ -167,7 +167,7 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
             $Correction = $Finding.Corrections[0]
 
             $Correction.Applicability | Should -Be 'Safe'
-            $Correction.RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+            $Correction.RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
             $Correction.Description |
                 Should -BeExactly "Replace '-not (<expr> -is <type>)' with '<expr> -isnot <type>'."
             $Correction.TextEdits | Should -HaveCount 2
@@ -197,12 +197,12 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
 
     It 'retains a native diagnostic without corrections for <Source>' -ForEach $DiagnosticOnlyCases {
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
 
         $Findings = @($Rule.Invoke($Document.Ast))
         $Findings | Should -HaveCount 1
         $Findings[0].GetType().Name | Should -Be 'NitpickFinding'
-        $Findings[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Findings[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         $Findings[0].Corrections | Should -BeNullOrEmpty
     }
 
@@ -217,7 +217,7 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
             $Node -is [FunctionDefinitionAst]
         }, $false)
 
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
 
         $Findings = @($Rule.Invoke($Function.Body))
         $Findings | Should -HaveCount 1
@@ -249,13 +249,13 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
         @{ Source = '-not ($Value -is [int] | Write-Output)' }
     ) {
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         @($Rule.Invoke($Document.Ast)) | Should -HaveCount 0
     }
 
     It 'returns a direct native finding with an atomic correction' {
-        # nitpick disable-next-line Nitpick/UseIsNotOperator
-        $Findings = @(Test-UseIsNotOperator -ScriptBlockAst { -not ($Value -is [int]) }.Ast)
+        # nitpick disable-next-line Nitpick/TypeTestWithUnaryNot
+        $Findings = @(Test-TypeTestWithUnaryNot -ScriptBlockAst { -not ($Value -is [int]) }.Ast)
         $Findings | Should -HaveCount 1
         $Findings[0].GetType().Name | Should -Be 'NitpickFinding'
         $Findings[0].Corrections | Should -HaveCount 1
@@ -275,7 +275,7 @@ Describe 'UseIsNotOperator structural syntax contracts' -Tag 'AutocorrectionCont
         }
     ) {
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         $Findings = @($Rule.Invoke($Document.Ast))
 
         $Document.ParseErrors | Should -BeNullOrEmpty

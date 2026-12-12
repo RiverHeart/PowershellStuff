@@ -26,14 +26,14 @@ Describe 'Nitpick.ScriptAnalyzer adapter discovery' {
         $AdapterRules.SourceName | Should -Contain 'Nitpick.ScriptAnalyzer'
 
         $UseIsNotRule = $AdapterRules |
-            Where-Object RuleName -eq 'Test-UseIsNotOperator'
+            Where-Object RuleName -eq 'Test-TypeTestWithUnaryNot'
         $UseIsNotRule.Description | Should -Match '-isnot'
     }
 
     It 'returns generated metadata without an AST' {
-        $Details = Test-UseIsNotOperator -Details
+        $Details = Test-TypeTestWithUnaryNot -Details
 
-        $Details.Name | Should -BeExactly 'UseIsNotOperator'
+        $Details.Name | Should -BeExactly 'TypeTestWithUnaryNot'
         $Details.Category | Should -BeExactly 'Style'
         $Details.Severity | Should -BeExactly 'Information'
     }
@@ -45,15 +45,15 @@ Describe 'Nitpick.ScriptAnalyzer rule invocation' {
             Invoke-ScriptAnalyzer `
                 -ScriptDefinition '$Value = -not ($Other -is [string])' `
                 -CustomRulePath $AdapterManifest `
-                -IncludeRule Test-UseIsNotOperator `
+                -IncludeRule Test-TypeTestWithUnaryNot `
                 -Settings @{}
         )
 
         $Diagnostic | Should -HaveCount 1
         $Diagnostic[0].GetType().FullName |
             Should -Be 'Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord'
-        $Diagnostic[0].RuleName | Should -BeExactly 'UseIsNotOperator'
-        $Diagnostic[0].RuleSuppressionID | Should -BeExactly 'UseIsNotOperator'
+        $Diagnostic[0].RuleName | Should -BeExactly 'TypeTestWithUnaryNot'
+        $Diagnostic[0].RuleSuppressionID | Should -BeExactly 'TypeTestWithUnaryNot'
         $Diagnostic[0].Severity.ToString() | Should -BeExactly 'Information'
     }
 
@@ -72,12 +72,12 @@ function Test-Outer {
             Invoke-ScriptAnalyzer `
                 -ScriptDefinition $Source `
                 -CustomRulePath $AdapterManifest `
-                -IncludeRule Test-AvoidParameterAttributeBool,Test-UseIsNotOperator `
+                -IncludeRule Test-ParameterAttributeBooleanLiteral,Test-TypeTestWithUnaryNot `
                 -Settings @{}
         )
 
         $Diagnostics | Should -HaveCount 4
-        foreach ($RuleName in 'UseIsNotOperator', 'AvoidParameterAttributeBool') {
+        foreach ($RuleName in 'TypeTestWithUnaryNot', 'ParameterAttributeBooleanLiteral') {
             $Findings = @($Diagnostics | Where-Object RuleName -eq $RuleName)
             $Findings | Should -HaveCount 2
             @($Findings.Extent.StartOffset | Sort-Object -Unique) | Should -HaveCount 2
@@ -92,7 +92,7 @@ function Test-Outer {
         )
 
         $Diagnostics = @(
-            Test-AvoidLongLines -ScriptBlockAst $Ast -Options @{ MaximumLength = 5 }
+            Test-LineLengthExceeded -ScriptBlockAst $Ast -Options @{ MaximumLength = 5 }
         )
 
         $Diagnostics | Should -HaveCount 1
@@ -104,7 +104,7 @@ function Test-Outer {
             Invoke-ScriptAnalyzer `
                 -ScriptDefinition 'param([Parameter(Mandatory=$true)] [string] $Name)' `
                 -CustomRulePath $AdapterManifest `
-                -IncludeRule Test-AvoidParameterAttributeBool `
+                -IncludeRule Test-ParameterAttributeBooleanLiteral `
                 -Settings @{}
         )
 
@@ -118,7 +118,7 @@ function Test-Outer {
             Invoke-ScriptAnalyzer `
                 -ScriptDefinition '-not (''literal -is'' -is [string])' `
                 -CustomRulePath $AdapterManifest `
-                -IncludeRule Test-UseIsNotOperator `
+                -IncludeRule Test-TypeTestWithUnaryNot `
                 -Settings @{}
         )
 

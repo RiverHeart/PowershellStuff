@@ -129,7 +129,7 @@ Describe 'Nitpick rule package contracts' -Tag 'RulePackageContract' {
         }
 
         It 'preserves explicitly registered metadata for the same discovered callable' {
-            $Rule = Register-Nitpick -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick) `
+            $Rule = Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) `
                 -Category Quality -Source Personal -PassThru -ErrorAction Stop
 
             $null = Start-Nitpicking -Script {} -Output Object -ErrorAction Stop
@@ -212,10 +212,10 @@ Describe 'Nitpick rule package contracts' -Tag 'RulePackageContract' {
         }
 
         It 'defaults command identity to its implementing module namespace' {
-            $Rule = New-Nitpick -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick)
-            $Rule.Name | Should -Be UseIsNotOperator
+            $Rule = New-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick)
+            $Rule.Name | Should -Be TypeTestWithUnaryNot
             $Rule.Namespace | Should -Be Nitpick
-            $Rule.Id | Should -Be 'Nitpick/UseIsNotOperator'
+            $Rule.Id | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         }
 
         It 'uses the declared namespace when a rule is implemented by a supporting module' {
@@ -463,18 +463,26 @@ Export-ModuleMember -Function Test-ContractRule
             } | Should -Throw "*Different Nitpick callables share the rule ID '$($Package.Name)/ContractRule'*"
         }
 
-        It 'acquires the WPF rule with the same owner ID through either manifest without importing WPF' {
-            $WpfManifest = (Resolve-Path (Join-Path $PSScriptRoot '..\..\WPF\WPF.psd1')).Path
-            $RulesManifest = Join-Path (Split-Path $WpfManifest -Parent) `
-                'SubModules\WPFRules\WPFRules.psd1'
+        It 'acquires the same owner ID through either manifest without importing the parent' {
+            $Package = New-ContractRulePackage -Name NitpickContractPackage -Root $ContractRoot
+            Set-Content -LiteralPath $Package.ParentPath -Value 'throw "Parent must not initialize."'
+            New-ModuleManifest -Path $Package.ManifestPath -RootModule 'NitpickContractPackage.psm1' `
+                -ModuleVersion '1.0.0' -PrivateData @{ Linting = @{} }
+            Set-ContractManifestLinting -ManifestPath $Package.ManifestPath -Linting @{
+                RuleModules = @('NitpickContractPackageRules.psd1')
+            }
 
-            $ViaWpf = @(Find-Nitpick -Module $WpfManifest -ErrorAction Stop)
-            $ViaRulesModule = @(Find-Nitpick -Module $RulesManifest -ErrorAction Stop)
+            $ViaParent = @(Find-Nitpick -Module $Package.ManifestPath -ErrorAction Stop)
+            $ViaRulesModule = @(Find-Nitpick -Module $Package.RulesManifestPath -ErrorAction Stop)
 
-            @($ViaWpf.Id) | Should -Contain 'WPF/AvoidBlockingUI'
-            @($ViaRulesModule.Id) | Should -Contain 'WPF/AvoidBlockingUI'
+            $ViaParent | Should -HaveCount 1
+            $ViaRulesModule | Should -HaveCount 1
+            $ViaParent[0].Id | Should -Be 'NitpickContractPackage/ContractRule'
+            $ViaRulesModule[0].Id | Should -Be 'NitpickContractPackage/ContractRule'
+            $ViaParent[0].Callable.Module.Path | Should -Be $Package.RulesPath
+            $ViaRulesModule[0].Callable.Module.Path | Should -Be $Package.RulesPath
             Get-Module -All |
-                Where-Object { $_.Name -eq 'WPF' -and $_.ModuleBase -eq (Split-Path $WpfManifest -Parent) } |
+                Where-Object { $_.Path -eq $Package.ParentPath -or $_.Path -eq $Package.ManifestPath } |
                 Should -BeNullOrEmpty
         }
 
@@ -562,51 +570,51 @@ Export-ModuleMember -Function Test-ContractRule
             $Rule = Register-Nitpick -Name AvoidFoo -Source Personal `
                 -Callable { param ($ScriptBlockAst) } -PassThru
 
-            [object]::ReferenceEquals((Get-Nitpick -Id 'local/avoidfoo'), $Rule) | Should -BeTrue
+            [object]::ReferenceEquals((Get-Nitpick -Name 'local/avoidfoo'), $Rule) | Should -BeTrue
             Unregister-Nitpick -Id 'LOCAL/AVOIDFOO'
             @(Get-Nitpick) | Should -HaveCount 0
         }
 
         It 'preserves registered overrides and deduplicates matching package callables' {
-            $Descriptor = Find-Nitpick -IncludeRule 'Nitpick/UseIsNotOperator'
+            $Descriptor = Find-Nitpick -IncludeRule 'Nitpick/TypeTestWithUnaryNot'
             $Registered = Register-Nitpick -Callable $Descriptor -Category Quality -Source Personal -PassThru
-            $Results = @(Start-Nitpicking -Script {} -IncludeRule 'Nitpick/UseIsNotOperator' -Output Object)
+            $Results = @(Start-Nitpicking -Script {} -IncludeRule 'Nitpick/TypeTestWithUnaryNot' -Output Object)
             $Results[0].RuleCount | Should -Be 1
-            [object]::ReferenceEquals((Get-Nitpick -Id $Descriptor.Id), $Registered) | Should -BeTrue
+            [object]::ReferenceEquals((Get-Nitpick -Name $Descriptor.Id), $Registered) | Should -BeTrue
             $Registered.Category | Should -Be Quality
             $Registered.Source | Should -Be Personal
         }
 
         It 'rejects conflicting selected IDs before reading targets but allows their exclusion' {
-            $Registered = Register-Nitpick -Namespace Nitpick -Name UseIsNotOperator -Source Personal `
+            $Registered = Register-Nitpick -Namespace Nitpick -Name TypeTestWithUnaryNot -Source Personal `
                 -Callable { param ($ScriptBlockAst) } -PassThru
 
             Mock New-AstDocument -ModuleName Nitpick { throw 'Targets must not be read.' }
             {
-                Start-Nitpicking -Script {} -IncludeRule 'Nitpick/UseIsNotOperator' -ErrorAction Continue
-            } | Should -Throw '*Nitpick/UseIsNotOperator*'
+                Start-Nitpicking -Script {} -IncludeRule 'Nitpick/TypeTestWithUnaryNot' -ErrorAction Continue
+            } | Should -Throw '*Nitpick/TypeTestWithUnaryNot*'
             Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
 
-            [object]::ReferenceEquals((Get-Nitpick -Id $Registered.Id), $Registered) | Should -BeTrue
+            [object]::ReferenceEquals((Get-Nitpick -Name $Registered.Id), $Registered) | Should -BeTrue
 
             {
-                Start-Nitpicking -Script {} -ExcludeRule 'Nitpick/UseIsNotOperator' -Output Object
+                Start-Nitpicking -Script {} -ExcludeRule 'Nitpick/TypeTestWithUnaryNot' -Output Object
             } | Should -Throw 'Targets must not be read.'
             Should -Invoke New-AstDocument -ModuleName Nitpick -Times 1 -Exactly -Scope It
         }
 
         It 'rejects unqualified native selectors instead of inferring a namespace' {
-            { Start-Nitpicking -Script {} -IncludeRule UseIsNotOperator -ErrorAction Continue } |
-                Should -Throw '*UseIsNotOperator*'
+            { Start-Nitpicking -Script {} -IncludeRule TypeTestWithUnaryNot -ErrorAction Continue } |
+                Should -Throw '*TypeTestWithUnaryNot*'
         }
 
         It 'validates literal IDs before exclusions while allowing unmatched qualified wildcards' {
             {
-                Start-Nitpicking -Script {} -IncludeRule 'Nitpick/UseIsNotOperator','Local/Missing' `
+                Start-Nitpicking -Script {} -IncludeRule 'Nitpick/TypeTestWithUnaryNot','Local/Missing' `
                     -ExcludeRule 'Local/*' -ErrorAction Continue
             } | Should -Throw '*Local/Missing*'
             $Results = @(Start-Nitpicking -Script {} `
-                -IncludeRule 'Nitpick/UseIsNotOperator','Local/Missing*' -Output Object)
+                -IncludeRule 'Nitpick/TypeTestWithUnaryNot','Local/Missing*' -Output Object)
             $Results[0].RuleCount | Should -Be 1
         }
 
@@ -654,7 +662,7 @@ Export-ModuleMember -Function Test-ContractRule
 
         It 'retains qualified IDs through preview and corrected-source reanalysis' {
             $Results = @(Start-Nitpicking -Script '-not ($Value -is [int])' `
-                -IncludeRule 'Nitpick/UseIsNotOperator' -FixMode Preview -Output Object)
+                -IncludeRule 'Nitpick/TypeTestWithUnaryNot' -FixMode Preview -Output Object)
 
             $Preview = $Results | Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
             $Preview.Report.EffectiveText | Should -Be ' ($Value -isnot [int])'
@@ -664,7 +672,7 @@ Export-ModuleMember -Function Test-ContractRule
 
             $Ids = @($Preview.Proposal.AcceptedCorrections.RuleId | Sort-Object -Unique)
             $Ids | Should -HaveCount 1
-            $Ids[0] | Should -Be 'Nitpick/UseIsNotOperator'
+            $Ids[0] | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         }
     }
 }

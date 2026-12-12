@@ -263,15 +263,15 @@ Describe 'NitpickRule' {
     It 'preserves native attribution through outcomes' {
         $Ast = { -not ($Value -is [string]) }.Ast
         $Rule = New-Nitpick `
-            -Callable Test-UseIsNotOperator `
+            -Callable Test-TypeTestWithUnaryNot `
             -Namespace OutcomeOwner `
             -Applicability { $true }
 
         $Outcome = $Rule.InvokeWithResult($Ast, @{})
         $Outcome.Status | Should -BeExactly 'Executed'
         $Outcome.Results.Count | Should -Be 1
-        $Outcome.Results[0].RuleId | Should -BeExactly 'OutcomeOwner/UseIsNotOperator'
-        $Outcome.Results[0].Corrections[0].RuleId | Should -BeExactly 'OutcomeOwner/UseIsNotOperator'
+        $Outcome.Results[0].RuleId | Should -BeExactly 'OutcomeOwner/TypeTestWithUnaryNot'
+        $Outcome.Results[0].Corrections[0].RuleId | Should -BeExactly 'OutcomeOwner/TypeTestWithUnaryNot'
 
     }
 
@@ -563,7 +563,7 @@ Describe 'NitpickRule' {
     It 'returns NitpickFinding objects from built-in rules' {
         InModuleScope Nitpick {
             #=== Arrange ===#
-            $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+            $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
 
             #=== Act ===#
             $Findings = $Rule.Invoke({
@@ -587,7 +587,7 @@ Describe 'NitpickRule' {
             }.Ast
 
             #=== Act & Assert ===#
-            foreach ($Command in 'Test-UseIsNotOperator', 'Test-AvoidParameterAttributeBool') {
+            foreach ($Command in 'Test-TypeTestWithUnaryNot', 'Test-ParameterAttributeBooleanLiteral') {
                 $Rule = New-Nitpick -Callable $Command
                 $Findings = $Rule.Invoke($Ast)
 
@@ -630,7 +630,7 @@ Describe 'NitpickRule' {
                     SearchNestedScriptBlocks = $false
                 }
             }
-            $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+            $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
 
             #=== Act ===#
             $Findings = $Rule.Invoke({

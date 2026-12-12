@@ -92,30 +92,23 @@ The local name is part of the qualified `RuleId` and becomes a stable
 suppression selector. Choose it for the rule's general effect, not the first
 context or AST shape that motivated the implementation.
 
-Name the violated invariant, risky outcome, or preferred invariant. Avoid
-embedding incidental execution details, specific helper commands, or a narrow
-scenario when the rule can apply elsewhere.
+Name the detected condition, violated invariant, or risky outcome. Do not name
+the rule after a recommended action. Avoid embedding incidental execution
+details, specific helper commands, or a narrow scenario when the rule can apply
+elsewhere.
 
-For example, prefer `PossibleTypeResolutionFailure` over
+For example, prefer `TypeResolutionRisk` over
 `AvoidNamespaceDependentTypesInSerializedScriptblocks`: a namespace-dependent
 serialized scriptblock is one way the risk occurs, while failure to resolve a
 type is the rule's actual concern. The narrower name would become misleading as
 the producer recognizes additional failure contexts.
 
-Treat common prefixes as meaningful signals:
-
-- `Use<Invariant>` for a preferred representation or idiom, especially when
-  the expected replacement is clear.
-- `Avoid<Problem>` for a construct that should generally not be used, where the
-  producer has enough evidence to prescribe against it.
-- `Possible<Outcome>` for a rule that identifies a credible risk without proving
-  the runtime outcome. Use it when extra intent, data, or environment
-  information would be needed to establish certainty.
-
-Do not use `Avoid` merely because a rule happens to find a pattern, and do not
-use `Possible` as a generic placeholder for a weakly defined rule. The prefix
-should communicate either recommendation strength or diagnostic confidence.
-When neither applies cleanly, name the invariant or behavior directly.
+Do not use `Use`, `Avoid`, `Review`, or `Possible` as leading naming templates.
+These words can still occur inside a Local Name when they accurately describe
+the detected condition. Express uncertainty in the noun phrase itself when
+needed, such as `TypeResolutionRisk`, rather than as a generic `Possible`
+prefix. Put the recommended action and rationale in the finding's `Message` and
+`Explanation`.
 
 ## AST and Scope Analysis
 

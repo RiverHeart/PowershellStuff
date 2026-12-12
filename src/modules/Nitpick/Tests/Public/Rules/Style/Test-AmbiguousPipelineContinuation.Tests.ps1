@@ -13,7 +13,7 @@ BeforeAll {
         $ParseErrors = $null
         $Ast = [Parser]::ParseInput($Source, [ref] $Tokens, [ref] $ParseErrors)
         $ParseErrors | Should -BeNullOrEmpty
-        Test-AvoidAmbiguousPipelineContinuation -ScriptBlockAst $Ast -Context @{
+        Test-AmbiguousPipelineContinuation -ScriptBlockAst $Ast -Context @{
             RuleBehavior = @{
                 SearchNestedScriptBlocks = $Recurse
             }
@@ -21,7 +21,7 @@ BeforeAll {
     }
 }
 
-Describe 'Test-AvoidAmbiguousPipelineContinuation' {
+Describe 'Test-AmbiguousPipelineContinuation' {
     It 'reports <Label>' -ForEach @(
         @{ Label = 'a bare pipeline'; Source = "Get-ChildItem |`n    Where-Object { `$_.Name }`n    ForEach-Object { `$_.FullName }" }
         @{ Label = 'an assigned pipeline'; Source = "`$Files = Get-ChildItem |`n    Where-Object { `$_.Name }`n    ForEach-Object { `$_.FullName }" }
@@ -37,7 +37,7 @@ Describe 'Test-AvoidAmbiguousPipelineContinuation' {
     ) {
         $Result = @(Invoke-ContinuationRule -Source $Source)
         $Result | Should -HaveCount 1
-        $Result[0].RuleId | Should -Be 'Nitpick/AvoidAmbiguousPipelineContinuation'
+        $Result[0].RuleId | Should -Be 'Nitpick/AmbiguousPipelineContinuation'
         $Result[0].Severity | Should -Be 'Warning'
         $Result[0].Message | Should -BeLike 'Ambiguous pipeline continuation:*'
         $Result[0].Message | Should -BeLike "*Add '|'*blank line*dedent*"
@@ -81,7 +81,7 @@ Describe 'Test-AvoidAmbiguousPipelineContinuation' {
             }
         }.Ast
         $Body = $Ast.Find({ param($Node) $Node -is [FunctionDefinitionAst] }, $false).Body
-        $Result = @(Test-AvoidAmbiguousPipelineContinuation -ScriptBlockAst $Body)
+        $Result = @(Test-AmbiguousPipelineContinuation -ScriptBlockAst $Body)
         $Result | Should -HaveCount 1
     }
 
@@ -91,16 +91,16 @@ Describe 'Test-AvoidAmbiguousPipelineContinuation' {
                 Where-Object { $_.Name }
                 ForEach-Object { $_.FullName }
         }.Ast
-        $Result = @(Test-AvoidAmbiguousPipelineContinuation -ScriptBlockAst $Ast)
+        $Result = @(Test-AmbiguousPipelineContinuation -ScriptBlockAst $Ast)
         $Result | Should -HaveCount 1
         $Result[0].GetType().Name | Should -Be 'NitpickFinding'
         $Result[0].ViolationExtent.Text | Should -Be 'ForEach-Object'
-        $Result[0].RuleId | Should -Be 'Nitpick/AvoidAmbiguousPipelineContinuation'
+        $Result[0].RuleId | Should -Be 'Nitpick/AmbiguousPipelineContinuation'
         $Result[0].Corrections | Should -BeNullOrEmpty
     }
 
     It 'is discoverable and assigns coordinated identity' {
-        $Rule = @(Find-Nitpick -IncludeRule 'Nitpick/AvoidAmbiguousPipelineContinuation')
+        $Rule = @(Find-Nitpick -IncludeRule 'Nitpick/AmbiguousPipelineContinuation')
         $Rule | Should -HaveCount 1
         $Ast = {
             Get-ChildItem |
@@ -109,12 +109,12 @@ Describe 'Test-AvoidAmbiguousPipelineContinuation' {
         }.Ast
         $Result = @($Rule[0].Invoke($Ast))
         $Result | Should -HaveCount 1
-        $Result[0].RuleId | Should -Be 'Nitpick/AvoidAmbiguousPipelineContinuation'
+        $Result[0].RuleId | Should -Be 'Nitpick/AmbiguousPipelineContinuation'
     }
 
     It 'provides metadata without requiring an AST' {
-        $Details = Test-AvoidAmbiguousPipelineContinuation -Details
-        $Details.Name | Should -Be 'AvoidAmbiguousPipelineContinuation'
+        $Details = Test-AmbiguousPipelineContinuation -Details
+        $Details.Name | Should -Be 'AmbiguousPipelineContinuation'
         $Details.Category | Should -Be 'Style'
         $Details.Severity | Should -Be 'Warning'
     }

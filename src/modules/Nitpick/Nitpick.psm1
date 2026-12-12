@@ -5,10 +5,13 @@ using namespace System.Collections.ObjectModel
 using namespace System.Management.Automation
 using namespace System.Management.Automation.Language
 
-$ModuleRoot = Split-Path -Path $MyInvocation.MyCommand.Path
+$script:ModuleRoot = Split-Path -Path $MyInvocation.MyCommand.Path
+$script:ModuleName = $ModuleRoot | Split-Path -Leaf
 
+
+#===================
 # MARK: NP_CORRECT
-#----------------------
+#===================
 
 class NitpickCorrection {
     # One correction is one complete fix for a finding: its text edits apply
@@ -137,8 +140,10 @@ class NitpickCorrection {
 
 }
 
+
+#===================
 # MARK: NP_FINDING
-#------------------
+#===================
 
 class NitpickFinding {
     [IScriptExtent] $ViolationExtent
@@ -191,8 +196,9 @@ Update-TypeData `
     -Force
 
 
+#===================
 # MARK: NP_SUMMARY
-#------------------
+#===================
 
 class NitpickSummary {
     [int] $TargetCount
@@ -269,8 +275,9 @@ class NitpickSummary {
 }
 
 
+#================
 # MARK: NP_RULE
-#------------------
+#================
 
 class NitpickRuleInvocationResult {
     [string] $Status
@@ -706,8 +713,9 @@ Update-TypeData `
     -DefaultDisplayPropertySet 'Name', 'Category', 'Severity', 'Description' `
     -Force
 
+#===============
 # MARK: NP_DAG
-#----------------------
+#===============
 
 # NOTE: Copied wholesale from PleaseWork's DirectedAcyclicGraph (src/Classes/DirectedAcyclicGraph.ps1)
 # rather than taken as a module dependency, consistent with keeping generic reusable utilities
@@ -896,7 +904,9 @@ class DirectedAcyclicGraph {
     }
 }
 
+#==================
 # MARK: TRANSFORM
+#==================
 
 # NOTE: PowerShell's `Attribute` suffix omission happens during parse-time type resolution,
 # and because this class lives in a separately parsed file. Without colocating the class,
@@ -975,6 +985,10 @@ class NitpickCorrectionResult {
     }
 }
 
+#===============
+# MARK: IMPORT
+#===============
+
 $Paths = @(
     'Private'
     'Public'
@@ -982,15 +996,20 @@ $Paths = @(
 
 foreach ($Path in $Paths) {
     Get-ChildItem -Path "$ModuleRoot/$Path" -Recurse -Filter '*.ps1' |
-        Where-Object { $_ -notlike '*.kicker.ps1'} |
+        Where-Object {
+            $_ -notlike '*.kicker.ps1' -and
+            $_.Extension -eq '.ps1'  # Safeguard. PSv5 `-Filter` behaves like a `*.ps1*` match.
+        } |
         ForEach-Object {
             . $_.FullName
         }
 }
 
 
-# MARK: EXPORTS
-#
+#===============
+# MARK: EXPORT
+#===============
+
 # Prevent `Should-Process` from triggering invalid verb warning because
 # `Import-Module` uses everything by default if `Export-ModuleMember` is
 # not specified even if the manifest gets applied afterwards. Don't feel

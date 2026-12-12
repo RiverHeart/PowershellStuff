@@ -3,6 +3,7 @@ using namespace System.IO
 using namespace System.Collections.Generic
 using namespace System.Management.Automation
 using namespace System.Management.Automation.Host
+using namespace System.Text
 
 <#
 .SYNOPSIS
@@ -10,7 +11,9 @@ using namespace System.Management.Automation.Host
 
 .DESCRIPTION
     Invokes Pester using PassThru so results can be summarized without parsing noisy console output.
-    When no project or test suite is selected, all configured targets are run.
+    When no project or test suite is selected, the nearest project.psd1 selects
+    the project by Name. Otherwise, a multi-project configuration requires an
+    explicit Project selection. Use -Project '*' to opt in to running all projects.
     By default, only failing or non-passing tests are printed, followed by stable summary lines:
 
     Tests completed in <seconds>s
@@ -31,7 +34,16 @@ using namespace System.Management.Automation.Host
     require coverage for code so that the agent doesn't forget to add a test for new code.
 
 .PARAMETER Project
-    Optional name of a configured project. If omitted, all configured projects are considered.
+    Name or wildcard pattern of configured projects. With no project or suite selector,
+    defaults to Name from the nearest project.psd1 at or above the caller's
+    location, stopping at the repository root. Without a project file, Project
+    is required when multiple projects are configured, even with TestSuite.
+    A single configured project is selected automatically. Use '*' to explicitly
+    select all projects. Explicit selectors override discovery.
+
+.PARAMETER Edition
+    PowerShell edition to use. Defaults to the current edition. A different edition
+    runs in a child process and does not support PassThru.
 
 .PARAMETER TestSuite
     Optional name of a configured test suite. If omitted, all configured test suites are considered.
@@ -64,7 +76,8 @@ using namespace System.Management.Automation.Host
     Also prints passing tests in addition to non-passing tests.
 
 .PARAMETER PassThru
-    Returns the full Pester result object after printing the summary.
+    Returns the full Pester result object after printing the summary. Only supported
+    when running in the current edition.
 
 .PARAMETER ExitOnError
     Exits the hosting PowerShell process with code 2 when Pester reports a failed
@@ -76,7 +89,20 @@ using namespace System.Management.Automation.Host
     Runs Pester with the suite's Coverage configuration when set to Full.
 
 .EXAMPLE
+    Runs the nearest project's tests, or the only configured project's tests.
+    Reports an error if multiple projects are configured and none is selected.
+
     Invoke-MDKTest
+
+.EXAMPLE
+    Explicitly runs all configured projects and suites.
+
+    Invoke-MDKTest -Project '*'
+
+.EXAMPLE
+    Runs all configured projects whose names start with Nitpick.
+
+    Invoke-MDKTest -Project 'Nitpick*'
 
 .EXAMPLE
     Invoke-MDKTest -Project Example
@@ -100,11 +126,9 @@ using namespace System.Management.Automation.Host
     Invoke-MDKTest -TestSuite Example -ListTags
 
 .EXAMPLE
-    Runs the Example suite under Windows PowerShell. The host used to launch this
-    script selects the PowerShell runtime; Invoke-MDKTest restores that edition's
-    CurrentUser module path before discovering Pester.
+    Runs the Example suite under Windows PowerShell, including from PowerShell Core.
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command 'Invoke-MDKTest -Suite Example'
+    Invoke-MDKTest -Edition Desktop -Suite Example
 
 .EXAMPLE
     Run tests against multiple files.
@@ -127,6 +151,9 @@ function Invoke-MDKTest {
 
         [ValidateNotNullOrEmpty()]
         [string] $Project,
+
+        [ValidateSet('Core', 'Desktop')]
+        [string] $Edition = $PSEdition,
 
         [Parameter(Mandatory, ParameterSetName = 'List')]
         [switch] $ListSuites,
@@ -158,11 +185,75 @@ function Invoke-MDKTest {
 
         # Preserves the outermost caller's session state across recursive calls.
         [Parameter(DontShow)]
-        [System.Management.Automation.SessionState] $CallerSessionState
+        [SessionState] $CallerSessionState = $PSCmdlet.SessionState
     )
 
-    if ($null -eq $CallerSessionState) {
-        $CallerSessionState = $PSCmdlet.SessionState
+    if ($Edition -ne $PSEdition) {
+        if ($PassThru) {
+            throw 'PassThru is not supported when running tests in a different PowerShell edition.'
+        }
+
+        $ExecutableName = if ($Edition -eq 'Desktop') { 'powershell' } else { 'pwsh' }
+        $Executable = Get-Command -Name $ExecutableName -CommandType Application -ErrorAction Stop |
+            Select-Object -First 1 -ExpandProperty Source
+
+        $Parameters = @{}
+        foreach ($ParameterName in @(
+            'Project', 'TestSuite', 'ListSuites', 'ListTags', 'Tag', 'ExcludeTag',
+            'Path', 'DebugOutput', 'DetailedOutput', 'ShowPassed', 'CoverageMode',
+            'Verbose', 'Debug', 'WarningAction', 'InformationAction'
+        )) {
+            if ($PSBoundParameters.ContainsKey($ParameterName)) {
+                $Value = $PSBoundParameters[$ParameterName]
+                if ($Value -is [switch]) {
+                    $Value = [bool] $Value
+                }
+                $Parameters[$ParameterName] = $Value
+            }
+        }
+
+        if ($PSCmdlet.ParameterSetName -eq 'Run') {
+            $Parameters.ExitOnError = $true
+        }
+
+        $BootstrapPath = Join-Path $Script:ModuleRoot 'src\Data\Invoke-MDKTestChild.ps1'
+        $ManifestPath = Join-Path $Script:ModuleRoot 'ModuleDevKit.psd1'
+        $InputPath = [Path]::GetTempFileName()
+
+        try {
+            $InputData = @{
+                ModuleManifest = $ManifestPath
+                ModulePath = $env:PSModulePath
+                Parameters = $Parameters
+            } | ConvertTo-Json -Depth 5
+
+            [File]::WriteAllText($InputPath, $InputData, [UTF8Encoding]::new($false))
+
+            & {
+                $ErrorActionPreference = 'Continue'
+                $PSNativeCommandUseErrorActionPreference = $false
+                & $Executable `
+                    -NoProfile `
+                    -NonInteractive `
+                    -File $BootstrapPath `
+                    -InputPath $InputPath 2>&1 |
+                    ForEach-Object { Write-Host $_ }
+            }
+
+            $ChildExitCode = $LASTEXITCODE
+        } finally {
+            Remove-Item -LiteralPath $InputPath -Force -ErrorAction Stop
+        }
+
+        if ($ChildExitCode -ne 0) {
+            if ($ExitOnError -and $ChildExitCode -eq 2) {
+                exit 2
+            }
+
+            Write-Error "PowerShell $Edition test process exited with code $ChildExitCode."
+        }
+
+        return
     }
 
     # Runs Pester in the caller's session state; see the Q&A below for why.
@@ -284,6 +375,32 @@ function Invoke-MDKTest {
             return
         }
 
+        if (-not $ListSuites -and
+            [string]::IsNullOrWhiteSpace($Project) -and
+            [string]::IsNullOrWhiteSpace($TestSuite)
+        ) {
+            $ProjectDirectory = (Get-Location).Path
+            while (-not [string]::IsNullOrWhiteSpace($ProjectDirectory)) {
+                $ProjectFile = Join-Path $ProjectDirectory 'project.psd1'
+                if (Test-Path -LiteralPath $ProjectFile -PathType Leaf) {
+                    $ProjectData = Import-PowerShellDataFile -LiteralPath $ProjectFile -ErrorAction Stop
+                    if ($ProjectData.Name -isnot [string] -or
+                        [string]::IsNullOrWhiteSpace($ProjectData.Name)
+                    ) {
+                        throw "Project file '$ProjectFile' must define a non-empty Name."
+                    }
+
+                    $Project = $ProjectData.Name
+                    break
+                }
+
+                if ($ProjectDirectory -eq $RepoRoot) {
+                    break
+                }
+                $ProjectDirectory = Split-Path -Path $ProjectDirectory -Parent
+            }
+        }
+
         Push-Location -Path $RepoRoot -StackName 'DTTest'
         $PushedLocation = $true
 
@@ -344,19 +461,34 @@ function Invoke-MDKTest {
             return
         }
 
+        $KnownProjects = @(
+            $ConfiguredTargets |
+                ForEach-Object { $_.ProjectName } |
+                Sort-Object -Unique
+        )
+
+        if ([string]::IsNullOrWhiteSpace($Project) -and $KnownProjects.Count -gt 1) {
+            $AvailableProjects = $KnownProjects -join ', '
+            Write-Error "Multiple projects are configured. Specify -Project <name> or a wildcard pattern (use -Project '*' for all projects). Available projects: $AvailableProjects"
+            return
+        }
+
+        $ProjectPattern = if ($PSBoundParameters.ContainsKey('Project')) {
+            $Project
+        } else {
+            [WildcardPattern]::Escape([string] $Project)
+        }
+        $MatchingProjects = @($KnownProjects | Where-Object {
+            [string]::IsNullOrWhiteSpace($Project) -or $_ -like $ProjectPattern
+        })
+
         $SelectedTargets = @($ConfiguredTargets | Where-Object {
-            ([string]::IsNullOrWhiteSpace($Project) -or $_.ProjectName -eq $Project) -and
+            $_.ProjectName -in $MatchingProjects -and
             ([string]::IsNullOrWhiteSpace($TestSuite) -or $_.TestSuiteName -eq $TestSuite)
         })
 
         if ($SelectedTargets.Count -eq 0) {
-            $KnownProjects = @(
-                $ConfiguredTargets |
-                    ForEach-Object { $_.ProjectName } |
-                    Sort-Object -Unique
-            )
-
-            if (-not [string]::IsNullOrWhiteSpace($Project) -and $Project -notin $KnownProjects) {
+            if (-not [string]::IsNullOrWhiteSpace($Project) -and $MatchingProjects.Count -eq 0) {
                 $AvailableProjects = @(
                     $KnownProjects
                 ) -join ', '
@@ -365,7 +497,7 @@ function Invoke-MDKTest {
                 $AvailableSuites = @(
                     $ConfiguredTargets |
                         Where-Object {
-                            [string]::IsNullOrWhiteSpace($Project) -or $_.ProjectName -eq $Project
+                            $_.ProjectName -in $MatchingProjects
                         } |
                         Where-Object { -not [string]::IsNullOrWhiteSpace($_.TestSuiteName) } |
                         ForEach-Object { $_.TestSuiteName } |

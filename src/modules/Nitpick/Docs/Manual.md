@@ -107,7 +107,7 @@ accepts either the hashtable a configuration file would contain or the output of
 
 ```powershell
 Start-Nitpicking -Path .\src -ConfigData @{
-    Rules = @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 } }
+    Rules = @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } }
 }
 ```
 
@@ -139,7 +139,7 @@ policy in the same explicitly selected PSD1 file:
         PowerShell = @{ MinimumVersion = '5.1' }
     }
     Rules = @{
-        'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 }
+        'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 }
     }
 }
 ```
@@ -178,7 +178,7 @@ $Rule.Invoke($Document, @{
 })
 ```
 
-The raw `Measure-AvoidLongLines` producer also accepts those settings through
+The raw `Measure-LineLengthExceeded` producer also accepts those settings through
 `-Context`; it validates them against its own schema. Without coordinated
 `RuleBehavior.OutputType`, it retains the existing standalone
 `DiagnosticRecord` output convention.
@@ -187,7 +187,7 @@ Direct `Resolve-NitpickCorrectionProposal` callers with multiple rules instead
 pass `-RuleSettings` keyed by qualified rule ID. This keeps one rule's values
 from being exposed to another descriptor.
 
-`Nitpick/AvoidLongLines` is selected by default, even when no configuration file
+`Nitpick/LineLengthExceeded` is selected by default, even when no configuration file
 is supplied. It emits one Warning and no correction for each physical line
 longer than its `MaximumLength` (default 120). Measurement uses the complete
 physical snapshot line, including trailing whitespace, and counts UTF-16 code
@@ -295,15 +295,15 @@ output.
 Put a standalone directive in a file's leading comment/whitespace preamble:
 
 ```powershell
-# nitpick disable-target Nitpick/AvoidParameterAttributeBool -- Intentional fixture.
-# nitpick disable-target WPF/*, */AvoidTrailingWhitespace
+# nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral -- Intentional fixture.
+# nitpick disable-target WPF/*, */TrailingWhitespace
 ```
 
 For a directly submitted ScriptBlock, put the directive at the start of its body:
 
 ```powershell
 Start-Nitpicking -Script {
-    # nitpick disable-target Nitpick/AvoidParameterAttributeBool
+    # nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral
     param([Parameter(Mandatory=$true)] $Name)
 }
 ```
@@ -350,9 +350,9 @@ Use `disable-line` in a standalone or trailing comment, or `disable-next-line`
 in a standalone comment:
 
 ```powershell
--not ($Value -is [int]) # nitpick disable-line Nitpick/UseIsNotOperator -- Intentional.
+-not ($Value -is [int]) # nitpick disable-line Nitpick/TypeTestWithUnaryNot -- Intentional.
 
-# nitpick disable-next-line Nitpick/UseIsNotOperator
+# nitpick disable-next-line Nitpick/TypeTestWithUnaryNot
 -not ($Other -is [int])
 ```
 
@@ -383,7 +383,7 @@ findings over a region:
 # nitpick disable * -- Intentional fixture region.
 -not ($First -is [int])
 
-# nitpick enable Nitpick/UseIsNotOperator
+# nitpick enable Nitpick/TypeTestWithUnaryNot
 -not ($Second -is [int]) # This rule reports again; other rules remain disabled.
 ```
 
@@ -451,9 +451,9 @@ PSScriptAnalyzer entry points remain separate AST-based adapters.
 extents suitable for both findings and detached edits. Use tokens, not enclosing AST
 nodes, to distinguish meaningful token content from ordinary whitespace.
 
-`Measure-AvoidTrailingWhitespace` is the native document rule;
-`Test-AvoidTrailingWhitespace` is its PSScriptAnalyzer adapter.
-`Nitpick/AvoidTrailingWhitespace` reports trailing spaces and tabs, including blank
+`Measure-TrailingWhitespace` is the native document rule;
+`Test-TrailingWhitespace` is its PSScriptAnalyzer adapter.
+`Nitpick/TrailingWhitespace` reports trailing spaces and tabs, including blank
 lines and an unterminated final line, without changing line terminators. It preserves
 whitespace inside meaningful tokens, including strings, here-strings, and escaped
 spaces/tabs. Expandable strings are conservatively protected in their entirety,
@@ -509,7 +509,7 @@ External DiagnosticRecord-only scaffolds are not native producers and remain unc
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
-- **AvoidLiveCollectionMutation** reports mutations inside `foreach` over the
+- **CollectionMutationDuringEnumeration** reports mutations inside `foreach` over the
   same collection, its live `.Keys`/`.Values` view, or `.GetEnumerator()`.
   This includes dictionary index/property writes (even updates to existing
   values), indexed writes to dictionary/list-typed parameters, and common

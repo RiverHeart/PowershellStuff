@@ -14,7 +14,7 @@ using namespace System.Management.Automation.Language
 
     Findings are diagnostic-only: adding a pipe or separating statements requires
     the author's intent, which cannot be inferred from formatting.
-    Standalone native findings use Nitpick/AvoidAmbiguousPipelineContinuation.
+    Standalone native findings use Nitpick/AmbiguousPipelineContinuation.
     Coordinated execution replaces that identity with the executing descriptor's ID.
 
 .NOTES
@@ -43,13 +43,13 @@ using namespace System.Management.Automation.Language
     Without this setting, traversal is scope-local.
 
 .EXAMPLE
-    Test-AvoidAmbiguousPipelineContinuation -ScriptBlockAst {
+    Test-AmbiguousPipelineContinuation -ScriptBlockAst {
         Get-ChildItem |
             Where-Object { $_.Name }
             ForEach-Object { $_.FullName }
     }.Ast
 #>
-function Test-AvoidAmbiguousPipelineContinuation {
+function Test-AmbiguousPipelineContinuation {
     [CmdletBinding(DefaultParameterSetName='ScriptBlockAst')]
     [OutputType('NitpickFinding', 'PSCustomObject')]
     param(

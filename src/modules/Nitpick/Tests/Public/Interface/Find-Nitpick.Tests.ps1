@@ -46,7 +46,7 @@ Describe 'Find-Nitpick' {
 
         $Rules | Should -Not -BeNullOrEmpty
         @($Rules | Where-Object Namespace -ne Nitpick) | Should -HaveCount 0
-        $Rules.Id | Should -Contain 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 
     It 'discovers gated rules without executing predicates or checking host capability' {
@@ -200,6 +200,15 @@ Describe 'Find-Nitpick' {
         $Rules.Count | Should -Be 2
     }
 
+    It 'matches any of multiple category patterns' {
+        $Rules = @(Find-Nitpick `
+            -Module NitpickDiscoveryRules `
+            -Category 'Oth*', 'Missing'
+        )
+
+        $Rules.Count | Should -Be 2
+    }
+
     It 'excludes rules by qualified ID' {
         $Rules = @(Find-Nitpick `
             -Module NitpickDiscoveryRules `
@@ -237,6 +246,13 @@ Describe 'Find-Nitpick' {
 
         @($Rules | Where-Object Namespace -eq Nitpick) | Should -Not -BeNullOrEmpty
         @($Rules | Where-Object Namespace -eq NitpickDiscoveryRules) | Should -HaveCount 2
+    }
+
+    It 'excludes matching namespaces after acquiring explicit and default packages' {
+        $Rules = @(Find-Nitpick -Module NitpickDiscoveryRules -IncludeDefaults -ExcludeModule 'NitpickDiscovery*')
+
+        @($Rules | Where-Object Namespace -eq Nitpick) | Should -Not -BeNullOrEmpty
+        @($Rules | Where-Object Namespace -eq NitpickDiscoveryRules) | Should -HaveCount 0
     }
 
     It 'writes a non-terminating error and continues past an unresolvable module' {

@@ -1,6 +1,6 @@
 @{
     RootModule = 'ModuleDevKit.psm1'
-    ModuleVersion = '0.1.0'
+    ModuleVersion = '0.2.0'
     CompatiblePSEditions = @('Desktop', 'Core')
     GUID = 'e73ed904-8b47-45a3-9ed5-3d602c7e720b'
     Author = 'Riverheart'
@@ -26,6 +26,7 @@
         'Compress-MDKModule'
         'Get-GitIgnoreFile'
         'Get-GitRepositoryRoot'
+        'Install-MDKBootstrap'
         'New-MDKProject'
         'Test-GitIgnoredPath'
     )
@@ -39,13 +40,19 @@
         'ModuleDevKit.psm1'
         'README.md'
 
+        # Data
+        'src/Data/Invoke-MDKTestChild.ps1'
+
         # Data/Templates
+        'src/Data/Templates/MDKBootstrap/MDKBootstrap.psd1'
+        'src/Data/Templates/MDKBootstrap/MDKBootstrap.psm1'
         'src/Data/Templates/example.psm1'
         'src/Data/Templates/pester.json'
         'src/Data/Templates/project.psd1'
         'src/Data/Templates/taskfile.ps1'
 
         # Private
+        'src/Private/Get-MDKBootstrapInstallPaths.ps1'
         'src/Private/Initialize-UserModulePath.ps1'
         'src/Private/New-Directory.ps1'
         'src/Private/Normalize-RelativePath.ps1'
@@ -70,6 +77,7 @@
         'src/Public/Compress-MDKModule.ps1'
         'src/Public/Get-GitIgnoreFile.ps1'
         'src/Public/Get-GitRepositoryRoot.ps1'
+        'src/Public/Install-MDKBootstrap.ps1'
         'src/Public/Get-RepositoryRoot.ps1'
         'src/Public/New-MDKProject.ps1'
         'src/Public/Test-GitIgnoredPath.ps1'
@@ -83,7 +91,7 @@
     )
     PrivateData = @{
         PSData = @{
-            Tags = @('ModuleDevelopment', 'Packaging', 'ProjectManagement')
+            Tags = @('ModuleDevelopment', 'Packaging', 'ProjectManagement', 'Testing')
             LicenseUri = 'https://github.com/RiverHeart/PowershellStuff/blob/main/LICENSE'
             ProjectUri = 'https://github.com/RiverHeart/PowershellStuff/tree/main/src/modules/ModuleDevKit'
         }

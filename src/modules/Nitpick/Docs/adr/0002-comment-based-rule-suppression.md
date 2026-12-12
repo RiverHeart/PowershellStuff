@@ -69,15 +69,15 @@ For a file input, this is file-wide; it does not affect other files in the invoc
 ## Proposed syntax
 
 ```powershell
-# nitpick disable-target Nitpick/AvoidParameterAttributeBool -- Intentional test fixture.
+# nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral -- Intentional test fixture.
 
-# nitpick disable Nitpick/UseIsNotOperator
+# nitpick disable Nitpick/TypeTestWithUnaryNot
 if (-not ($Value -is [int])) { }
-# nitpick enable Nitpick/UseIsNotOperator
+# nitpick enable Nitpick/TypeTestWithUnaryNot
 
-if (-not ($Other -is [int])) { } # nitpick disable-line Nitpick/UseIsNotOperator
+if (-not ($Other -is [int])) { } # nitpick disable-line Nitpick/TypeTestWithUnaryNot
 
-# nitpick disable-next-line Nitpick/UseIsNotOperator
+# nitpick disable-next-line Nitpick/TypeTestWithUnaryNot
 if (-not ($Third -is [int])) { }
 ```
 
@@ -100,7 +100,7 @@ for the other forms.
   least one selector. Marker and action matching are case-insensitive.
 - Selectors are separated by whitespace or commas. Empty comma-separated entries
   are malformed. An optional whitespace-delimited `--` begins a free-text reason.
-- Accept qualified selectors such as `Nitpick/UseIsNotOperator`, `WPF/*`, and
+- Accept qualified selectors such as `Nitpick/TypeTestWithUnaryNot`, `WPF/*`, and
   `*/AvoidBlockingUI`, plus the explicit all-rules selector `*`.
   Other bare local names and command names are invalid.
 - Selector comparison uses the same case-insensitive PowerShell wildcard semantics
@@ -133,7 +133,7 @@ This is not a stack; repeated disables do not require balanced enables. An unmat
 enable is a no-op, and an unclosed disable extends to the end of the target.
 
 Evaluate wildcard selectors against the finding's executing Rule ID. For example,
-`disable *` followed by `enable Nitpick/UseIsNotOperator` enables that rule while
+`disable *` followed by `enable Nitpick/TypeTestWithUnaryNot` enables that rule while
 leaving other rules disabled.
 
 Line suppression adds to whole-target and regional suppression; it never enables a

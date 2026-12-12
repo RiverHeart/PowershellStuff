@@ -41,7 +41,7 @@ Describe 'Regional suppression grammar' {
         $Result = Get-TestRegionalSuppression @'
 $Value = 1
 # NiTpIcK DISABLE Nitpick/*, */Other Local/Unknown -- arbitrary, reason
-# nitpick ENABLE nitpick/UseIsNotOperator
+# nitpick ENABLE nitpick/TypeTestWithUnaryNot
 # nitpick disable * --
 '@
         $Result.Diagnostics | Should -HaveCount 0
@@ -90,7 +90,7 @@ $Value = 1
         $Source = @'
 # nitpick disable *
 "$(
-# nitpick enable Nitpick/UseIsNotOperator
+# nitpick enable Nitpick/TypeTestWithUnaryNot
 -not ($First -is [int])
 )"
 # nitpick disable Nitpick/*
@@ -100,7 +100,7 @@ $Value = 1
         $Result = Get-TestRegionalSuppression $Source
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -128,12 +128,12 @@ Describe 'Regional state and reporting' {
         @{ Label = 'unrelated enable'; Header = "# nitpick disable Nitpick/*`n# nitpick enable Other/*"; Count = 0 }
         @{ Label = 'later wildcard disable'; Header = "# nitpick enable Nitpick/*`n# nitpick disable *"; Count = 0 }
         @{ Label = 'unknown disable'; Header = '# nitpick disable Missing/Rule'; Count = 1 }
-        @{ Label = 'enable multiple selectors'; Header = "# nitpick disable *`n# nitpick enable Other/*, nitpick/useisnotoperator"; Count = 1 }
+        @{ Label = 'enable multiple selectors'; Header = "# nitpick disable *`n# nitpick enable Other/*, nitpick/TypeTestWithUnaryNot"; Count = 1 }
     ) {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script "$Header`n-not (`$Value -is [int])" `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -150,7 +150,7 @@ Describe 'Regional state and reporting' {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/AvoidTrailingWhitespace `
+            -IncludeRule Nitpick/TrailingWhitespace `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -174,7 +174,7 @@ $First -is [int])
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -202,7 +202,7 @@ function Test-Nested {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -215,9 +215,9 @@ function Test-Nested {
 
     It 'reenables only the matching owning namespace under a wildcard disable' {
         #=== Arrange ===#
-        Register-Nitpick -Callable Test-UseIsNotOperator -Namespace Owner
-        Register-Nitpick -Callable Test-UseIsNotOperator -Namespace Other
-        $Source = "# nitpick disable *`n# nitpick enable owner/UseIsNotOperator`n-not (`$Value -is [int])"
+        Register-Nitpick -Callable Test-TypeTestWithUnaryNot -Namespace Owner
+        Register-Nitpick -Callable Test-TypeTestWithUnaryNot -Namespace Other
+        $Source = "# nitpick disable *`n# nitpick enable owner/TypeTestWithUnaryNot`n-not (`$Value -is [int])"
 
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
@@ -230,7 +230,7 @@ function Test-Nested {
 
         #=== Assert ===#
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be Owner/UseIsNotOperator
+        $Findings[0].RuleId | Should -Be Owner/TypeTestWithUnaryNot
     }
 
     It 'cannot override whole-target, line, next-line, or invocation exclusions: <Label>' -ForEach @(
@@ -240,7 +240,7 @@ function Test-Nested {
     ) {
         @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorOn Information `
@@ -249,7 +249,7 @@ function Test-Nested {
 
         { Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -ExcludeRule Nitpick/* `
             -ErrorAction Stop
         } | Should -Throw '*No eligible Nitpick rules*'
@@ -262,7 +262,7 @@ function Test-Nested {
         #=== Act ===#
         $Results = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Preview `
             -Output Object `
             -ErrorAction Stop
@@ -279,7 +279,7 @@ function Test-Nested {
 
         { Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -ErrorOn Warning `
             -ErrorAction Stop
@@ -294,7 +294,7 @@ function Test-Nested {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction SilentlyContinue
@@ -339,7 +339,7 @@ function Test-Nested {
 
         @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -398,7 +398,7 @@ function Test-Nested {
 
         #=== Act ===#
         $Results = @(@($First, $Second) | Start-Nitpicking `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorAction Stop
@@ -417,7 +417,7 @@ function Test-Nested {
         Mock Write-Host -ModuleName Nitpick {}
         @(Start-Nitpicking `
             -Script "# nitpick disable *`n-not (`$Value -is [int])" `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Text `
             -NoSummary `
             -ErrorAction Stop
@@ -452,7 +452,7 @@ function Test-Nested {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Nested `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -469,7 +469,7 @@ function Test-Nested {
 
 Describe 'Regional suppression in correction proposals' {
     BeforeEach {
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
     }
 
     It 'excludes complete corrections before guided selection with <InputKind>' -ForEach @(
@@ -643,11 +643,11 @@ Describe 'Regional suppression in correction proposals' {
         $Result.Proposal.OriginalFindings | Should -HaveCount 1
         $Result.Proposal.OriginalFindings[0].RuleId | Should -Be Local/Header
         $Result.Proposal.CandidateFindings | Should -HaveCount 1
-        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/UseIsNotOperator
+        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/TypeTestWithUnaryNot
         $Result.Report.AnalysisSource | Should -Be $(if ($CandidateReport) { 'Candidate' } else { 'Original' })
         $Result.Report.EffectiveFindings[0].RuleId |
             Should -Be $(
-                if ($CandidateReport) { 'Nitpick/UseIsNotOperator' }
+                if ($CandidateReport) { 'Nitpick/TypeTestWithUnaryNot' }
                 else { 'Local/Header' }
         )
 

@@ -5,9 +5,9 @@ BeforeAll {
 
     <#
     .SYNOPSIS
-        Parses a fixture and returns native live-collection mutation findings.
+        Parses a fixture and returns native collection-mutation findings.
     #>
-    function Invoke-LiveCollectionRule {
+    function Invoke-CollectionMutationRule {
         param(
             [string] $Source,
             [bool] $Recurse = $false
@@ -16,7 +16,7 @@ BeforeAll {
         $Errors = $null
         $Ast = [Parser]::ParseInput($Source, [ref] $Tokens, [ref] $Errors)
         $Errors | Should -BeNullOrEmpty
-        Test-AvoidLiveCollectionMutation -ScriptBlockAst $Ast -Context @{
+        Test-CollectionMutationDuringEnumeration -ScriptBlockAst $Ast -Context @{
             RuleBehavior = @{
                 SearchNestedScriptBlocks = $Recurse
             }
@@ -24,7 +24,7 @@ BeforeAll {
     }
 }
 
-Describe 'Test-AvoidLiveCollectionMutation' {
+Describe 'Test-CollectionMutationDuringEnumeration' {
     It 'reports <Label>' -ForEach @(
         @{ Label = 'the selected metadata loop'; Source = 'foreach ($Property in $ExecutionMetadata.Keys) { $ExecutionMetadata[$Property] = $Details.$Property }' }
         @{ Label = 'values view'; Source = 'foreach ($Value in $Map.Values) { $Map["key"] = 1 }' }
@@ -46,9 +46,9 @@ Describe 'Test-AvoidLiveCollectionMutation' {
         @{ Label = 'quoted member path'; Source = 'foreach ($Key in $State."Map".Keys) { $State.Map[$Key] = 2 }' }
         @{ Label = 'qualified receiver'; Source = 'foreach ($Key in $script:Map.Keys) { $script:Map[$Key] = 2 }' }
     ) {
-        $Findings = @(Invoke-LiveCollectionRule -Source $Source)
+        $Findings = @(Invoke-CollectionMutationRule -Source $Source)
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be 'Nitpick/AvoidLiveCollectionMutation'
+        $Findings[0].RuleId | Should -Be 'Nitpick/CollectionMutationDuringEnumeration'
         $Findings[0].Severity | Should -Be 'Warning'
         $Findings[0].Message | Should -BeLike '*snapshot*'
         $Findings[0].Corrections | Should -BeNullOrEmpty
@@ -75,32 +75,33 @@ Describe 'Test-AvoidLiveCollectionMutation' {
         @{ Label = 'different qualification'; Source = 'foreach ($Key in $script:Map.Keys) { $Map.Remove($Key) }' }
         @{ Label = 'concurrent dictionary'; Source = 'param([System.Collections.Concurrent.ConcurrentDictionary[string,object]] $Map) foreach ($Item in $Map) { $Map.Clear() }' }
     ) {
-        @(Invoke-LiveCollectionRule -Source $Source) | Should -HaveCount 0
+        @(Invoke-CollectionMutationRule -Source $Source) | Should -HaveCount 0
     }
 
     It 'reports each mutation once even inside nested loops over the same collection' {
         $Source = 'foreach ($A in $Items) { foreach ($B in $Items) { $Items.Clear() } }'
-        @(Invoke-LiveCollectionRule -Source $Source) | Should -HaveCount 1
+        @(Invoke-CollectionMutationRule -Source $Source) | Should -HaveCount 1
     }
 
     It 'honors nested traversal without executing deferred mutations' {
         $Source = 'function Invoke-Example { foreach ($Key in $Map.Keys) { $Map[$Key] = 2; $Callback = { $Map.Clear() } } }'
-        @(Invoke-LiveCollectionRule -Source $Source) | Should -HaveCount 0
-        @(Invoke-LiveCollectionRule -Source $Source -Recurse $true) | Should -HaveCount 1
+        @(Invoke-CollectionMutationRule -Source $Source) | Should -HaveCount 0
+        @(Invoke-CollectionMutationRule -Source $Source -Recurse $true) | Should -HaveCount 1
     }
 
     It 'provides metadata and coordinated findings at the mutation extent' {
-        (Test-AvoidLiveCollectionMutation -Details).Category | Should -Be 'Correctness'
-        @(Find-Nitpick -IncludeRule Nitpick/AvoidLiveCollectionMutation) | Should -HaveCount 1
+        (Test-CollectionMutationDuringEnumeration -Details).Category | Should -Be 'Correctness'
+        @(Find-Nitpick -IncludeRule Nitpick/CollectionMutationDuringEnumeration) | Should -HaveCount 1
+        @(Find-Nitpick -IncludeRule Nitpick/AvoidLiveCollectionMutation) | Should -HaveCount 0
         $Source = 'foreach ($Key in $Map.Keys) { $Map[$Key] = 2 }'
-        $Findings = @(Start-Nitpicking -Script $Source -IncludeRule Nitpick/AvoidLiveCollectionMutation -Output Object -NoSummary)
+        $Findings = @(Start-Nitpicking -Script $Source -IncludeRule Nitpick/CollectionMutationDuringEnumeration -Output Object -NoSummary)
         $Findings | Should -HaveCount 1
         $Findings[0].ViolationExtent.Text | Should -Be '$Map[$Key] = 2'
     }
 
     It 'supports native suppression' {
-        $Source = 'foreach ($Key in $Map.Keys) { $Map[$Key] = 2 } # nitpick disable-line Nitpick/AvoidLiveCollectionMutation'
-        @(Start-Nitpicking -Script $Source -IncludeRule Nitpick/AvoidLiveCollectionMutation -Output Object -NoSummary) |
+        $Source = 'foreach ($Key in $Map.Keys) { $Map[$Key] = 2 } # nitpick disable-line Nitpick/CollectionMutationDuringEnumeration'
+        @(Start-Nitpicking -Script $Source -IncludeRule Nitpick/CollectionMutationDuringEnumeration -Output Object -NoSummary) |
             Should -HaveCount 0
     }
 

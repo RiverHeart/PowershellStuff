@@ -1,9 +1,10 @@
 $Script:ModuleRoot = Split-Path -Path $MyInvocation.MyCommand.Path
 $Script:ModuleName = $ModuleRoot | Split-Path -Leaf
 
-
-# MARK: EXPORT
+# MARK: IMPORT
 #---------------
+
+# Load scripts into the module context (i.e. Script scope).
 
 $Paths = @(
     'src/Classes'
@@ -13,10 +14,21 @@ $Paths = @(
 
 foreach ($Path in $Paths) {
     Get-ChildItem (Join-Path $ModuleRoot $Path) -Recurse -Filter '*.ps1' |
+        Where-Object {
+            # On PSv5 `Get-ChildItem -Filter` may return files with unexpected
+            # extensions such as '.ps1xml' so make one more explicit check.
+            # The original filter is still good for limiting what gets piped in.
+            $_.Extension -eq '.ps1'
+        } |
         ForEach-Object {
             . $_.FullName
         }
 }
+
+# MARK: EXPORT
+#---------------
+
+# Load the module manifest to determine which members to export.
 
 $ManifestPath = Join-Path -Path $ModuleRoot -ChildPath "$ModuleName.psd1"
 if (-not (Test-Path -LiteralPath $ManifestPath)) {
@@ -43,6 +55,8 @@ if ($Manifest.AliasesToExport.Count -gt 0) {
     $ExportParams.Alias = $Manifest.AliasesToExport
 }
 
+# Don't defer exporting module members when using a manifest otherwise
+# verbose output may misreport which members are actually exported.
 Export-ModuleMember @ExportParams
 
 

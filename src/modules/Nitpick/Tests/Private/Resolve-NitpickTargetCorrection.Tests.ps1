@@ -35,7 +35,7 @@ BeforeAll {
         } else {
             New-AstDocument -InputObject $Source
         }
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         $Findings = @($Rule.Invoke($Document.Ast))
         if ($RemainingFinding) {
             foreach ($Correction in $Findings[1].Corrections) {
@@ -62,7 +62,7 @@ BeforeAll {
                 -ViolationExtent $Document.Ast.EndBlock.Statements[0].Extent `
                 -Severity Information `
                 -ScriptPath $Document.Path `
-                -Explanation 'Overlaps the UseIsNotOperator fix.' `
+                -Explanation 'Overlaps the TypeTestWithUnaryNot fix.' `
                 -Corrections $ConflictCorrection
         }
 
@@ -331,17 +331,17 @@ Describe 'Resolve-NitpickTargetCorrection application and report ownership' {
         $Result.Proposal.WasReanalyzed | Should -BeTrue
         $Result.Proposal.CandidateFindings | Should -HaveCount 1
         $Result.Proposal.SkippedCorrections | Should -HaveCount 1
-        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         foreach ($Correction in @($Result.Proposal.AcceptedCorrections) +
             @($Result.Proposal.SkippedCorrections.Correction) +
             @($Result.Proposal.CandidateFindings.Corrections)) {
-            $Correction.RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+            $Correction.RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         }
 
         $Result.Report.AnalysisSource | Should -Be 'Original'
         $Result.Report.EffectiveText | Should -Be $Fixture.Proposal.OriginalText
         $Result.Report.EffectiveFindings | Should -HaveCount 2
-        $Result.Report.EffectiveFindings[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Result.Report.EffectiveFindings[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         $Result.Report.EffectiveFindings[0] | Should -Be $Fixture.Findings[0]
         $Result.Report.FindingsWithAppliedCorrections | Should -HaveCount 0
         $Result.Report.FindingsWithAcceptedCorrections | Should -HaveCount 1
@@ -380,18 +380,18 @@ Describe 'Resolve-NitpickTargetCorrection application and report ownership' {
         $Result.Report.AnalysisSource | Should -Be 'Original'
         $Result.Report.EffectiveText | Should -Be $Fixture.Proposal.OriginalText
         $Result.Report.EffectiveFindings[0] | Should -Be $Fixture.Findings[0]
-        $Result.Report.EffectiveFindings[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Result.Report.EffectiveFindings[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         $Result.Report.FindingsWithAppliedCorrections | Should -HaveCount 0
         $Result.Report.FindingsWithAcceptedCorrections | Should -HaveCount 1
 
         $Result.Proposal.WasReanalyzed | Should -BeTrue
         $Result.Proposal.SkippedCorrections | Should -HaveCount 1
         $Result.Proposal.CandidateFindings | Should -HaveCount 1
-        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         foreach ($Correction in @($Result.Proposal.AcceptedCorrections) +
             @($Result.Proposal.SkippedCorrections.Correction) +
             @($Result.Proposal.CandidateFindings.Corrections)) {
-            $Correction.RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+            $Correction.RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
         }
 
         [object]::ReferenceEquals($Result.Proposal, $Fixture.Proposal) | Should -BeTrue

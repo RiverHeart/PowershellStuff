@@ -239,7 +239,7 @@ Implement useful autocorrection without writing files or first coupling the comp
 - Rerun the enabled rules against rendered text.
 - Return a structured fix result containing accepted corrections, skipped corrections, conflicts, parse diagnostics, remaining findings, rendered text, and a diff.
 - Keep this phase preview-only regardless of target type.
-- Convert `Test-AvoidParameterAttributeBool` first, replacing its comma assumption with an extent- or token-derived range before marking the correction `Safe`.
+- Convert `Test-ParameterAttributeBooleanLiteral` first, replacing its comma assumption with an extent- or token-derived range before marking the correction `Safe`.
 
 ### Tests
 
@@ -259,7 +259,7 @@ A caller can use one correction engine to obtain a validated diff, final finding
 
 ### Architectural Finding
 
-The preview proved the workflow but also made Nitpick duplicate AstEditor's range, stale-text, and conflict responsibilities. `Test-AvoidParameterAttributeBool` further demonstrated that structural edit construction belongs in AstEditor. Phase 3A corrects this boundary before the preview workflow becomes part of `Start-Nitpicking`.
+The preview proved the workflow but also made Nitpick duplicate AstEditor's range, stale-text, and conflict responsibilities. `Test-ParameterAttributeBooleanLiteral` further demonstrated that structural edit construction belongs in AstEditor. Phase 3A corrects this boundary before the preview workflow becomes part of `Start-Nitpicking`.
 
 ## Phase 3A: Realign Edit Ownership (Complete)
 
@@ -450,7 +450,7 @@ At least one token-aware rule applies a structural change set through the same p
 
 ### Chunk 6.1: First Transformation Contract
 
-The first example is `Test-UseIsNotOperator`. Fix-planning code initially remains
+The first example is `Test-TypeTestWithUnaryNot`. Fix-planning code initially remains
 inside the rule; "provider" does not imply registration or dispatch machinery.
 AstEditor continues to own detached edits and source integrity.
 
@@ -477,8 +477,8 @@ AstEditor continues to own detached edits and source integrity.
   `-not ($Value -is [int])` becomes ` ($Value -isnot [int])`; the leading space is
   intentional. `-NOT($Value -IS [int])` becomes `($Value -isnot [int])`.
 - Both corrections are `Safe` for this bounded syntax, with rule identity
-  `UseIsNotOperator` and one `ChangeSetId` per finding:
-  `UseIsNotOperator:<unary-start-offset>:<unary-end-offset>`. IDs include producer
+  `TypeTestWithUnaryNot` and one `ChangeSetId` per finding:
+  `TypeTestWithUnaryNot:<unary-start-offset>:<unary-end-offset>`. IDs include producer
   identity and occurrence, so separate findings are not accidentally coupled.
 - Nested matching expressions may be corrected in the same batch. Their two-token
   edit ranges are disjoint even though their finding extents nest:
@@ -495,13 +495,13 @@ AstEditor continues to own detached edits and source integrity.
   as a second planner or expose either member of a coordinated group independently.
   Existing simple corrections from other rules remain supported.
 
-`Tests/Public/Rules/UseIsNotOperator.Structural.Contracts.Tests.ps1` proves exact
+`Tests/Public/Rules/TypeTestWithUnaryNot.Structural.Contracts.Tests.ps1` proves exact
 two-token rendering with current AstEditor APIs. Native rule migration and diagnostic
 conversion contracts now execute alongside the syntax proofs in PowerShell 5.1 and 7.
 
 ### Chunk 6.2: Implemented Native Rule
 
-- `Test-UseIsNotOperator` constructs detached token edits inline and returns findings
+- `Test-TypeTestWithUnaryNot` constructs detached token edits inline and returns findings
   through `New-NitpickFinding`, retaining severity, suppression identity, and scope.
 - The rule tokenizes the full source once per invocation with matches. It does not
   create or mutate an AstDocument, queue edits, or save files. Token extents retain
@@ -569,7 +569,7 @@ and per target; token acquisition evaluation is still deferred.
 
 ### Chunk 6.6: Closeout and Abstraction Assessment
 
-The Phase 6 exit criterion is satisfied: `Test-UseIsNotOperator` supplies a token-aware,
+The Phase 6 exit criterion is satisfied: `Test-TypeTestWithUnaryNot` supplies a token-aware,
 coordinated change set that traverses preview, atomic validation, final reanalysis,
 and transactional commit in both supported runtime editions.
 

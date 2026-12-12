@@ -70,6 +70,12 @@ Copyright = '2025'
 
 # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
 FunctionsToExport = @(
+
+    # Lists
+    'Add-ListItem'
+    'New-List'
+
+    # General
     'Add-ToCollection'
     'Convert-PSObjectToHashtable'
     'ConvertFrom-Json'
@@ -87,7 +93,7 @@ FunctionsToExport = @(
     'Get-Interface'
     'Get-MemoizedResult'
     'Get-Password'
-    'Get-Property'
+    'Get-PSObjectProperty'
     'Get-Uptime'
     'Import-Env'
     'Initialize-ModularPSProfile'
@@ -122,6 +128,12 @@ AliasesToExport = '*'
 
 # List of all files packaged with this module
 FileList = @(
+
+    # Lists
+    'Public/Add-ListItem.ps1'
+    'Public/Lists/New-List.ps1'
+
+    # General
     'Public/Add-ToCollection.ps1'
     'Public/Convert-PSObjectToHashtable.ps1'
     'Public/ConvertFrom-Json.ps1'
@@ -137,7 +149,7 @@ FileList = @(
     'Public/Get-CommandAlias.ps1'
     'Public/Get-MemoizedResult.ps1'
     'Public/Get-Password.ps1'
-    'Public/Get-Property.ps1'
+    'Public/Get-PSObjectProperty.ps1'
     'Public/Get-Uptime.ps1'
     'Public/Import-Env.ps1'
     'Public/Initialize-ModularPSProfile.ps1'

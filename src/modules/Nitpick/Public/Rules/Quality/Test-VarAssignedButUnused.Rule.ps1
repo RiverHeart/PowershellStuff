@@ -3,23 +3,24 @@ using namespace System.Management.Automation.Language
 
 <#
 .SYNOPSIS
-    Detects variables that are assigned but never read.
+    Detects local variables that are assigned but never used.
 
 .DESCRIPTION
-    Reports ordinary variable assignments when the variable is not read later
+    Reports ordinary variable assignments when the variable is not used later
     in the declaring scriptblock or one of its nested scriptblocks. Parameters,
     automatic variables, compound assignments, and variables in externally
     shared scopes are excluded because their assignment alone is not evidence
     that they are unused.
 
 .NOTES
-    So named because a friendlier name like `AvoidUnusedVars` could also imply:
+    So named because a broader name like `UnusedVar` could also imply:
 
     * Unused parameters
     * Unused foreach or catch bindings
     * Destructured/other declarations
     * Variables supplied by commands or external scope
     * Assignment side effects that may intentionally matter
+      * Think `$null = Some-Command` or `$script:ModuleSetting = 'value'` or `$env:Path = 'value'`
 
 .PARAMETER Context
     RuleBehavior.SearchNestedScriptBlocks controls traversal. The default is
@@ -28,11 +29,11 @@ using namespace System.Management.Automation.Language
 .EXAMPLE
     Basic usage
 
-    Test-UseDeclaredVarsMoreThanAssignments -ScriptBlockAst {
+    Test-VarAssignedButUnused -ScriptBlockAst {
         $Unused = 'value'
     }.Ast
 #>
-function Test-UseDeclaredVarsMoreThanAssignments {
+function Test-VarAssignedButUnused {
     [CmdletBinding(DefaultParameterSetName='ScriptBlockAst')]
     [OutputType('NitpickFinding', 'PSCustomObject')]
     param(
@@ -54,9 +55,9 @@ function Test-UseDeclaredVarsMoreThanAssignments {
         Name = $RuleName
         CommandName = $Command.Name
         Category = 'Quality'
-        Description = 'Detects variables that are assigned but never read.'
+        Description = 'Detects local variables that are assigned but never used.'
         Severity = 'Warning'
-        Explanation = 'A variable assigned without a read can indicate dead state, a misspelled reference, or a partially completed change.'
+        Explanation = 'A variable assigned without a use can indicate dead state, a misspelled reference, or a partially completed change.'
     }
 
     if ($Details) {

@@ -30,7 +30,7 @@ using namespace System.Collections.Generic
         $Source = 'param([Parameter(Mandatory=$true)] [string] $Foo)'
         $SourceAst = [scriptblock]::Create($Source).Ast
 
-        $Finding = Test-AvoidParameterAttributeBool `
+        $Finding = Test-ParameterAttributeBooleanLiteral `
             -ScriptBlockAst $SourceAst `
             -Context @{ RuleBehavior = @{ SearchNestedScriptBlocks = $true } }
 

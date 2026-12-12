@@ -19,10 +19,13 @@ A root `pester.json` marked with `"isRoot": true` uses exactly one layout:
 - `Run` defines all tests for one project without requiring a suite name.
 
 A project config referenced by `Projects` may itself use `Run` or `TestSuites`.
-With no selectors, `Invoke-MDKTest` runs every configured project and suite.
-Use `-Project` and optionally `-TestSuite` to narrow execution. A suite name
-shared by multiple projects selects that suite in each matching project, so use
-`-Project` to restrict it to one.
+With no selectors, `Invoke-MDKTest` uses `Name` from the nearest `project.psd1`,
+searching upward from the caller's location through the repository root.
+Without a project file, a single configured project is selected automatically;
+multiple configured projects require `-Project`, even with `-TestSuite`.
+Project selection accepts wildcard patterns. Use `-Project 'Nitpick*'` for
+matching projects or `-Project '*'` to explicitly run all projects.
+Use `-TestSuite` to narrow execution within the selected projects.
 
 ## What to use it for
 
@@ -34,11 +37,23 @@ shared by multiple projects selects that suite in each matching project, so use
 
 ## Repository tools
 
-Import the repository's ModuleDevKit module from the repository root:
+Initialize module discovery in each fresh PowerShell process before running
+tests. `Init-LocalDev` comes from the installed `MDKBootstrap` module and
+prepends the directories configured in `PSModulePathExtra`, allowing
+`Invoke-MDKTest` to autoload the working copy of ModuleDevKit:
 
 ```powershell
-Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
+Init-LocalDev
+Invoke-MDKTest -Project TabCentral
 ```
+
+Install the bootstrap with `Install-MDKBootstrap` and set `PSModulePathExtra`
+to include this checkout's `src\modules` directory. See the
+[ModuleDevKit README](../../../src/modules/ModuleDevKit/README.md#local-development-bootstrap)
+for setup. The environment variable must be available to the test process;
+restart the host if it does not inherit a newly configured user variable.
+Initialize before loading repository modules: it does not replace modules
+already loaded from other locations.
 
 Use `-ListSuites` to inspect the configured targets:
 
@@ -46,8 +61,11 @@ Use `-ListSuites` to inspect the configured targets:
 Invoke-MDKTest -ListSuites
 ```
 
-With no selectors, `Invoke-MDKTest` runs every configured target. Prefer
-`-Project` (and `-TestSuite` where needed) for the normal focused test loop.
+With no selectors, `Invoke-MDKTest` runs the nearest project's targets or the
+only configured project's targets. It reports an error rather than running all
+projects when multiple projects are configured and none is selected.
+`-ListSuites` always lists all configured targets without requiring selection.
+Prefer `-Project` (and `-TestSuite` where needed) for the normal focused test loop.
 
 Use the dedicated module command for coverage and optional new-code gating:
 
@@ -69,37 +87,47 @@ Use `Invoke-MDKTestCoverage` when you need a dedicated coverage command and opti
 
 ## Common invocations
 
+Explicitly run all projects (potentially time intensive):
+
+```powershell
+Init-LocalDev
+Invoke-MDKTest -Project '*'
+```
+
+Run projects matching a wildcard pattern:
+
+```powershell
+Invoke-MDKTest -Project 'Nitpick*'
+```
+
 Run all suites in one project:
 
 ```powershell
-Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
+Init-LocalDev
 Invoke-MDKTest -Project ModuleDevKit
 ```
 
 Run one configured suite (`-Suite` is an alias for `-TestSuite`):
 
 ```powershell
-Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force
+Init-LocalDev
 Invoke-MDKTest -Project TabCentral -TestSuite TabCentral
 ```
 
-The host used to launch `Invoke-MDKTest` selects the PowerShell runtime. Always
-run tests through the repository runner so it can restore the edition-specific
-CurrentUser module path before discovering Pester. For a PowerShell 5.1 run:
+Use `-Edition` to run tests in another PowerShell edition. The target runtime
+and required modules must be installed. Cross-edition runs forward formatted
+output but do not support `-PassThru`.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `
-    'Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force; Invoke-MDKTest -Project AstEditor -TestSuite AstEditor'
+Invoke-MDKTest -Project AstEditor -TestSuite AstEditor -Edition Desktop
 ```
 
 Do not probe Pester availability by launching `powershell.exe` directly from
 `pwsh`; the inherited `PSModulePath` can hide Windows PowerShell user modules.
 
 ```powershell
-powershell.exe `
-    -NoProfile `
-    -ExecutionPolicy Bypass `
-    -Command 'Import-Module ./src/modules/ModuleDevKit/ModuleDevKit.psd1 -Force; Invoke-MDKTest -Project AstEditor -TestSuite AstEditor -Path Tests/A.Tests.ps1,Tests/B.Tests.ps1'
+Invoke-MDKTest -Project AstEditor -TestSuite AstEditor -Edition Desktop `
+    -Path Tests/A.Tests.ps1, Tests/B.Tests.ps1
 ```
 
 Use `-ExitOnError` for external automation that needs a failed run to terminate

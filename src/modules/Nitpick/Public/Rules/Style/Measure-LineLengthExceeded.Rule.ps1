@@ -19,7 +19,7 @@ using module AstEditor
     Optional invocation context. RuleSettings.MaximumLength overrides the
     default of 120.
 #>
-function Measure-AvoidLongLines {
+function Measure-LineLengthExceeded {
     [CmdletBinding(DefaultParameterSetName='Document')]
     [OutputType([object[]], [hashtable])]
     param(
@@ -50,7 +50,7 @@ function Measure-AvoidLongLines {
             Category = 'Style'
             Description = 'Detects physical lines that exceed a configured length.'
             Severity = 'Information'
-            Explanation = 'Keep physical lines within the configured maximum length.'
+            Explanation = 'Physical line length cannot exceed the configured maximum length.'
             Settings = $SettingsSchema
         }
     }
@@ -98,7 +98,7 @@ function Measure-AvoidLongLines {
                 $LineBreakEnd++
             }
 
-            New-AvoidLongLinesFinding `
+            New-LineLengthExceededFinding `
                 -Document $Document `
                 -RuleId $RuleId `
                 -FilePath $FilePath `
@@ -116,7 +116,7 @@ function Measure-AvoidLongLines {
         }
 
         if ($LineStart -lt $Text.Length) {
-            New-AvoidLongLinesFinding `
+            New-LineLengthExceededFinding `
                 -Document $Document `
                 -RuleId $RuleId `
                 -FilePath $FilePath `
@@ -132,7 +132,7 @@ function Measure-AvoidLongLines {
     }
 }
 
-function New-AvoidLongLinesFinding {
+function New-LineLengthExceededFinding {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]

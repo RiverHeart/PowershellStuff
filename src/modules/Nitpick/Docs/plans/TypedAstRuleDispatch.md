@@ -32,7 +32,7 @@ function Test-AvoidSynchronousWait {
     # Root AST in the MVP; each matching ScriptBlockAst in the later phase.
 }
 
-function Measure-AvoidTrailingWhitespace {
+function Measure-TrailingWhitespace {
     param (
         [AstDocument] $InputObject
     )
@@ -179,7 +179,7 @@ Nitpick surfaces one error attributed to the rule and failing AST node, skips
 that rule's remaining node invocations for the current Target, and continues
 other rules. The failed-rule state resets for the next Target. For example, if
 a migrated `[UnaryExpressionAst] $InputObject` version of
-`Test-UseIsNotOperator` encounters an exception on one unary expression in a
+`Test-TypeTestWithUnaryNot` encounters an exception on one unary expression in a
 file Target, Nitpick does not invoke that rule on later unary expressions in
 that same file, but other rules continue; the next file Target starts fresh.
 An AST node is an invocation input, not a Target, unless the user submitted
@@ -253,7 +253,7 @@ claim that the current implementation is technically preferable.
    using the actual declared parameter name, and the separate mandatory
    `Details` parameter set (without dispatch or `Context`). Direct document
    invocation is covered by [NitpickRule.Tests.ps1](../Tests/Private/NitpickRule.Tests.ps1).
-   [Test-AvoidTrailingWhitespace.Tests.ps1](../Tests/Public/Rules/Test-AvoidTrailingWhitespace.Tests.ps1)
+   [Test-TrailingWhitespace.Tests.ps1](../Tests/Public/Rules/Test-TrailingWhitespace.Tests.ps1)
    exercises document-rule dispatch through `Start-Nitpicking`, correction,
    and reanalysis.
 5. In the later phase, add and test `Invoke([Ast] $Node)` for AST-targeted rules,

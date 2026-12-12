@@ -105,7 +105,7 @@ Describe 'Start-Nitpicking transactional fixes' {
         $Expected = "# $([char]0x00E9)`r`nparam([Parameter(Mandatory, ValueFromPipeline)] [string] `$Name)`r`n"
         [System.IO.File]::WriteAllText($Path, $Source, $Encoding)
 
-        $Results = @(Start-Nitpicking -Path $Path -IncludeRule Nitpick/AvoidParameterAttributeBool -FixMode Apply `
+        $Results = @(Start-Nitpicking -Path $Path -IncludeRule Nitpick/ParameterAttributeBooleanLiteral -FixMode Apply `
             -Output Object -Confirm:$false -ErrorAction Stop)
         $Result = $Results | Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
@@ -174,7 +174,7 @@ Describe 'Start-Nitpicking transactional fixes' {
         [System.IO.File]::WriteAllText($Path, '-not ($Value -is [int])')
 
         $Output = @(
-            Start-Nitpicking -Path $Path -IncludeRule Nitpick/UseIsNotOperator -FixMode Preview `
+            Start-Nitpicking -Path $Path -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Preview `
                 -Output Text -NoSummary -ErrorAction Stop
         ) -join "`n"
 
@@ -190,7 +190,7 @@ Describe 'Start-Nitpicking transactional fixes' {
             [System.IO.File]::WriteAllText((Join-Path $Directory $Name), '-not ($Value -is [int])')
         }
 
-        $Combined = @(Start-Nitpicking -Path $Directory.FullName -IncludeRule Nitpick/UseIsNotOperator -FixMode Preview `
+        $Combined = @(Start-Nitpicking -Path $Directory.FullName -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Preview `
             -Output Text -NoSummary -ErrorAction Stop 6>&1)
 
         $Combined | Should -HaveCount 2
@@ -292,7 +292,7 @@ Describe 'Start-Nitpicking transactional fixes' {
             param([Parameter(Mandatory=$true)] $MyParam)
         }
         $OriginalText = $Source.ToString()
-        $Output = @(Start-Nitpicking -Script $Source -IncludeRule Nitpick/AvoidParameterAttributeBool `
+        $Output = @(Start-Nitpicking -Script $Source -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
             -FixMode $FixMode -Output Text -NoSummary -ErrorAction Stop) -join "`n"
 
         ($Output -split '\r?\n')[-2] | Should -BeExactly $Trailer
@@ -324,7 +324,7 @@ Describe 'Start-Nitpicking transactional fixes' {
         }
 
         $Results = @(Start-Nitpicking -Script $Source `
-            -IncludeRule Nitpick/AvoidParameterAttributeBool -FixMode Guided `
+            -IncludeRule Nitpick/ParameterAttributeBooleanLiteral -FixMode Guided `
             -Output Object -NoSummary -ErrorAction Stop)
 
         $Result = $Results | Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
@@ -347,7 +347,7 @@ Describe 'Start-Nitpicking transactional fixes' {
             '$Output = @()'
             'try {'
             '    $Output = @(Start-Nitpicking -Script ''param([Parameter(Mandatory=$true)] $MyParam)'' `'
-            '        -IncludeRule Nitpick/AvoidParameterAttributeBool -FixMode Guided -Output Object)'
+            '        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral -FixMode Guided -Output Object)'
             '} catch {'
             '    "Error=$($_.FullyQualifiedErrorId)"'
             '}'

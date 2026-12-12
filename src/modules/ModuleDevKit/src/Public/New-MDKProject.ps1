@@ -1,4 +1,6 @@
+using namespace System
 using namespace System.IO
+using namespace System.Management.Automation
 
 <#
 .SYNOPSIS
@@ -13,7 +15,12 @@ using namespace System.IO
     Name of the project/module.
 
 .PARAMETER Path
-    Parent directory where the project folder should be created. Defaults to the current directory.
+    Full destination path for the project directory. The project name is inferred
+    from the final path segment.
+
+.PARAMETER Directory
+    Parent directory where the project folder should be created when Name is specified.
+    Defaults to the current directory.
 
 .PARAMETER Author
     Author of the module.
@@ -29,57 +36,93 @@ using namespace System.IO
     without the default folder structure.
 
 .EXAMPLE
+    Create a new project called 'MyApp' in the current directory.
+
     New-MDKProject MyApp
 
 .EXAMPLE
-    New-MDKProject MyApp -Path C:\Projects
+    Create a new project called 'MyApp' in the '/src/modules' directory.
+
+    New-MDKProject /src/modules/MyApp
 
 .EXAMPLE
+    Create a new project called 'MyApp' in the 'C:\Projects' directory.
+
+    New-MDKProject -Name MyApp -Directory C:\Projects
+
+.EXAMPLE
+    Create a new project called 'MyApp' in the current directory with a minimal scaffold.
+
     New-MDKProject MyApp -Bare
 #>
 function New-MDKProject {
-    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium', DefaultParameterSetName='Implicit')]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory, Position = 0)]
+        [Parameter(Mandatory,ParameterSetName='Implicit',Position=0)]
         [ValidateNotNullOrEmpty()]
-        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_.-]*$')]
+        [string] $Path,
+
+        [Parameter(Mandatory,ParameterSetName='Explicit')]
+        [ValidateNotNullOrEmpty()]
         [string] $Name,
 
-        [Parameter(Position = 1)]
+        [Parameter(ParameterSetName='Explicit')]
         [ValidateNotNullOrEmpty()]
-        [DirectoryInfo] $Path = $PWD,
+        [string] $Directory = $PWD,
 
-        [string] $Author = '',
+        [string] $Author = 'Unknown',
         [string] $Description = '',
-        [version] $ModuleVersion = '1.0.0',
+        [version] $ModuleVersion = '0.1.0',
 
         [switch] $Bare
     )
 
-    $ProjectRoot = Join-Path $Path $Name
-    $ProjectFile = Join-Path $ProjectRoot "project.psd1"
-    $ProjectFileTemplate = [Path]::Combine($script:ModuleRoot, 'src', 'Data', 'Templates', "project.psd1")
-    $Manifest = Join-Path $ProjectRoot "$Name.psd1"
-    $ModuleFile = Join-Path $ProjectRoot "$Name.psm1"
-    $ModuleFileTemplate = [Path]::Combine($script:ModuleRoot, 'src', 'Data', 'Templates', "example.psm1")
-    $TaskFile = Join-Path $ProjectRoot 'Taskfile.ps1'
-    $TaskFileTemplate = [Path]::Combine($script:ModuleRoot, 'src', 'Data', 'Templates', "taskfile.ps1")
-    $PesterConfig = Join-Path $ProjectRoot 'pester.json'
-    $PesterConfigTemplate = [Path]::Combine($script:ModuleRoot, 'src', 'Data', 'Templates', "pester.json")
+    if ($PSCmdlet.ParameterSetName -eq 'Implicit') {
+        [DirectoryInfo] $FullPath =
+            $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+
+        # NOTE: Validation attributes are still in effect here.
+        # Expecting further validation to be handled by file system or downstream logic.
+        $Name = $FullPath.Name
+        $Directory = $FullPath.Parent.FullName
+    }
+
+    $TemplateRoot = [Path]::Combine($script:ModuleRoot, 'src', 'Data', 'Templates')
+    $ProjectRoot = Join-Path $Directory $Name
     $SourceRoot = Join-Path $ProjectRoot 'src'
+
+    $ProjectFile = Join-Path $ProjectRoot "project.psd1"
+    $ProjectFileTemplate = Join-Path $TemplateRoot "project.psd1"
+    $Manifest = Join-Path $ProjectRoot "$Name.psd1"
+    $ModuleFileName = "$Name.psm1"
+    $ModuleFile = Join-Path $ProjectRoot $ModuleFileName
+    $ModuleFileTemplate = Join-Path $TemplateRoot "example.psm1"
+    $TaskFile = Join-Path $ProjectRoot 'Taskfile.ps1'
+    $TaskFileTemplate = Join-Path $TemplateRoot "taskfile.ps1"
+    $PesterConfig = Join-Path $ProjectRoot 'pester.json'
+    $PesterConfigTemplate = Join-Path $TemplateRoot "pester.json"
 
     if (-not $PSCmdlet.ShouldProcess($ProjectRoot, 'Scaffold PowerShell module')) {
         return
     }
 
-    if (-not (Test-Path $ProjectRoot)) {
-        New-Item -Path $ProjectRoot -ItemType Directory -Force | Out-Null
-    }
+    New-Directory $ProjectRoot
 
-    $IsEmpty = $ProjectRoot | Get-ChildItem -Force | Measure-Object | Select-Object -ExpandProperty Count
+    $IsEmpty = $ProjectRoot |
+        Get-ChildItem -Force |
+        Measure-Object |
+        Select-Object -ExpandProperty Count
+
     if ($IsEmpty -gt 0) {
-        throw "Project root '$ProjectRoot' is not empty."
+        $PSCmdlet.ThrowTerminatingError(
+            [ErrorRecord]::new(
+                [InvalidOperationException]::new("Project root '$ProjectRoot' is not empty."),
+                'ProjectRootNotEmpty',
+                [ErrorCategory]::ResourceExists,
+                $ProjectRoot
+            )
+        )
     }
 
     New-ModuleManifest `
@@ -87,21 +130,21 @@ function New-MDKProject {
         -ModuleVersion $ModuleVersion `
         -Author $Author `
         -Description $Description `
-        -RootModule $ModuleFile `
-        -FileList @("$Name.psd1", "$Name.psm1")
+        -RootModule $ModuleFileName `
+        -FileList @("$Name.psd1", $ModuleFileName)
 
-    Copy-Item -Path $ModuleFileTemplate -Destination $ModuleFile
+    Copy-Item $ModuleFileTemplate $ModuleFile
     (Get-Content -Raw -Path $ProjectFileTemplate) -replace '__ModuleName__', $Name |
         Out-File -FilePath $ProjectFile -Force
 
     if (-not $Bare) {
         "# $Name" | Out-File -FilePath (Join-Path $ProjectRoot 'README.md') -Force
-        New-Item -Path $SourceRoot -ItemType Directory -Force | Out-Null
-        New-Item -Path (Join-Path $SourceRoot 'Classes') -ItemType Directory -Force | Out-Null
-        New-Item -Path (Join-Path $SourceRoot 'Public') -ItemType Directory -Force | Out-Null
-        New-Item -Path (Join-Path $SourceRoot 'Private') -ItemType Directory -Force | Out-Null
-        New-Item -Path (Join-Path $ProjectRoot 'tests') -ItemType Directory -Force | Out-Null
-        Copy-Item -Path $TaskFileTemplate -Destination $TaskFile -Force
-        Copy-Item -Path $PesterConfigTemplate -Destination $PesterConfig -Force
+        New-Directory $SourceRoot
+        New-Directory (Join-Path $SourceRoot 'Classes')
+        New-Directory (Join-Path $SourceRoot 'Public')
+        New-Directory (Join-Path $SourceRoot 'Private')
+        New-Directory (Join-Path $ProjectRoot 'tests')
+        Copy-Item $TaskFileTemplate $TaskFile -Force
+        Copy-Item $PesterConfigTemplate $PesterConfig -Force
     }
 }

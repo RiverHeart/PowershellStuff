@@ -1,3 +1,4 @@
+using namespace System.Collections
 using namespace System.Management.Automation.Language
 
 <#
@@ -14,7 +15,7 @@ using namespace System.Management.Automation.Language
     negation token and replace the type-test operator. Parentheses and trivia are retained.
     Redirected and background pipelines are diagnostic-only. ScriptAnalyzer receives
     diagnostics without suggested corrections because it cannot preserve change-set atomicity.
-    Standalone native findings and corrections use Nitpick/UseIsNotOperator.
+    Standalone native findings and corrections use Nitpick/TypeTestWithUnaryNot.
     Coordinated execution replaces that identity with the executing descriptor's ID.
 
 .PARAMETER Context
@@ -22,7 +23,7 @@ using namespace System.Management.Automation.Language
     Without this setting, traversal is scope-local.
 
 .EXAMPLE
-    Test-UseIsNotOperator -ScriptBlockAst {
+    Test-TypeTestWithUnaryNot -ScriptBlockAst {
         if (-not ($x -is [int])) {
             Write-Output "Improper usage detected."
         }
@@ -35,7 +36,7 @@ using namespace System.Management.Automation.Language
         -Path 'path/to/script.ps1' `
         -CustomRulePath 'path/to/Rules.psm1'
 #>
-function Test-UseIsNotOperator {
+function Test-TypeTestWithUnaryNot {
     [CmdletBinding(DefaultParameterSetName='ScriptBlockAst')]
     [OutputType('NitpickFinding', 'PSCustomObject')]
     param(

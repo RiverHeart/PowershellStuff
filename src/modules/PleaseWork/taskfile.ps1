@@ -7,7 +7,10 @@ test: {
     param(
         [string] $Project,
         [string] $TestSuite,
-        [string[]] $Path
+        [string[]] $Path,
+
+        [ValidateSet('Desktop', 'Core')]
+        [string] $Edition
     )
 
     Invoke-MDKTest @PSBoundParameters

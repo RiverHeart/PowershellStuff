@@ -26,7 +26,7 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
     BeforeEach {
         $Source = '-not ($Value -is [int]); -not ($Other -is [string])'
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         $Findings = @($Rule.Invoke($Document.Ast))
         $FirstCorrection = $Findings[0].Corrections[0]
         $SecondCorrection = $Findings[1].Corrections[0]
@@ -71,7 +71,7 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
         @{ CaseSource = 'param([Parameter(Mandatory=$true)] [string] $Name)'; Count = 1; Status = 'Ready' }
     ) {
         $Document = New-AstDocument -InputObject $CaseSource
-        $Rule = New-Nitpick -Callable Test-AvoidParameterAttributeBool
+        $Rule = New-Nitpick -Callable Test-ParameterAttributeBooleanLiteral
         $Findings = @($Rule.Invoke($Document.Ast))
 
         $Proposal = Resolve-NitpickCorrectionProposal -Document $Document -Finding $Findings -Rule $Rule
@@ -145,7 +145,7 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
 
         foreach ($Skipped in $Result.SkippedCorrections) {
             $Skipped.Reason | Should -BeExactly 'AstEditor rejected the target because an edit is stale.'
-            $Skipped.Correction.RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+            $Skipped.Correction.RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
             $Skipped.Correction.TextEdits | Should -HaveCount 2
         }
 
@@ -223,7 +223,7 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
             -ReplacementText '($Value -isnot [int])' `
             -FilePathOrContext '<ScriptBlock>' `
             -Description 'Alternative rewrite of the negated type test.' `
-            -RuleId 'Nitpick/UseIsNotOperator'
+            -RuleId 'Nitpick/TypeTestWithUnaryNot'
         $Findings[0].Corrections = @($FirstCorrection, $Alternative)
 
         $Result = Resolve-NitpickCorrectionProposal -Document $Document -Finding $Findings -Rule $Rule
@@ -250,7 +250,7 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
             -ReplacementText '($Value -isnot [int])' `
             -FilePathOrContext '<ScriptBlock>' `
             -Description 'Editor-surfaced alternative.' `
-            -RuleId 'Nitpick/UseIsNotOperator' `
+            -RuleId 'Nitpick/TypeTestWithUnaryNot' `
             -Applicability Review
         $Findings[0].Corrections = @($FirstCorrection, $Alternative)
 

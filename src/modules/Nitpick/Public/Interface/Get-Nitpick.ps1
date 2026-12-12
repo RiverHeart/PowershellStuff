@@ -6,67 +6,82 @@
     Lists custom Nitpick hooks in the
     Nitpick registry.
 
-.PARAMETER Id
-    Exact or wildcard qualified rule ID (Namespace/Name), case-insensitive.
+.PARAMETER Name
+    Exact local name or qualified rule ID (Namespace/Name), case-insensitive.
+    A local name can match rules in multiple namespaces.
+
+.PARAMETER Module
+    Wildcard patterns for rule namespaces to include.
+
+.PARAMETER Category
+    Wildcard patterns for categories to include.
+
+.PARAMETER ExcludeCategory
+    Wildcard patterns for categories to exclude.
+
+.PARAMETER ExcludeRule
+    Wildcard patterns for qualified rule IDs to exclude.
+
+.PARAMETER ExcludeModule
+    Wildcard patterns for rule namespaces to exclude.
 
 .EXAMPLE
-    Get-Nitpick
+    Get a registered Nitpick rule by its local or qualified name.
+
+    Get-Nitpick -Name Local/AvoidFoo
 
 .EXAMPLE
-    Get-Nitpick -Category Quality -Name Complete-Example
+    Get registered Nitpick rules matching a wildcard pattern in
+    the local or qualified name.
 
-.EXAMPLE
-    Get-Nitpick -Id Local/AvoidFoo
+    Get-Nitpick -Name 'Local/*'
 #>
 function Get-Nitpick {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [string[]] $Id,
-
-        [string] $Name,
-
-        [ArgumentCompleter({ Complete-NitpickCategory })]
-        [string] $Category,
+        [Alias('IncludeRule')]
+        [string[]] $Name,
+        [string[]] $Module,
 
         [ArgumentCompleter({ Complete-NitpickCategory })]
-        [string[]] $IncludeCategory,
+        [string[]] $Category,
+
+        [string[]] $ExcludeRule,
+        [string[]] $ExcludeModule,
 
         [ArgumentCompleter({ Complete-NitpickCategory })]
-        [string[]] $ExcludeCategory,
-
-        [string[]] $IncludeRule,
-        [string[]] $ExcludeRule
+        [string[]] $ExcludeCategory
     )
 
     $Registry = Get-NitpickRegistry
 
     $Registry.Nitpicks.Values |
         Where-Object {
-            # Exact name match
-            if ($Name -and $_.Name -ne $Name) {
-                return $false
+            $Rule = $_
+
+            $NameIsValid =
+                (-not $Name -or (Test-NitpickRulePattern $Rule $Name)) -and
+                -not (Test-NitpickRulePattern $Rule $ExcludeRule)
+
+            $CategoryIsValid = -not $Category
+            foreach ($Inclusion in $Category) {
+                if ($Rule.Category -like $Inclusion) { $CategoryIsValid = $true }
+            }
+            foreach ($Exclusion in $ExcludeCategory) {
+                if ($Rule.Category -like $Exclusion) { $CategoryIsValid = $false }
             }
 
-            # Exact category match
-            if ($Category -and $_.Category -ne $Category) {
-                return $false
+            $ModuleIsValid = -not $Module
+            foreach ($Inclusion in $Module) {
+                if ($Rule.Namespace -like $Inclusion) { $ModuleIsValid = $true }
+            }
+            foreach ($Exclusion in $ExcludeModule) {
+                if ($Rule.Namespace -like $Exclusion) { $ModuleIsValid = $false }
             }
 
-            return $true
-        } |
-        Where-NitpickIncluded `
-            -PropertyPath Category `
-            -Include $IncludeCategory `
-            -Exclude $ExcludeCategory `
-            -Wildcard |
-        Where-NitpickIncluded `
-            -PropertyPath Id `
-            -Include $Id `
-            -Wildcard |
-        Where-NitpickIncluded `
-            -PropertyPath Id `
-            -Include $IncludeRule `
-            -Exclude $ExcludeRule `
-            -Wildcard
+            $IsValid = $NameIsValid -and $CategoryIsValid -and $ModuleIsValid
+
+            return $IsValid
+        }
 }

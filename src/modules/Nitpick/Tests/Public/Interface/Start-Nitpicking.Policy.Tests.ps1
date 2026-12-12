@@ -179,14 +179,14 @@ Describe 'Start-Nitpicking project policy' {
     It 'fails with a configuration error without requiring ErrorAction Stop' {
         {
             Start-Nitpicking -Script '$Value = 1' -ConfigFile (Join-Path $TestDrive 'missing.psd1') `
-                -IncludeRule Nitpick/UseIsNotOperator
+                -IncludeRule Nitpick/TypeTestWithUnaryNot
         } | Should -Throw -ErrorId 'NitpickInvalidConfiguration*'
     }
 
     It 'validates configured rule settings before reading any target' {
         $ConfigData = @{
             Rules = @{
-                'Nitpick/AvoidLongLines' = @{ MaximumLenght = 100 }
+                'Nitpick/LineLengthExceeded' = @{ MaximumLenght = 100 }
             }
         }
         $MissingTarget = Join-Path $TestDrive 'not-read.ps1'
@@ -195,31 +195,31 @@ Describe 'Start-Nitpicking project policy' {
             Start-Nitpicking `
                 -Path $MissingTarget `
                 -ConfigData $ConfigData `
-                -IncludeRule Nitpick/AvoidLongLines
+                -IncludeRule Nitpick/LineLengthExceeded
         } | Should -Throw -ErrorId 'NitpickInvalidRuleSettings*' -PassThru
 
         $ErrorRecord.Exception.Message | Should -BeExactly (
-            "Invalid settings for Nitpick rule 'Nitpick/AvoidLongLines' in configuration data: " +
+            "Invalid settings for Nitpick rule 'Nitpick/LineLengthExceeded' in configuration data: " +
             "unknown setting 'MaximumLenght' (known settings: MaximumLength)."
         )
     }
 
     It 'names the configuration file in rule settings errors' {
         $ConfigFile = Join-Path $TestDrive 'invalid-rule-settings.psd1'
-        Set-Content -LiteralPath $ConfigFile -Value "@{ Rules = @{ 'Nitpick/AvoidLongLines' = @{ MaximumLenght = 100 } } }"
+        Set-Content -LiteralPath $ConfigFile -Value "@{ Rules = @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLenght = 100 } } }"
 
         $ErrorRecord = {
-            Start-Nitpicking -Script '$Value = 1' -ConfigFile $ConfigFile -IncludeRule Nitpick/AvoidLongLines
+            Start-Nitpicking -Script '$Value = 1' -ConfigFile $ConfigFile -IncludeRule Nitpick/LineLengthExceeded
         } | Should -Throw -ErrorId 'NitpickInvalidRuleSettings*' -PassThru
 
         $ErrorRecord.Exception.Message |
-            Should -BeLike "Invalid settings for Nitpick rule 'Nitpick/AvoidLongLines' in configuration '$ConfigFile':*"
+            Should -BeLike "Invalid settings for Nitpick rule 'Nitpick/LineLengthExceeded' in configuration '$ConfigFile':*"
     }
 
     It 'passes configured settings for non-applicable rules through fix mode' {
         $ConfigData = @{
             Rules = @{
-                'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 }
+                'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 }
             }
         }
 
@@ -227,7 +227,7 @@ Describe 'Start-Nitpicking project policy' {
             Start-Nitpicking `
                 -Script '$Value = 1' `
                 -ConfigData $ConfigData `
-                -ExcludeRule Nitpick/AvoidLongLines `
+                -ExcludeRule Nitpick/LineLengthExceeded `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary `
@@ -247,7 +247,7 @@ Describe 'Start-Nitpicking project policy' {
             Start-Nitpicking `
                 -Path $MissingTarget `
                 -ConfigData $ConfigData `
-                -IncludeRule Nitpick/AvoidLongLines
+                -IncludeRule Nitpick/LineLengthExceeded
         } | Should -Throw "*unknown Nitpick rule ID 'MissingPackage/Rule'*" -PassThru
 
         $ErrorRecord.Exception.Message | Should -BeLike 'Invalid rule settings in configuration data:*'

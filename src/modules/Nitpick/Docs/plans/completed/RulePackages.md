@@ -138,7 +138,7 @@ Start-Nitpicking -Path .\Example.ps1 -Module WPF -IncludeRule 'WPF/*'
 
 # Combine selected rules across namespaces.
 Start-Nitpicking -Path .\Example.ps1 -Module WPF `
-    -IncludeRule 'Nitpick/UseIsNotOperator','WPF/*' `
+    -IncludeRule 'Nitpick/TypeTestWithUnaryNot','WPF/*' `
     -ExcludeRule 'WPF/AvoidBlockingUI'
 
 # Persist a module-less callable with Local/AvoidFoo as its default ID.
@@ -589,7 +589,7 @@ registration. Existing file-target tests pass with only necessary selector migra
   explicit-package contract rather than ambient module scanning.
 - All existing `Start-Nitpicking`/`Find-Nitpick`/`Register-Nitpick`/`Get-Nitpick`/
   `Unregister-Nitpick` tests migrated their selectors from bare canonical names (for
-  example `UseIsNotOperator`) to qualified IDs (`Nitpick/UseIsNotOperator`,
+  example `TypeTestWithUnaryNot`) to qualified IDs (`Nitpick/TypeTestWithUnaryNot`,
   `Local/<Name>` for scriptblock registrations with no explicit namespace).
 - The full Nitpick suite passes on both PowerShell 7 and Windows PowerShell 5.1 with no
   regressions (352 passed / 350 passed respectively, only the 2 Phase 5 contexts

@@ -294,7 +294,7 @@ Describe 'Nitpick autocorrection contracts' -Tag 'AutocorrectionContract' {
         $Results = @(
             Start-Nitpicking `
                 -Path $Path `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary

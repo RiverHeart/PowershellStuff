@@ -58,6 +58,24 @@ Describe 'New-MDKTestConfiguration' {
             Should -Be (Join-Path $Root 'artifacts\coverage\ConfigurationProject.Unit.coverage.xml')
     }
 
+    It 'accepts a coverage percentage target of <Value>' -ForEach @(
+        @{ Value = 70 }
+        @{ Value = 70.5 }
+    ) {
+        $ConfigPath = Join-Path $Root 'pester.json'
+        $OriginalConfig = Get-Content -LiteralPath $ConfigPath -Raw
+        try {
+            $Config = $OriginalConfig | ConvertFrom-Json
+            $Config.TestSuites[0].Coverage | Add-Member -NotePropertyName CoveragePercentTarget -NotePropertyValue $Value
+            $Config | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $ConfigPath
+
+            $Target = New-MDKTestConfiguration -TestSuite Unit -CoverageMode Full
+            $Target.Configuration.CodeCoverage.CoveragePercentTarget.Value | Should -Be ([decimal] $Value)
+        } finally {
+            Set-Content -LiteralPath $ConfigPath -Value $OriginalConfig -NoNewline
+        }
+    }
+
     It 'supports both literal commas in paths and comma-separated path arguments' {
         $Literal = New-MDKTestConfiguration -TestSuite Unit -Path 'Tests\comma,path'
         $Literal.Configuration.Run.Path.Value | Should -Be (Join-Path $Root 'Tests\comma,path')

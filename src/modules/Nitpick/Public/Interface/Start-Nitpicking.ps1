@@ -41,8 +41,8 @@ using namespace System.Management.Automation.Language
     spacing. Separators remain in the pipeline, including when output is buffered.
 
 .PARAMETER IncludeRule
-    Selects qualified rule IDs (Namespace/Name), such as Nitpick/UseIsNotOperator or
-    WPF/AvoidBlockingUI, not command names such as Test-UseIsNotOperator and not bare
+    Selects qualified rule IDs (Namespace/Name), such as Nitpick/TypeTestWithUnaryNot or
+    WPF/AvoidBlockingUI, not command names such as Test-TypeTestWithUnaryNot and not bare
     local names. Matching is case-insensitive and supports wildcards. Every literal
     selector must match a discovered or registered rule before exclusions and
     editor-mode filtering. Unmatched wildcard selectors are allowed, provided at
@@ -115,14 +115,14 @@ using namespace System.Management.Automation.Language
 
     Start-Nitpicking `
         -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-        -IncludeRule Nitpick/AvoidParameterAttributeBool
+        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral
 
 .EXAMPLE
     Run Start-Nitpicking against a script and apply safe corrections.
 
     Start-Nitpicking `
         -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-        -IncludeRule Nitpick/AvoidParameterAttributeBool `
+        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
         -FixMode Apply
 
 .EXAMPLE
@@ -130,7 +130,7 @@ using namespace System.Management.Automation.Language
 
     Start-Nitpicking `
         -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-        -IncludeRule Nitpick/AvoidParameterAttributeBool `
+        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
         -FixMode Preview
 
 .EXAMPLE
@@ -142,8 +142,8 @@ using namespace System.Management.Automation.Language
 .EXAMPLE
     Run Start-Nitpicking with in-memory configuration instead of a file.
 
-    Start-Nitpicking -Script 'four' -IncludeRule Nitpick/AvoidLongLines -ConfigData @{
-        Rules = @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 3 } }
+    Start-Nitpicking -Script 'four' -IncludeRule Nitpick/LineLengthExceeded -ConfigData @{
+        Rules = @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 3 } }
     }
 
     Reports that line 1 exceeds the configured maximum of 3.
@@ -190,7 +190,9 @@ function Start-Nitpicking {
         [switch] $NoSummary
     )
 
+    #==================
     # MARK: BEGIN BLK
+    #==================
     begin {
         # A plain `return` here would only exit `begin`; `process` and `end` would still run.
         if ($FixMode -eq 'Guided' -and -not (Test-NitpickInteractiveSession)) {
@@ -270,7 +272,9 @@ function Start-Nitpicking {
         $CandidatePaths = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     }
 
+    #====================
     # MARK: PROCESS BLK
+    #====================
     process {
         $Targets = if ($PSCmdlet.ParameterSetName -eq 'Path') {
             $Roots = if ([WildcardPattern]::ContainsWildcardCharacters($Path)) {
@@ -282,7 +286,13 @@ function Start-Nitpicking {
             $Files = @(
                 foreach ($Root in $Roots) {
                     if ($Root.PSIsContainer) {
-                        Get-ChildItem -LiteralPath $Root.FullName -File -Recurse -Filter $Filter -ErrorAction Stop
+                        Get-ChildItem `
+                            -LiteralPath $Root.FullName `
+                            -File `
+                            -Recurse `
+                            -Filter $Filter `
+                            -ErrorAction Stop
+
                     } elseif ($Root -is [FileInfo] -and $Root.Name -like $Filter) {
                         $Root
                     }
@@ -307,7 +317,9 @@ function Start-Nitpicking {
         }
     }
 
+    #================
     # MARK: END BLK
+    #================
     end {
         if ($PSCmdlet.ParameterSetName -eq 'Path') {
             $UnmatchedPaths = @(
@@ -328,7 +340,9 @@ function Start-Nitpicking {
             }
         }
 
-        # MARK: NITPICK
+        #==============
+        # MARK: PARSE
+        #==============
 
         foreach ($Target in $ResolvedTargets) {
             $Document = $null
@@ -382,6 +396,10 @@ function Start-Nitpicking {
                 $TargetFindings.Add($ParserFinding)
             }
 
+            #==================
+            # MARK: RULE EVAL
+            #==================
+
             $Suppression = Get-NitpickSuppression -Document $Document
             foreach ($Diagnostic in $Suppression.Diagnostics) {
                 $TargetFindings.Add($Diagnostic)
@@ -415,6 +433,10 @@ function Start-Nitpicking {
                 if ($ProjectRuleSettings.ContainsKey($Rule.Id)) {
                     $RuleContext.RuleSettings = $ProjectRuleSettings[$Rule.Id]
                 }
+
+                #==============
+                # MARK: INVOKE
+                #==============
 
                 $Outcome = $Rule.InvokeWithResult($Document, $RuleContext)
                 if ($Outcome.Status -eq 'Inapplicable') {
@@ -482,6 +504,10 @@ function Start-Nitpicking {
                     $Summary.FailedTargetCount++
                 }
             }
+
+            #===============
+            # MARK: REPORT
+            #===============
 
             # FindingCount and the severity counters describe detected findings (original analysis,
             # parse errors included). Pipeline output and the -ErrorOn threshold use effective findings.

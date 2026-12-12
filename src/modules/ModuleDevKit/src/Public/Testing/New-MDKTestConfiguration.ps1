@@ -157,7 +157,11 @@ function New-MDKTestConfiguration {
                 'RecursePaths', 'SingleHitBreakpoints', 'UseBreakpoints'
             )) {
                 if ($SuiteConfig.Coverage.PSObject.Properties.Name -contains $Option) {
-                    $Configuration.CodeCoverage.$Option = $SuiteConfig.Coverage.$Option
+                    $Value = $SuiteConfig.Coverage.$Option
+                    if ($Option -eq 'CoveragePercentTarget' -and $Value -is [long]) {
+                        $Value = [decimal] $Value
+                    }
+                    $Configuration.CodeCoverage.$Option = $Value
                 }
             }
         }
