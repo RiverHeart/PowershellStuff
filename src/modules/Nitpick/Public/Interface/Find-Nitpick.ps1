@@ -24,13 +24,21 @@ using namespace System.Management.Automation
     Module names or literal paths to acquire as explicit rule packages.
     Omitted, this acquires only the built-in Nitpick package.
 
-.PARAMETER IncludeRule
+.PARAMETER Name
     Selects rule IDs (Namespace/Name), such as WPF/AvoidBlockingUI. Supports
-    wildcards. Unmatched selectors are silently excluded; this command does
-    not validate selectors the way Start-Nitpicking and Register-Nitpick do.
+    wildcards and local names. Unmatched selectors are silently excluded.
+
+.PARAMETER Category
+    Wildcard patterns for categories to include.
 
 .PARAMETER ExcludeRule
     Excludes matching rule IDs. Supports wildcards.
+
+.PARAMETER ExcludeCategory
+    Wildcard patterns for categories to exclude.
+
+.PARAMETER ExcludeModule
+    Excludes rules whose namespace matches a supplied pattern. Supports wildcards.
 
 .PARAMETER IncludeDefaults
     Also acquires the built-in Nitpick package alongside explicitly requested
@@ -63,9 +71,19 @@ function Find-Nitpick {
     [CmdletBinding()]
     [OutputType([object])]
     param(
+        [Alias('IncludeRule')]
+        [string[]] $Name,
         [string[]] $Module,
-        [string[]] $IncludeRule,
+
+        [ArgumentCompleter({ Complete-NitpickCategory })]
+        [string[]] $Category,
+
         [string[]] $ExcludeRule,
+        [string[]] $ExcludeModule,
+
+        [ArgumentCompleter({ Complete-NitpickCategory })]
+        [string[]] $ExcludeCategory,
+
         [switch] $IncludeDefaults
     )
 
@@ -89,6 +107,30 @@ function Find-Nitpick {
         }
 
         $PackageRules |
-            Where-NitpickIncluded -PropertyPath Id -Include $IncludeRule -Exclude $ExcludeRule -Wildcard
+            Where-Object {
+                $Rule = $_
+
+                $NameIsValid =
+                    (-not $Name -or (Test-NitpickRulePattern $Rule $Name)) -and
+                    -not (Test-NitpickRulePattern $Rule $ExcludeRule)
+                if (-not $NameIsValid) { return $false }
+
+                $CategoryIsValid = -not $Category
+                foreach ($Inclusion in $Category) {
+                    if ($Rule.Category -like $Inclusion) { $CategoryIsValid = $true }
+                }
+                foreach ($Exclusion in $ExcludeCategory) {
+                    if ($Rule.Category -like $Exclusion) { $CategoryIsValid = $false }
+                }
+                if (-not $CategoryIsValid) { return $false }
+
+                $ModuleIsValid = $true
+                foreach ($Exclusion in $ExcludeModule) {
+                    if ($Rule.Namespace -like $Exclusion) { $ModuleIsValid = $false }
+                }
+                if (-not $ModuleIsValid) { return $false }
+
+                return $true
+            }
     }
 }

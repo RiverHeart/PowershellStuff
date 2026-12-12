@@ -562,7 +562,7 @@ Export-ModuleMember -Function Test-ContractRule
             $Rule = Register-Nitpick -Name AvoidFoo -Source Personal `
                 -Callable { param ($ScriptBlockAst) } -PassThru
 
-            [object]::ReferenceEquals((Get-Nitpick -Id 'local/avoidfoo'), $Rule) | Should -BeTrue
+            [object]::ReferenceEquals((Get-Nitpick -Name 'local/avoidfoo'), $Rule) | Should -BeTrue
             Unregister-Nitpick -Id 'LOCAL/AVOIDFOO'
             @(Get-Nitpick) | Should -HaveCount 0
         }
@@ -572,7 +572,7 @@ Export-ModuleMember -Function Test-ContractRule
             $Registered = Register-Nitpick -Callable $Descriptor -Category Quality -Source Personal -PassThru
             $Results = @(Start-Nitpicking -Script {} -IncludeRule 'Nitpick/UseIsNotOperator' -Output Object)
             $Results[0].RuleCount | Should -Be 1
-            [object]::ReferenceEquals((Get-Nitpick -Id $Descriptor.Id), $Registered) | Should -BeTrue
+            [object]::ReferenceEquals((Get-Nitpick -Name $Descriptor.Id), $Registered) | Should -BeTrue
             $Registered.Category | Should -Be Quality
             $Registered.Source | Should -Be Personal
         }
@@ -587,7 +587,7 @@ Export-ModuleMember -Function Test-ContractRule
             } | Should -Throw '*Nitpick/UseIsNotOperator*'
             Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
 
-            [object]::ReferenceEquals((Get-Nitpick -Id $Registered.Id), $Registered) | Should -BeTrue
+            [object]::ReferenceEquals((Get-Nitpick -Name $Registered.Id), $Registered) | Should -BeTrue
 
             {
                 Start-Nitpicking -Script {} -ExcludeRule 'Nitpick/UseIsNotOperator' -Output Object

@@ -66,14 +66,18 @@ Export-ModuleMember -Function Test-PathRule, Test-InvalidPathRule
             }
         }
         try {
-            $Results = @(Start-Nitpicking -Script '$Value = 1' -Module $ModulePath `
-                -IncludeRule "$ModuleName/PathRule" -Output Object -ErrorAction Stop)
+            $Results = Start-Nitpicking `
+                -Script '$Value = 1' `
+                -Module $ModulePath `
+                -IncludeRule "$ModuleName/PathRule" `
+                -Output Object `
+                -ErrorAction Stop
         } finally {
             if ($Kind -eq 'relative path') { Pop-Location }
         }
 
         $Finding = @($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' })
-        $Finding | Should -HaveCount 1
+        $Finding.Count | Should -Be 1
         $Finding[0].Message | Should -Be 'Custom rule executed.'
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be 1
@@ -95,7 +99,7 @@ Export-ModuleMember -Function Test-PathRule, Test-InvalidPathRule
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be ($BuiltInRuleCount + 1)
         @(Get-Nitpick) | Should -HaveCount 0
-        @(Get-Nitpick -Id "$ModuleName/HiddenPathRule", "$ModuleName/InvalidPathRule") | Should -HaveCount 0
+        @(Get-Nitpick -Name "$ModuleName/HiddenPathRule", "$ModuleName/InvalidPathRule") | Should -HaveCount 0
     }
 
     It 'supports multiple paths and repeated imports without forcing reloads' {
@@ -127,7 +131,7 @@ Export-ModuleMember -Function Measure-OtherPathRule
             -IncludeRule '*/*Rule','Nitpick/UseIsNotOperator' -ExcludeRule "$ModuleName/PathRule" -Output Object)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be 1
-        @(Get-Nitpick -Id "$ModuleName/PathRule") | Should -HaveCount 0
+        @(Get-Nitpick -Name "$ModuleName/PathRule") | Should -HaveCount 0
     }
 
     It 'does not automatically traverse undeclared nested modules' {

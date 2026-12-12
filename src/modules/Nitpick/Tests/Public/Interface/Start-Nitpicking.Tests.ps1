@@ -310,7 +310,7 @@ Describe 'Start-Nitpicking' {
             Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -ErrorAction Continue
         } | Should -Throw "*Different Nitpick callables share the rule ID 'Nitpick/UseIsNotOperator'*"
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
-        [object]::ReferenceEquals((Get-Nitpick -Id Nitpick/UseIsNotOperator), $Registered) | Should -BeTrue
+        [object]::ReferenceEquals((Get-Nitpick -Name Nitpick/UseIsNotOperator), $Registered) | Should -BeTrue
     }
 
     It 'does not partially register discovered rules after selector failure' {

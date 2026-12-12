@@ -75,6 +75,7 @@ FunctionsToExport = @(
     'Find-NitpickAstNode'
     'Get-Nitpick'
     'Import-ScriptBlockAst'
+    'Invoke-Nitpick'
     'New-Nitpick'
     'New-NitpickTemplate'
     'New-NitpickConfiguration'
@@ -198,6 +199,7 @@ FileList = @(
     # Public/Interface
     'Public/Interface/Find-Nitpick.ps1'
     'Public/Interface/Get-Nitpick.ps1'
+    'Public/Interface/Invoke-Nitpick.ps1'
     'Public/Interface/New-Nitpick.ps1'
     'Public/Interface/New-NitpickConfiguration.ps1'
     'Public/Interface/New-NitpickTemplate.ps1'

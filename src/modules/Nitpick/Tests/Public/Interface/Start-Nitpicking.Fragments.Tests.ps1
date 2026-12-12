@@ -170,7 +170,7 @@ Describe 'Snapshot-backed Nitpick fragments' {
         $Proposal = Resolve-NitpickCorrectionProposal `
             -Document $Fixture.Document `
             -Finding $Finding `
-            -Rule (Get-Nitpick -Id Local/FragmentRule)
+            -Rule (Get-Nitpick -Name Local/FragmentRule)
 
         $Proposal.Status | Should -Be 'Rejected'
         $Proposal.WasReanalyzed | Should -BeFalse
@@ -229,7 +229,7 @@ Describe 'Snapshot-backed Nitpick fragments' {
     }
 
     It 'does not apply path filters or rule path predicates to explicitly submitted fragments' {
-        $Rule = Get-Nitpick -Id Local/FragmentRule
+        $Rule = Get-Nitpick -Name Local/FragmentRule
         $Rule.IncludePath = @('*not-this-file.ps1')
         $Rule.ExcludePath = @('*')
         $Output = @(Start-Nitpicking `

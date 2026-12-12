@@ -190,7 +190,9 @@ function Start-Nitpicking {
         [switch] $NoSummary
     )
 
+    #==================
     # MARK: BEGIN BLK
+    #==================
     begin {
         # A plain `return` here would only exit `begin`; `process` and `end` would still run.
         if ($FixMode -eq 'Guided' -and -not (Test-NitpickInteractiveSession)) {
@@ -270,7 +272,9 @@ function Start-Nitpicking {
         $CandidatePaths = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     }
 
+    #====================
     # MARK: PROCESS BLK
+    #====================
     process {
         $Targets = if ($PSCmdlet.ParameterSetName -eq 'Path') {
             $Roots = if ([WildcardPattern]::ContainsWildcardCharacters($Path)) {
@@ -282,7 +286,13 @@ function Start-Nitpicking {
             $Files = @(
                 foreach ($Root in $Roots) {
                     if ($Root.PSIsContainer) {
-                        Get-ChildItem -LiteralPath $Root.FullName -File -Recurse -Filter $Filter -ErrorAction Stop
+                        Get-ChildItem `
+                            -LiteralPath $Root.FullName `
+                            -File `
+                            -Recurse `
+                            -Filter $Filter `
+                            -ErrorAction Stop
+
                     } elseif ($Root -is [FileInfo] -and $Root.Name -like $Filter) {
                         $Root
                     }
@@ -307,7 +317,9 @@ function Start-Nitpicking {
         }
     }
 
+    #================
     # MARK: END BLK
+    #================
     end {
         if ($PSCmdlet.ParameterSetName -eq 'Path') {
             $UnmatchedPaths = @(
@@ -328,7 +340,9 @@ function Start-Nitpicking {
             }
         }
 
-        # MARK: NITPICK
+        #==============
+        # MARK: PARSE
+        #==============
 
         foreach ($Target in $ResolvedTargets) {
             $Document = $null
@@ -382,6 +396,10 @@ function Start-Nitpicking {
                 $TargetFindings.Add($ParserFinding)
             }
 
+            #==================
+            # MARK: RULE EVAL
+            #==================
+
             $Suppression = Get-NitpickSuppression -Document $Document
             foreach ($Diagnostic in $Suppression.Diagnostics) {
                 $TargetFindings.Add($Diagnostic)
@@ -415,6 +433,10 @@ function Start-Nitpicking {
                 if ($ProjectRuleSettings.ContainsKey($Rule.Id)) {
                     $RuleContext.RuleSettings = $ProjectRuleSettings[$Rule.Id]
                 }
+
+                #==============
+                # MARK: INVOKE
+                #==============
 
                 $Outcome = $Rule.InvokeWithResult($Document, $RuleContext)
                 if ($Outcome.Status -eq 'Inapplicable') {
@@ -482,6 +504,10 @@ function Start-Nitpicking {
                     $Summary.FailedTargetCount++
                 }
             }
+
+            #===============
+            # MARK: REPORT
+            #===============
 
             # FindingCount and the severity counters describe detected findings (original analysis,
             # parse errors included). Pipeline output and the -ErrorOn threshold use effective findings.
