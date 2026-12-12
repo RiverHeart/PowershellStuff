@@ -27,7 +27,7 @@ shape; names remain provisional until the public API is finalized:
         PowerShell = @{ MinimumVersion = '5.1' }
     }
     Rules = @{
-        'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 }
+        'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 }
     }
 }
 ```

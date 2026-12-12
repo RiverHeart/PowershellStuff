@@ -4,7 +4,7 @@ BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '../../../../Nitpick.psd1') -Force -ErrorAction Stop
 }
 
-Describe 'Test-AvoidExclaimOperator' {
+Describe 'Test-NegationWithExclaimOperator' {
     It 'reports exclaim expressions and replaces the operator: <Label>' -ForEach @(
         @{ Label = 'ordinary spacing'; Source = '! $Value'; Expected = '-not $Value' }
         @{ Label = 'adjacent operand'; Source = '!$Value'; Expected = '-not $Value' }
@@ -18,13 +18,13 @@ Describe 'Test-AvoidExclaimOperator' {
         }
     ) {
         $Document = New-AstDocument -InputObject $Source
-        $Rule = New-Nitpick -Callable Test-AvoidExclaimOperator
+        $Rule = New-Nitpick -Callable Test-NegationWithExclaimOperator
 
         $Findings = @($Rule.Invoke($Document.Ast))
 
         $Document.ParseErrors | Should -BeNullOrEmpty
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be 'Nitpick/AvoidExclaimOperator'
+        $Findings[0].RuleId | Should -Be 'Nitpick/NegationWithExclaimOperator'
         $Findings[0].Severity | Should -Be 'Information'
         $Findings[0].Message | Should -BeLike "*'!'*'-not'*"
         $Findings[0].Corrections | Should -HaveCount 1
@@ -41,7 +41,7 @@ Describe 'Test-AvoidExclaimOperator' {
 
     It 'corrects independent expressions' {
         $Document = New-AstDocument -InputObject '! $First; !$Second'
-        $Rule = New-Nitpick -Callable Test-AvoidExclaimOperator
+        $Rule = New-Nitpick -Callable Test-NegationWithExclaimOperator
         $Findings = @($Rule.Invoke($Document.Ast))
 
         $Findings | Should -HaveCount 2
@@ -55,7 +55,7 @@ Describe 'Test-AvoidExclaimOperator' {
     }
 
     It 'does not report keyword negation' {
-        @(Test-AvoidExclaimOperator -ScriptBlockAst { -not $Value }.Ast) |
+        @(Test-NegationWithExclaimOperator -ScriptBlockAst { -not $Value }.Ast) |
             Should -HaveCount 0
     }
 
@@ -67,13 +67,15 @@ Describe 'Test-AvoidExclaimOperator' {
             $Node -is [ScriptBlockAst] -and $Node.Parent -is [ScriptBlockExpressionAst]
         }, $true)
 
-        @(Test-AvoidExclaimOperator -ScriptBlockAst $Document.Ast) |
+        @(Test-NegationWithExclaimOperator -ScriptBlockAst $Document.Ast) |
             Should -HaveCount 0
-        @(Test-AvoidExclaimOperator `
+
+        @(Test-NegationWithExclaimOperator `
             -ScriptBlockAst $Document.Ast `
             -Context @{ RuleBehavior = @{ SearchNestedScriptBlocks = $true } }) |
             Should -HaveCount 1
-        @(Test-AvoidExclaimOperator -ScriptBlockAst $NestedAst) |
+
+        @(Test-NegationWithExclaimOperator -ScriptBlockAst $NestedAst) |
             Should -HaveCount 1
     }
 }

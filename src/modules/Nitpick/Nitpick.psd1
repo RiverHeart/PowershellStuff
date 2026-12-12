@@ -91,7 +91,6 @@ FunctionsToExport = @(
     # Rules
     'Test-ArrayShapeLostThroughControlFlow'
     'Test-AvoidGlobalVars'
-    'Test-AvoidExclaimOperator'
     'Test-AvoidParameterAttributeBool'
     'Test-AvoidAmbiguousPipelineContinuation'
     'Test-AvoidUnsupportedTernarySyntax'
@@ -102,11 +101,12 @@ FunctionsToExport = @(
     'Test-MisleadingBooleanConversion'
     'Test-PossibleNullItemFromIndexedLookup'
     'Test-PossibleTypeResolutionFailure'
+    'Test-NegationWithExclaimOperator'
     'Test-StringArgToSwitchParameter'
     'Test-ActionStreamRedirectedToNull'
     'Test-VarAssignedButUnused'
     'Test-UseIsNotOperator'
-    'Measure-AvoidLongLines'
+    'Measure-LineLengthExceeded'
 )
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
@@ -222,10 +222,10 @@ FileList = @(
     'Public/Rules/Quality/Test-ActionStreamRedirectedToNull.Rule.ps1'
     'Public/Rules/Quality/Test-VarAssignedButUnused.Rule.ps1'
     'Public/Rules/Style/Test-AvoidAmbiguousPipelineContinuation.Rule.ps1'
-    'Public/Rules/Style/Test-AvoidExclaimOperator.ps1'
-    'Public/Rules/Style/Test-AvoidLongLines.ps1'
+    'Public/Rules/Style/Measure-LineLengthExceeded.Rule.ps1'
     'Public/Rules/Style/Test-AvoidParameterAttributeBool.Rule.ps1'
     'Public/Rules/Style/Test-AvoidTrailingWhitespace.ps1'
+    'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
     'Public/Rules/Style/Test-UseIsNotOperator.Rule.ps1'
 )
 
@@ -237,10 +237,9 @@ PrivateData = @{
         Rules = @(
             'Test-ArrayShapeLostThroughControlFlow'
             'Test-AvoidGlobalVars'
-            'Test-AvoidExclaimOperator'
             'Test-AvoidParameterAttributeBool'
             'Test-AvoidAmbiguousPipelineContinuation'
-            'Measure-AvoidLongLines'
+            'Measure-LineLengthExceeded'
             'Test-AvoidUnsupportedTernarySyntax'
             'Test-CollectionComparisonUsedAsAPredicate'
             'Test-CollectionMutationDuringEnumeration'
@@ -248,6 +247,7 @@ PrivateData = @{
             'Test-MisleadingBooleanConversion'
             'Test-PossibleNullItemFromIndexedLookup'
             'Test-PossibleTypeResolutionFailure'
+            'Test-NegationWithExclaimOperator'
             'Measure-AvoidTrailingWhitespace'
             'Test-StringArgToSwitchParameter'
             'Test-ActionStreamRedirectedToNull'

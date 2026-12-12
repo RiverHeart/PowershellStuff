@@ -60,7 +60,7 @@ Describe 'New-NitpickConfiguration' {
         $Data = @{
             Compatibility = @{ PowerShell = @{ MinimumVersion = '5.1' } }
             Modules = 'WPF'
-            Rules = @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 } }
+            Rules = @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } }
         }
 
         $FromSections = New-NitpickConfiguration `
@@ -74,7 +74,7 @@ Describe 'New-NitpickConfiguration' {
         foreach ($Configuration in $FromSections, $FromData, $FromSplat) {
             $Configuration.Compatibility.PowerShell.MinimumVersion | Should -Be ([version] '5.1')
             $Configuration.Modules | Should -Be @('WPF')
-            $Configuration.Rules['Nitpick/AvoidLongLines'].MaximumLength | Should -Be 100
+            $Configuration.Rules['Nitpick/LineLengthExceeded'].MaximumLength | Should -Be 100
         }
     }
 
@@ -99,7 +99,7 @@ Describe 'New-NitpickConfiguration' {
         '@{ Compatibility = @{ PowerShell = @{}; Typo = 1 } }',
         '@{ Rules = $null }',
         '@{ Rules = @{ UnknownRule = @{} } }',
-        '@{ Rules = @{ "Nitpick/AvoidLongLines" = 1 } }',
+        '@{ Rules = @{ "Nitpick/LineLengthExceeded" = 1 } }',
         '@{ 1 = @{} }',
         '@{ Modules = $null }',
         '@{ Modules = "" }',
@@ -186,14 +186,14 @@ Describe 'New-NitpickConfiguration' {
         $First = New-NitpickConfiguration `
             -Compatibility @{ PowerShell = @{ MinimumVersion = '5.1' } } `
             -Modules 'WPF', '.\rules\Custom.psd1' `
-            -Rules @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 } } `
+            -Rules @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } } `
             -BaseDirectory $TestDrive
 
         $Second = New-NitpickConfiguration -Data $First
 
         $Second.Compatibility.PowerShell.MinimumVersion | Should -Be ([version] '5.1')
         $Second.Modules | Should -Be $First.Modules
-        $Second.Rules['Nitpick/AvoidLongLines'].MaximumLength | Should -Be 100
+        $Second.Rules['Nitpick/LineLengthExceeded'].MaximumLength | Should -Be 100
     }
 
     It 'rejects a System.Version minimum with more than two components' {

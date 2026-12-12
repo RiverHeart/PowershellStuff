@@ -118,7 +118,7 @@ Write-Error 'two' 2>$null
     }
 
     It 'supports exact qualified suppression' {
-        # nitpick disable-next-line Nitpick/AvoidLongLines
+        # nitpick disable-next-line Nitpick/LineLengthExceeded
         $Source = 'Write-Warning ''intentional'' 3>$null # nitpick disable-line Nitpick/ActionStreamRedirectedToNull -- Deliberate stream redirection.'
 
         @(Start-Nitpicking -Script $Source `

@@ -108,7 +108,7 @@ function Test-Outer {
         @(Find-Nitpick -IncludeRule Nitpick/VarAssignedButUnused) |
             Should -HaveCount 1
 
-        # nitpick disable-next-line Nitpick/AvoidLongLines
+        # nitpick disable-next-line Nitpick/LineLengthExceeded
         $Source = '$Unused = 1 # nitpick disable-line Nitpick/VarAssignedButUnused -- Reserved for a future step.'
         @(Start-Nitpicking -Script $Source `
             -IncludeRule Nitpick/VarAssignedButUnused `

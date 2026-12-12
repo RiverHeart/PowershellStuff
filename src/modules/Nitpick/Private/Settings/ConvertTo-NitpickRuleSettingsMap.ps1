@@ -9,7 +9,7 @@ using namespace System.Management.Automation
 .DESCRIPTION
     A rule-settings map looks like the Rules section of a nitpick.psd1 file:
 
-        @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 } }
+        @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } }
 
     This is the one place that checks a map's shape. Keys must be distinct
     (ignoring case) and valid Namespace/Name rule IDs, and each value must be a
@@ -35,18 +35,18 @@ using namespace System.Management.Automation
 
 .EXAMPLE
     ConvertTo-NitpickRuleSettingsMap -RuleSettings @{
-        'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 }
+        'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 }
     }
 
     Returns a copy of the map after checking only its shape.
 
 .EXAMPLE
-    $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+    $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
     ConvertTo-NitpickRuleSettingsMap -Rule $Rule -RuleSettings @{
-        'Nitpick/AvoidLongLines' = @{ MaximumLenght = 100 }
+        'Nitpick/LineLengthExceeded' = @{ MaximumLenght = 100 }
     }
 
-    Throws "Invalid settings for Nitpick rule 'Nitpick/AvoidLongLines' in
+    Throws "Invalid settings for Nitpick rule 'Nitpick/LineLengthExceeded' in
     RuleSettings: unknown setting 'MaximumLenght' (known settings: MaximumLength)."
 
 .NOTES

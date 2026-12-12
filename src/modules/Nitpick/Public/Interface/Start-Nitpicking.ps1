@@ -142,8 +142,8 @@ using namespace System.Management.Automation.Language
 .EXAMPLE
     Run Start-Nitpicking with in-memory configuration instead of a file.
 
-    Start-Nitpicking -Script 'four' -IncludeRule Nitpick/AvoidLongLines -ConfigData @{
-        Rules = @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 3 } }
+    Start-Nitpicking -Script 'four' -IncludeRule Nitpick/LineLengthExceeded -ConfigData @{
+        Rules = @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 3 } }
     }
 
     Reports that line 1 exceeds the configured maximum of 3.

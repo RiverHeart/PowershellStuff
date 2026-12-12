@@ -59,7 +59,7 @@ using namespace System.Management.Automation
 
 .PARAMETER Rules
     Rule settings keyed by qualified rule ID, for example
-    @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 } }.
+    @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } }.
 
 .PARAMETER BaseDirectory
     The directory that relative module paths resolve from. A relative
@@ -70,7 +70,7 @@ using namespace System.Management.Automation
 
     $Configuration = New-NitpickConfiguration `
         -Compatibility @{ PowerShell = @{ MinimumVersion = '5.1' } } `
-        -Rules @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 100 } }
+        -Rules @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } }
     $Configuration.Compatibility.PowerShell.MinimumVersion
 
     Returns the System.Version 5.1.

@@ -4,6 +4,14 @@ BeforeAll {
 }
 
 Describe 'Test-UseIsNotOperator' {
+    It 'has a dispatch signature compatible with coordinated execution' {
+        $Rule = New-Nitpick -Callable (
+            Get-Command Test-UseIsNotOperator -Module Nitpick
+        )
+
+        $Rule.Id | Should -Be 'Nitpick/UseIsNotOperator'
+    }
+
     It 'Reports a negated is expression' {
         $Result = @(Test-UseIsNotOperator -ScriptBlockAst {
             if (-not ($Value -is [string])) {}

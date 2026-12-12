@@ -10,9 +10,9 @@ AfterAll {
     Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
-Describe 'AvoidLongLines' {
+Describe 'Measure-LineLengthExceeded' {
     It 'passes at the limit and reports one detection-only information above it' {
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
         $AtLimit = New-AstDocument -InputObject ('x' * 120)
         $AboveLimit = New-AstDocument -InputObject ('x' * 121)
 
@@ -25,7 +25,7 @@ Describe 'AvoidLongLines' {
     }
 
     It 'uses the default and validates direct settings overrides' {
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
         $Document = New-AstDocument -InputObject 'four'
 
         @($Rule.Invoke($Document)) | Should -HaveCount 0
@@ -41,7 +41,7 @@ Describe 'AvoidLongLines' {
     }
 
     It 'counts tabs, surrogate pairs, and trailing spaces as written' {
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
         $Sources = @(
             ('x' * 120) + "`t"
             ('x' * 119) + [char]::ConvertFromUtf32(0x1F600)
@@ -59,7 +59,7 @@ Describe 'AvoidLongLines' {
         @{ NewLine = "`r" }
     ) {
         $Source = ('x' * 120) + $NewLine + $NewLine + ('y' * 121)
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
         $Findings = @($Rule.Invoke((New-AstDocument -InputObject $Source)))
 
         $Findings | Should -HaveCount 1
@@ -77,7 +77,7 @@ Describe 'AvoidLongLines' {
             ('h' * 121)
             '''@'
         ) -join "`n"
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
 
         $Findings = @($Rule.Invoke((New-AstDocument -InputObject $Source)))
 
@@ -88,7 +88,7 @@ Describe 'AvoidLongLines' {
     It 'returns native findings for standalone document analysis' {
         $Ast = [Parser]::ParseInput(('x' * 121), [ref] $null, [ref] $null)
 
-        $Findings = @(Measure-AvoidLongLines -InputObject (New-AstDocument -InputObject $Ast))
+        $Findings = @(Measure-LineLengthExceeded -InputObject (New-AstDocument -InputObject $Ast))
 
         $Findings | Should -HaveCount 1
         $Findings[0].GetType().Name | Should -BeExactly 'NitpickFinding'
@@ -106,7 +106,7 @@ Describe 'AvoidLongLines' {
         }, $true).ScriptBlock
 
         $Document = New-AstDocument -InputObject $Fragment
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines -Settings @{
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded -Settings @{
             MaximumLength = @{ Type = 'Integer'; Default = 10; Minimum = 1 }
         }
 
@@ -127,50 +127,50 @@ Describe 'AvoidLongLines' {
         $DefaultResults = @(
             Start-Nitpicking -Script $LongComment -Output Object -NoSummary -ErrorAction Stop
         )
-        @($DefaultResults | Where-Object RuleId -eq 'Nitpick/AvoidLongLines') |
+        @($DefaultResults | Where-Object RuleId -eq 'Nitpick/LineLengthExceeded') |
             Should -HaveCount 1
 
         $Suppressed = @(
             Start-Nitpicking `
-                -Script "# nitpick disable-target Nitpick/AvoidLongLines`n$LongComment" `
-                -IncludeRule Nitpick/AvoidLongLines `
+                -Script "# nitpick disable-target Nitpick/LineLengthExceeded`n$LongComment" `
+                -IncludeRule Nitpick/LineLengthExceeded `
                 -Output Object `
                 -NoSummary `
                 -ErrorAction Stop
         )
-        @($Suppressed | Where-Object RuleId -eq 'Nitpick/AvoidLongLines') |
+        @($Suppressed | Where-Object RuleId -eq 'Nitpick/LineLengthExceeded') |
             Should -HaveCount 0
 
         $NextLineSuppressed = @(
             Start-Nitpicking `
-                -Script "# nitpick disable-next-line Nitpick/AvoidLongLines`n$LongComment" `
-                -IncludeRule Nitpick/AvoidLongLines `
+                -Script "# nitpick disable-next-line Nitpick/LineLengthExceeded`n$LongComment" `
+                -IncludeRule Nitpick/LineLengthExceeded `
                 -Output Object `
                 -NoSummary `
                 -ErrorAction Stop
         )
-        @($NextLineSuppressed | Where-Object RuleId -eq 'Nitpick/AvoidLongLines') |
+        @($NextLineSuppressed | Where-Object RuleId -eq 'Nitpick/LineLengthExceeded') |
             Should -HaveCount 0
 
         $Excluded = @(
             Start-Nitpicking `
                 -Script $LongComment `
-                -ExcludeRule Nitpick/AvoidLongLines `
+                -ExcludeRule Nitpick/LineLengthExceeded `
                 -Output Object `
                 -NoSummary `
                 -ErrorAction Stop
         )
-        @($Excluded | Where-Object RuleId -eq 'Nitpick/AvoidLongLines') |
+        @($Excluded | Where-Object RuleId -eq 'Nitpick/LineLengthExceeded') |
             Should -HaveCount 0
     }
 
     It 'uses per-rule settings during direct correction reanalysis' {
-        $Rule = New-Nitpick -Callable Measure-AvoidLongLines
+        $Rule = New-Nitpick -Callable Measure-LineLengthExceeded
         $Proposal = Resolve-NitpickCorrectionProposal `
             -Script 'four' `
             -Finding @() `
             -Rule $Rule `
-            -RuleSettings @{ 'Nitpick/AvoidLongLines' = @{ MaximumLength = 3 } }
+            -RuleSettings @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 3 } }
 
         $Proposal.WasReanalyzed | Should -BeTrue
         $Proposal.CandidateFindings | Should -HaveCount 1
@@ -181,7 +181,7 @@ Describe 'AvoidLongLines' {
     It 'propagates project settings through original and candidate analysis' {
         $ConfigData = @{
             Rules = @{
-                'Nitpick/AvoidLongLines' = @{ MaximumLength = 3 }
+                'Nitpick/LineLengthExceeded' = @{ MaximumLength = 3 }
             }
         }
 
@@ -189,7 +189,7 @@ Describe 'AvoidLongLines' {
             Start-Nitpicking `
                 -Script 'four' `
                 -ConfigData $ConfigData `
-                -IncludeRule Nitpick/AvoidLongLines `
+                -IncludeRule Nitpick/LineLengthExceeded `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary `
@@ -210,7 +210,7 @@ Describe 'AvoidLongLines' {
     It 'trims the 118-unit plus three-space case only when the whitespace rule is selected' {
         $Source = ('#' + ('x' * 117) + '   ')
         $Document = New-AstDocument -InputObject $Source
-        $LongLines = New-Nitpick -Callable Measure-AvoidLongLines
+        $LongLines = New-Nitpick -Callable Measure-LineLengthExceeded
         $TrailingWhitespace = New-Nitpick -Callable Measure-AvoidTrailingWhitespace
 
         $Both = Resolve-NitpickCorrectionProposal `
@@ -218,7 +218,7 @@ Describe 'AvoidLongLines' {
             -Finding @($LongLines.Invoke($Document) + $TrailingWhitespace.Invoke($Document)) `
             -Rule @($LongLines, $TrailingWhitespace) `
             -RuleSettings @{
-                'Nitpick/AvoidLongLines' = @{}
+                'Nitpick/LineLengthExceeded' = @{}
                 'Nitpick/AvoidTrailingWhitespace' = @{}
             }
 
@@ -236,7 +236,7 @@ Describe 'AvoidLongLines' {
             -Rule @($TrailingWhitespace, $LongLines) `
             -RuleSettings @{
                 'Nitpick/AvoidTrailingWhitespace' = @{}
-                'Nitpick/AvoidLongLines' = @{}
+                'Nitpick/LineLengthExceeded' = @{}
             }
 
         $Reversed.CandidateText | Should -BeExactly $Both.CandidateText
@@ -247,11 +247,11 @@ Describe 'AvoidLongLines' {
             -Document $UntrimmedDocument `
             -Finding @($LongLines.Invoke($UntrimmedDocument)) `
             -Rule $LongLines `
-            -RuleSettings @{ 'Nitpick/AvoidLongLines' = @{} }
+            -RuleSettings @{ 'Nitpick/LineLengthExceeded' = @{} }
 
         $OnlyLongLines.CandidateText | Should -BeExactly $Source
         $OnlyLongLines.CandidateFindings | Should -HaveCount 1
-        $OnlyLongLines.CandidateFindings[0].RuleId | Should -BeExactly 'Nitpick/AvoidLongLines'
+        $OnlyLongLines.CandidateFindings[0].RuleId | Should -BeExactly 'Nitpick/LineLengthExceeded'
     }
 
     It 'reports original findings when the whitespace correction cannot be written' {
@@ -274,7 +274,7 @@ Describe 'AvoidLongLines' {
         $Results = @(
             Start-Nitpicking `
                 -Path $Path `
-                -IncludeRule Nitpick/AvoidLongLines,Nitpick/AvoidTrailingWhitespace `
+                -IncludeRule Nitpick/LineLengthExceeded,Nitpick/AvoidTrailingWhitespace `
                 -FixMode Apply `
                 -Output Object `
                 -NoSummary `
@@ -290,6 +290,6 @@ Describe 'AvoidLongLines' {
         $CorrectionResult.Report.EffectiveText | Should -BeExactly $Source
         $CorrectionResult.Report.EffectiveFindings | Should -HaveCount 2
         $CorrectionResult.Report.EffectiveFindings.RuleId |
-            Should -Contain 'Nitpick/AvoidLongLines'
+            Should -Contain 'Nitpick/LineLengthExceeded'
     }
 }

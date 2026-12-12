@@ -2,10 +2,10 @@ using namespace System.Management.Automation.Language
 
 <#
 .SYNOPSIS
-    Detects instances of the exclaim operator (`!`).
+    Detects negation expressed with the exclaim operator (`!`).
 
 .DESCRIPTION
-    Detects instances of the exclaim operator (`!`).
+    Detects negation expressed with the exclaim operator (`!`).
 
 .PARAMETER Context
     Optional invocation data. RuleBehavior.SearchNestedScriptBlocks controls traversal.
@@ -14,13 +14,13 @@ using namespace System.Management.Automation.Language
 .EXAMPLE
     Basic usage
 
-    Test-AvoidExclaimOperator -ScriptBlockAst {
+    Test-NegationWithExclaimOperator -ScriptBlockAst {
         if (! ($x -is [int])) {
             Write-Output "Improper usage detected."
         }
     }.Ast
 #>
-function Test-AvoidExclaimOperator {
+function Test-NegationWithExclaimOperator {
     [CmdletBinding(DefaultParameterSetName='ScriptBlockAst')]
     [OutputType('NitpickFinding')]
     param(
@@ -43,9 +43,9 @@ function Test-AvoidExclaimOperator {
             Name = $RuleName
             CommandName = $Command.Name
             Category = 'Style'
-            Description = 'Detects instances of the exclaim operator (`!`).'
+            Description = 'Detects negation expressed with the exclaim operator (`!`).'
             Severity = 'Information'
-            Explanation = 'Using the `-not` operator is preferred over `!` for readability.'
+            Explanation = 'The `-not` operator is preferred over `!` for readability.'
         }
 
         # Rule Behavior
@@ -92,7 +92,7 @@ function Test-AvoidExclaimOperator {
                     -All
 
                 if ($Operator.Count -ne 1) {
-                    # nitpick disable-next-line Nitpick/AvoidLongLines
+                    # nitpick disable-next-line Nitpick/LineLengthExceeded
                     throw "Rule '$($Metadata.Name)' could not uniquely locate the exclaim token at offsets [$($BadNode.Extent.StartOffset), $($BadNode.Extent.EndOffset))."
                 }
 

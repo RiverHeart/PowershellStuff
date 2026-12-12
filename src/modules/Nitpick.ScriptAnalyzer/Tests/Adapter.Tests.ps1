@@ -92,7 +92,7 @@ function Test-Outer {
         )
 
         $Diagnostics = @(
-            Test-AvoidLongLines -ScriptBlockAst $Ast -Options @{ MaximumLength = 5 }
+            Test-LineLengthExceeded -ScriptBlockAst $Ast -Options @{ MaximumLength = 5 }
         )
 
         $Diagnostics | Should -HaveCount 1
