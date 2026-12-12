@@ -463,18 +463,26 @@ Export-ModuleMember -Function Test-ContractRule
             } | Should -Throw "*Different Nitpick callables share the rule ID '$($Package.Name)/ContractRule'*"
         }
 
-        It 'acquires the WPF rule with the same owner ID through either manifest without importing WPF' {
-            $WpfManifest = (Resolve-Path (Join-Path $PSScriptRoot '..\..\WPF\WPF.psd1')).Path
-            $RulesManifest = Join-Path (Split-Path $WpfManifest -Parent) `
-                'SubModules\WPFRules\WPFRules.psd1'
+        It 'acquires the same owner ID through either manifest without importing the parent' {
+            $Package = New-ContractRulePackage -Name NitpickContractPackage -Root $ContractRoot
+            Set-Content -LiteralPath $Package.ParentPath -Value 'throw "Parent must not initialize."'
+            New-ModuleManifest -Path $Package.ManifestPath -RootModule 'NitpickContractPackage.psm1' `
+                -ModuleVersion '1.0.0' -PrivateData @{ Linting = @{} }
+            Set-ContractManifestLinting -ManifestPath $Package.ManifestPath -Linting @{
+                RuleModules = @('NitpickContractPackageRules.psd1')
+            }
 
-            $ViaWpf = @(Find-Nitpick -Module $WpfManifest -ErrorAction Stop)
-            $ViaRulesModule = @(Find-Nitpick -Module $RulesManifest -ErrorAction Stop)
+            $ViaParent = @(Find-Nitpick -Module $Package.ManifestPath -ErrorAction Stop)
+            $ViaRulesModule = @(Find-Nitpick -Module $Package.RulesManifestPath -ErrorAction Stop)
 
-            @($ViaWpf.Id) | Should -Contain 'WPF/AvoidBlockingUI'
-            @($ViaRulesModule.Id) | Should -Contain 'WPF/AvoidBlockingUI'
+            $ViaParent | Should -HaveCount 1
+            $ViaRulesModule | Should -HaveCount 1
+            $ViaParent[0].Id | Should -Be 'NitpickContractPackage/ContractRule'
+            $ViaRulesModule[0].Id | Should -Be 'NitpickContractPackage/ContractRule'
+            $ViaParent[0].Callable.Module.Path | Should -Be $Package.RulesPath
+            $ViaRulesModule[0].Callable.Module.Path | Should -Be $Package.RulesPath
             Get-Module -All |
-                Where-Object { $_.Name -eq 'WPF' -and $_.ModuleBase -eq (Split-Path $WpfManifest -Parent) } |
+                Where-Object { $_.Path -eq $Package.ParentPath -or $_.Path -eq $Package.ManifestPath } |
                 Should -BeNullOrEmpty
         }
 
