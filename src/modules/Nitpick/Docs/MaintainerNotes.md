@@ -23,7 +23,7 @@ A few language/engine quirks surfaced during the [Rule Packages](Docs/RulePackag
 ## Native finding identity
 
 Coordinated native findings and corrections carry a qualified `RuleId`, such as
-`Nitpick/UseIsNotOperator` or `Local/MyRule`. The executing rule descriptor owns that
+`Nitpick/TypeTestWithUnaryNot` or `Local/MyRule`. The executing rule descriptor owns that
 identity: it replaces producer-supplied attribution during both original execution and
 candidate reanalysis. Ownership follows the declaring package or registration, not
 necessarily the module implementing the callable.
@@ -198,7 +198,7 @@ Byte fingerprints reject changed sources before replacement. Transactions are pe
 so a failed target does not roll back successful changes to another target. Use
 `-ErrorAction Stop` to stop on a reported error.
 
-`UseIsNotOperator` offers a native coordinated fix for `-not (<expression> -is <type>)`:
+`TypeTestWithUnaryNot` offers a native coordinated fix for `-not (<expression> -is <type>)`:
 it removes only `-not` and replaces the actual operator with `-isnot`, retaining parentheses
 and trivia. Redirected/background type-test pipelines remain diagnostic-only. ScriptAnalyzer
 also receives diagnostics only for this rule. Finding conversion omits multi-edit
@@ -291,8 +291,8 @@ Use `-ExcludeRule` to prevent an acquired rule from executing.
 ### Rule selection must succeed before execution
 
 `Start-Nitpicking -IncludeRule` accepts qualified IDs such as
-`Nitpick/UseIsNotOperator` and `WPF/AvoidBlockingUI`, not local names or command names
-such as `Test-UseIsNotOperator`. Matching is case-insensitive and supports wildcards.
+`Nitpick/TypeTestWithUnaryNot` and `WPF/AvoidBlockingUI`, not local names or command names
+such as `Test-TypeTestWithUnaryNot`. Matching is case-insensitive and supports wildcards.
 Every literal include selector must match at least one discovered or registered rule;
 a valid selector alongside a typo does not permit a partial run. Unmatched selectors
 cause a terminating error before targets are read, findings or summaries are emitted,

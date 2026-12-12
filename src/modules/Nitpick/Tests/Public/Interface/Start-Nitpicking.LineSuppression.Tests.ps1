@@ -92,7 +92,7 @@ Describe 'Line suppression grammar' {
         $Result = Get-TestLineSuppression $Source
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -118,12 +118,12 @@ Describe 'Line suppression analysis and corrections' {
         @{ FixMode = 'Apply' }
     ) {
         #=== Arrange ===#
-        $Source = '-not ($First -is [int]); -not ($Second -is [int]) # nitpick disable-line nitpick/useisnotoperator'
+        $Source = '-not ($First -is [int]); -not ($Second -is [int]) # nitpick disable-line nitpick/TypeTestWithUnaryNot'
 
         #=== Act ===#
         $Results = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode $FixMode `
             -Output Object `
             -ErrorOn Information `
@@ -217,7 +217,7 @@ Describe 'Line suppression analysis and corrections' {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -234,7 +234,7 @@ Describe 'Line suppression analysis and corrections' {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -253,7 +253,7 @@ Describe 'Line suppression analysis and corrections' {
         #=== Act ===#
         $Results = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -NoSummary `
@@ -269,8 +269,8 @@ Describe 'Line suppression analysis and corrections' {
 
     It 'matches attributed owning RuleIds without suppressing another namespace' {
         #=== Arrange ===#
-        Register-Nitpick -Callable Test-UseIsNotOperator -Namespace Owner
-        Register-Nitpick -Callable Test-UseIsNotOperator -Namespace Other
+        Register-Nitpick -Callable Test-TypeTestWithUnaryNot -Namespace Owner
+        Register-Nitpick -Callable Test-TypeTestWithUnaryNot -Namespace Other
 
         #=== Act ===#
         $Results = @(Start-Nitpicking `
@@ -283,14 +283,14 @@ Describe 'Line suppression analysis and corrections' {
 
         #=== Assert ===#
         $Results | Should -HaveCount 1
-        $Results[0].RuleId | Should -Be Other/UseIsNotOperator
+        $Results[0].RuleId | Should -Be Other/TypeTestWithUnaryNot
     }
 
     It 'allows an unmatched selector without suppressing unrelated findings' {
         #=== Act ===#
         $Findings = @(Start-Nitpicking `
             -Script '-not ($Value -is [int]) # nitpick disable-line Missing/Rule' `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -298,7 +298,7 @@ Describe 'Line suppression analysis and corrections' {
 
         #=== Assert ===#
         $Findings | Should -HaveCount 1
-        $Findings[0].RuleId | Should -Be Nitpick/UseIsNotOperator
+        $Findings[0].RuleId | Should -Be Nitpick/TypeTestWithUnaryNot
     }
 
     It 'does not infer native suppression identity from external records' {
@@ -335,7 +335,7 @@ Describe 'Line suppression analysis and corrections' {
         #=== Act ===#
         $Results = @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Preview `
             -Output Object `
             -NoSummary `
@@ -350,7 +350,7 @@ Describe 'Line suppression analysis and corrections' {
         $Diagnostic[0].ViolationExtent.StartLineNumber | Should -Be 2
         { Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -ErrorOn Warning -Output Object `
             -ErrorAction Stop
         } | Should -Throw "*'Warning'*"
@@ -360,7 +360,7 @@ Describe 'Line suppression analysis and corrections' {
 
         $Results = @(Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction SilentlyContinue
@@ -374,7 +374,7 @@ Describe 'Line suppression analysis and corrections' {
         $Source = "# nitpick disable-target Nitpick/*`n# nitpick disable-next-line Missing/*`n-not (`$Value -is [int])"
         @(Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorOn Information `
@@ -398,7 +398,7 @@ Describe 'Line suppression analysis and corrections' {
 
         #=== Act ===#
         $Results = @(@($Suppressed, $Active) | Start-Nitpicking `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorAction Stop
@@ -417,7 +417,7 @@ Describe 'Line suppression analysis and corrections' {
         Mock Write-Host -ModuleName Nitpick {}
         @(Start-Nitpicking `
             -Script '-not ($Value -is [int]) # nitpick disable-line *' `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Text `
             -NoSummary `
             -ErrorAction Stop
@@ -453,7 +453,7 @@ Describe 'Line suppression analysis and corrections' {
         $Results = @(Start-Nitpicking `
             -Script $Nested `
             -FixMode Preview `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -474,7 +474,7 @@ Describe 'Line suppression analysis and corrections' {
 
 Describe 'Line suppression in direct correction proposals' {
     BeforeEach {
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
     }
 
     It 'filters whole corrections before guided selection with <InputKind>' -ForEach @(
@@ -686,7 +686,7 @@ Describe 'Line suppression in direct correction proposals' {
         $Result.Proposal.OriginalFindings | Should -HaveCount 1
         $Result.Proposal.OriginalFindings[0].RuleId | Should -Be Local/Header
         $Result.Proposal.CandidateFindings | Should -HaveCount 1
-        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/UseIsNotOperator
+        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/TypeTestWithUnaryNot
         $Result.Report.AnalysisSource |
             Should -Be $(
                 if ($CandidateReport) { 'Candidate' }
@@ -695,7 +695,7 @@ Describe 'Line suppression in direct correction proposals' {
 
         $Result.Report.EffectiveFindings[0].RuleId |
             Should -Be $(
-                if ($CandidateReport) { 'Nitpick/UseIsNotOperator' }
+                if ($CandidateReport) { 'Nitpick/TypeTestWithUnaryNot' }
                 else { 'Local/Header' }
             )
 

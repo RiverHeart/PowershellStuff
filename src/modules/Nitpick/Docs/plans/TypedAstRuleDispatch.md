@@ -179,7 +179,7 @@ Nitpick surfaces one error attributed to the rule and failing AST node, skips
 that rule's remaining node invocations for the current Target, and continues
 other rules. The failed-rule state resets for the next Target. For example, if
 a migrated `[UnaryExpressionAst] $InputObject` version of
-`Test-UseIsNotOperator` encounters an exception on one unary expression in a
+`Test-TypeTestWithUnaryNot` encounters an exception on one unary expression in a
 file Target, Nitpick does not invoke that rule on later unary expressions in
 that same file, but other rules continue; the next file Target starts fresh.
 An AST node is an invocation input, not a Target, unless the user submitted

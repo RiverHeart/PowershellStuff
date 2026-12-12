@@ -128,7 +128,7 @@ Export-ModuleMember -Function Measure-OtherPathRule
 
     It 'applies include wildcards and exclusions to path-loaded rules' {
         $Results = @(Start-Nitpicking -Script {} -Module $ManifestPath `
-            -IncludeRule '*/*Rule','Nitpick/UseIsNotOperator' -ExcludeRule "$ModuleName/PathRule" -Output Object)
+            -IncludeRule '*/*Rule','Nitpick/TypeTestWithUnaryNot' -ExcludeRule "$ModuleName/PathRule" -Output Object)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be 1
         @(Get-Nitpick -Name "$ModuleName/PathRule") | Should -HaveCount 0
@@ -148,13 +148,13 @@ Export-ModuleMember -Function Measure-OtherPathRule
         Mock New-AstDocument -ModuleName Nitpick { throw 'Analysis must not start.' }
         {
             Start-Nitpicking -Script {} -Module $MissingPath `
-                -IncludeRule Nitpick/UseIsNotOperator -ErrorAction Continue
+                -IncludeRule Nitpick/TypeTestWithUnaryNot -ErrorAction Continue
         } | Should -Throw
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
     }
 
     It 'runs built-in rules without optional module sources' {
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/UseIsNotOperator -Output Object -ErrorAction Stop)
+        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -ErrorAction Stop)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be 1
     }
@@ -164,7 +164,7 @@ Export-ModuleMember -Function Measure-OtherPathRule
         Mock New-AstDocument -ModuleName Nitpick { throw 'Analysis must not start.' }
         {
             Start-Nitpicking -Script {} -Module $ScriptModulePath `
-                -IncludeRule Nitpick/UseIsNotOperator -ErrorAction Continue
+                -IncludeRule Nitpick/TypeTestWithUnaryNot -ErrorAction Continue
         } | Should -Throw '*Rule module import failed*'
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
     }

@@ -179,7 +179,7 @@ Describe 'Start-Nitpicking project policy' {
     It 'fails with a configuration error without requiring ErrorAction Stop' {
         {
             Start-Nitpicking -Script '$Value = 1' -ConfigFile (Join-Path $TestDrive 'missing.psd1') `
-                -IncludeRule Nitpick/UseIsNotOperator
+                -IncludeRule Nitpick/TypeTestWithUnaryNot
         } | Should -Throw -ErrorId 'NitpickInvalidConfiguration*'
     }
 

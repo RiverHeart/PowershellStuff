@@ -46,7 +46,7 @@ Describe 'Find-Nitpick' {
 
         $Rules | Should -Not -BeNullOrEmpty
         @($Rules | Where-Object Namespace -ne Nitpick) | Should -HaveCount 0
-        $Rules.Id | Should -Contain 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 
     It 'discovers gated rules without executing predicates or checking host capability' {

@@ -26,7 +26,7 @@ Describe 'Resolve-NitpickCorrectionProposal invocation context' {
         $Path = Join-Path $TestDrive 'candidate.ps1'
         [IO.File]::WriteAllText($Path, '-not ($Value -is [int])')
         $Document = New-AstDocument -Path $Path
-        $FixRule = New-Nitpick -Callable Test-UseIsNotOperator
+        $FixRule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         $Findings = @($FixRule.Invoke($Document))
 
         $Observed = [List[object]]::new()
@@ -97,7 +97,7 @@ Describe 'Resolve-NitpickCorrectionProposal invocation context' {
     It 'rejects coordinator dispatch metadata without the private token' {
         InModuleScope Nitpick {
             $Document = New-AstDocument -InputObject '$Value = 1'
-            $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+            $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
             $Dispatch = @{
                 Context = @{}
                 Document = $Document

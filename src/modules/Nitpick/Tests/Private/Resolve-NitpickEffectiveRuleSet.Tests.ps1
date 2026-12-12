@@ -17,7 +17,7 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
         $Rules = InModuleScope Nitpick { Resolve-NitpickEffectiveRuleSet }
 
         @($Rules | Where-Object Namespace -ne Nitpick) | Should -HaveCount 0
-        $Rules.Id | Should -Contain 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 
     It 'merges discovered and registered rules by Id' {
@@ -26,16 +26,16 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
         $Rules = InModuleScope Nitpick { Resolve-NitpickEffectiveRuleSet }
 
         $Rules.Id | Should -Contain 'Local/AvoidFoo'
-        $Rules.Id | Should -Contain 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 
     It 'prefers registered metadata for a same-Id, same-callable discovered candidate' {
         $Predicate = { throw 'selection must not evaluate applicability' }
         $Registered = Register-Nitpick `
             -Namespace Nitpick `
-            -Name UseIsNotOperator `
+            -Name TypeTestWithUnaryNot `
             -Source Personal `
-            -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick) -Category Quality `
+            -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -Category Quality `
             -Applicability $Predicate `
             -MinimumAnalysisHostVersion ([version] '999.0') `
             -Settings @{ Threshold = @{ Type = 'Integer'; Default = 11; Minimum = 1 } } `
@@ -43,7 +43,7 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
 
         $Rules = InModuleScope Nitpick { Resolve-NitpickEffectiveRuleSet }
 
-        $Rule = $Rules | Where-Object Id -eq 'Nitpick/UseIsNotOperator'
+        $Rule = $Rules | Where-Object Id -eq 'Nitpick/TypeTestWithUnaryNot'
         [object]::ReferenceEquals($Rule, $Registered) | Should -BeTrue
         $Rule.Category | Should -Be Quality
         [object]::ReferenceEquals($Rule.Applicability, $Predicate) | Should -BeTrue
@@ -52,10 +52,10 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
     }
 
     It 'throws before returning when a same-Id candidate has a different callable' {
-        Register-Nitpick -Namespace Nitpick -Name UseIsNotOperator -Source Personal `
+        Register-Nitpick -Namespace Nitpick -Name TypeTestWithUnaryNot -Source Personal `
             -Callable { param ($ScriptBlockAst) }
 
-        { InModuleScope Nitpick { Resolve-NitpickEffectiveRuleSet } } | Should -Throw '*Nitpick/UseIsNotOperator*'
+        { InModuleScope Nitpick { Resolve-NitpickEffectiveRuleSet } } | Should -Throw '*Nitpick/TypeTestWithUnaryNot*'
     }
 
     It 'throws a guidance error for an unmatched literal IncludeRule selector' {
@@ -65,11 +65,14 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
     }
 
     It 'allows an unmatched wildcard IncludeRule selector when other rules remain' {
+        Mock Find-Nitpick -ModuleName Nitpick {}
+        Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
+
         $Rules = InModuleScope Nitpick {
-            Resolve-NitpickEffectiveRuleSet -IncludeRule 'Nitpick/UseIsNotOperator', 'Nitpick/Missing*'
+            Resolve-NitpickEffectiveRuleSet -IncludeRule 'Local/SelectionMatch', 'Local/Missing*'
         }
 
-        $Rules.Id | Should -Be 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Be 'Local/SelectionMatch'
     }
 
     It 'keeps only EditorEnabled rules when EditorMode is specified' {
@@ -104,7 +107,7 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
         }
 
         $Rules.Id | Should -Not -Contain 'Local/SettingsRule'
-        $Rules.Id | Should -Contain 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 
     It 'rejects unknown rule IDs and unknown setting names before target selection' {
@@ -134,17 +137,17 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
     It 'uses registered metadata to validate settings without promoting excluded conflicts' {
         Register-Nitpick `
             -Namespace Nitpick `
-            -Name UseIsNotOperator `
+            -Name TypeTestWithUnaryNot `
             -Source Tests `
             -Callable { param($ScriptBlockAst) } `
             -Settings @{ Threshold = @{ Type = 'Integer'; Default = 5; Minimum = 1 } }
 
         $Rules = InModuleScope Nitpick {
             Resolve-NitpickEffectiveRuleSet `
-                -ExcludeRule 'Nitpick/UseIsNotOperator' `
-                -RuleSettings @{ 'Nitpick/UseIsNotOperator' = @{ Threshold = 7 } }
+                -ExcludeRule 'Nitpick/TypeTestWithUnaryNot' `
+                -RuleSettings @{ 'Nitpick/TypeTestWithUnaryNot' = @{ Threshold = 7 } }
         }
 
-        $Rules.Id | Should -Not -Contain 'Nitpick/UseIsNotOperator'
+        $Rules.Id | Should -Not -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 }

@@ -41,8 +41,8 @@ using namespace System.Management.Automation.Language
     spacing. Separators remain in the pipeline, including when output is buffered.
 
 .PARAMETER IncludeRule
-    Selects qualified rule IDs (Namespace/Name), such as Nitpick/UseIsNotOperator or
-    WPF/AvoidBlockingUI, not command names such as Test-UseIsNotOperator and not bare
+    Selects qualified rule IDs (Namespace/Name), such as Nitpick/TypeTestWithUnaryNot or
+    WPF/AvoidBlockingUI, not command names such as Test-TypeTestWithUnaryNot and not bare
     local names. Matching is case-insensitive and supports wildcards. Every literal
     selector must match a discovered or registered rule before exclusions and
     editor-mode filtering. Unmatched wildcard selectors are allowed, provided at

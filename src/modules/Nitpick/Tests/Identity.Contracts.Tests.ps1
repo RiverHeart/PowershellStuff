@@ -55,7 +55,7 @@ AfterAll {
 Describe 'Built-in producer identity migration' {
     It 'attributes standalone <Name> findings and corrections before coordinated override' -ForEach @(
         @{
-            Name = 'UseIsNotOperator'
+            Name = 'TypeTestWithUnaryNot'
             Source = '-not ($Value -is [int])'
             CorrectionCount = 1
         }

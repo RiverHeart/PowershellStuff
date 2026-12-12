@@ -21,7 +21,7 @@ Describe 'Nitpick.ScriptAnalyzer native boundary' {
     It 'does not require the adapter to invoke native Nitpick rules' {
         $Diagnostic = @(Start-Nitpicking `
             -Script '$Value = -not ($Other -is [string])' `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary)
 

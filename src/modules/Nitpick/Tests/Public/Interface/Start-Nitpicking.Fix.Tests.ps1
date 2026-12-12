@@ -174,7 +174,7 @@ Describe 'Start-Nitpicking transactional fixes' {
         [System.IO.File]::WriteAllText($Path, '-not ($Value -is [int])')
 
         $Output = @(
-            Start-Nitpicking -Path $Path -IncludeRule Nitpick/UseIsNotOperator -FixMode Preview `
+            Start-Nitpicking -Path $Path -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Preview `
                 -Output Text -NoSummary -ErrorAction Stop
         ) -join "`n"
 
@@ -190,7 +190,7 @@ Describe 'Start-Nitpicking transactional fixes' {
             [System.IO.File]::WriteAllText((Join-Path $Directory $Name), '-not ($Value -is [int])')
         }
 
-        $Combined = @(Start-Nitpicking -Path $Directory.FullName -IncludeRule Nitpick/UseIsNotOperator -FixMode Preview `
+        $Combined = @(Start-Nitpicking -Path $Directory.FullName -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Preview `
             -Output Text -NoSummary -ErrorAction Stop 6>&1)
 
         $Combined | Should -HaveCount 2

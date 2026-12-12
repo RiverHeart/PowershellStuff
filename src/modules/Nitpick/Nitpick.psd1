@@ -105,7 +105,7 @@ FunctionsToExport = @(
     'Test-StringArgToSwitchParameter'
     'Test-ActionStreamRedirectedToNull'
     'Test-VarAssignedButUnused'
-    'Test-UseIsNotOperator'
+    'Test-TypeTestWithUnaryNot'
     'Measure-LineLengthExceeded'
 )
 
@@ -226,7 +226,7 @@ FileList = @(
     'Public/Rules/Style/Test-AvoidParameterAttributeBool.Rule.ps1'
     'Public/Rules/Style/Test-AvoidTrailingWhitespace.ps1'
     'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
-    'Public/Rules/Style/Test-UseIsNotOperator.Rule.ps1'
+    'Public/Rules/Style/Test-TypeTestWithUnaryNot.Rule.ps1'
 )
 
 # Private data to pass to the module specified in RootModule/ModuleToProcess.
@@ -252,7 +252,7 @@ PrivateData = @{
             'Test-StringArgToSwitchParameter'
             'Test-ActionStreamRedirectedToNull'
             'Test-VarAssignedButUnused'
-            'Test-UseIsNotOperator'
+            'Test-TypeTestWithUnaryNot'
         )
     }
 

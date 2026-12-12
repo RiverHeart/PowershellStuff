@@ -350,9 +350,9 @@ Use `disable-line` in a standalone or trailing comment, or `disable-next-line`
 in a standalone comment:
 
 ```powershell
--not ($Value -is [int]) # nitpick disable-line Nitpick/UseIsNotOperator -- Intentional.
+-not ($Value -is [int]) # nitpick disable-line Nitpick/TypeTestWithUnaryNot -- Intentional.
 
-# nitpick disable-next-line Nitpick/UseIsNotOperator
+# nitpick disable-next-line Nitpick/TypeTestWithUnaryNot
 -not ($Other -is [int])
 ```
 
@@ -383,7 +383,7 @@ findings over a region:
 # nitpick disable * -- Intentional fixture region.
 -not ($First -is [int])
 
-# nitpick enable Nitpick/UseIsNotOperator
+# nitpick enable Nitpick/TypeTestWithUnaryNot
 -not ($Second -is [int]) # This rule reports again; other rules remain disabled.
 ```
 

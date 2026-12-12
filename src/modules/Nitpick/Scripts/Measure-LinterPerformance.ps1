@@ -83,11 +83,11 @@ function Get-Median {
 }
 
 $Cases = @(
-    @{ Name = 'Top-level'; Rule = 'UseIsNotOperator'; Source = 'if (-not ($x -is [int])) {}' }
-    @{ Name = 'Function body'; Rule = 'UseIsNotOperator'; Source = 'function f { if (-not ($x -is [int])) {} }' }
-    @{ Name = 'Nested script block'; Rule = 'UseIsNotOperator'; Source = '& { if (-not ($x -is [int])) {} }' }
-    @{ Name = 'Interpolation'; Rule = 'UseIsNotOperator'; Source = '"result: $(-not ($x -is [int]))"' }
-    @{ Name = 'Already compliant'; Rule = 'UseIsNotOperator'; Source = 'if ($x -isnot [int]) {}' }
+    @{ Name = 'Top-level'; Rule = 'TypeTestWithUnaryNot'; Source = 'if (-not ($x -is [int])) {}' }
+    @{ Name = 'Function body'; Rule = 'TypeTestWithUnaryNot'; Source = 'function f { if (-not ($x -is [int])) {} }' }
+    @{ Name = 'Nested script block'; Rule = 'TypeTestWithUnaryNot'; Source = '& { if (-not ($x -is [int])) {} }' }
+    @{ Name = 'Interpolation'; Rule = 'TypeTestWithUnaryNot'; Source = '"result: $(-not ($x -is [int]))"' }
+    @{ Name = 'Already compliant'; Rule = 'TypeTestWithUnaryNot'; Source = 'if ($x -isnot [int]) {}' }
     @{ Name = 'Top-level parameter'; Rule = 'AvoidParameterAttributeBool'; Source = 'param([Parameter(Mandatory=$true)] [string] $Name)' }
     @{ Name = 'Function parameter'; Rule = 'AvoidParameterAttributeBool'; Source = 'function f { param([Parameter(Mandatory=$true)] [string] $Name) }' }
 )
@@ -124,10 +124,10 @@ try {
         $Bytes += (Get-Item -LiteralPath $Original).Length
     }
 
-    $Native = @(Invoke-Engine -Engine Nitpick -Rule UseIsNotOperator -Path $CorpusRoot)
-    $Analyzer = @(Invoke-Engine -Engine ScriptAnalyzer -Rule UseIsNotOperator -Path $CorpusRoot)
-    $NativeKeys = @($Native | Where-Object RuleId -eq 'Nitpick/UseIsNotOperator' | ForEach-Object { Get-FindingKey $_ })
-    $AnalyzerKeys = @($Analyzer | Where-Object RuleName -eq UseIsNotOperator | ForEach-Object { Get-FindingKey $_ })
+    $Native = @(Invoke-Engine -Engine Nitpick -Rule TypeTestWithUnaryNot -Path $CorpusRoot)
+    $Analyzer = @(Invoke-Engine -Engine ScriptAnalyzer -Rule TypeTestWithUnaryNot -Path $CorpusRoot)
+    $NativeKeys = @($Native | Where-Object RuleId -eq 'Nitpick/TypeTestWithUnaryNot' | ForEach-Object { Get-FindingKey $_ })
+    $AnalyzerKeys = @($Analyzer | Where-Object RuleName -eq TypeTestWithUnaryNot | ForEach-Object { Get-FindingKey $_ })
     $NativeSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($Key in $NativeKeys) { [void] $NativeSet.Add($Key) }
     $AnalyzerSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
@@ -138,7 +138,7 @@ try {
         $Order = if ($Index % 2) { @('ScriptAnalyzer', 'Nitpick') } else { @('Nitpick', 'ScriptAnalyzer') }
         foreach ($Engine in $Order) {
             $Watch = [System.Diagnostics.Stopwatch]::StartNew()
-            $Results = @(Invoke-Engine -Engine $Engine -Rule UseIsNotOperator -Path $CorpusRoot)
+            $Results = @(Invoke-Engine -Engine $Engine -Rule TypeTestWithUnaryNot -Path $CorpusRoot)
             $Watch.Stop()
             $Timings.Add([pscustomobject]@{
                 Engine = $Engine
@@ -160,12 +160,12 @@ try {
     $Density = foreach ($Count in @(10, 100, 300)) {
         $Source = ('-not ($x -is [int])' + [Environment]::NewLine) * $Count
         foreach ($Engine in @('Nitpick', 'ScriptAnalyzer')) {
-            [void] @(Invoke-Engine -Engine $Engine -Rule UseIsNotOperator -Source $Source)
+            [void] @(Invoke-Engine -Engine $Engine -Rule TypeTestWithUnaryNot -Source $Source)
             $Samples = @()
             $ResultCount = 0
             for ($Index = 0; $Index -lt 3; $Index++) {
                 $Watch = [System.Diagnostics.Stopwatch]::StartNew()
-                $Results = @(Invoke-Engine -Engine $Engine -Rule UseIsNotOperator -Source $Source)
+                $Results = @(Invoke-Engine -Engine $Engine -Rule TypeTestWithUnaryNot -Source $Source)
                 $Watch.Stop()
                 $Samples += $Watch.Elapsed.TotalMilliseconds
                 $ResultCount = $Results.Count
@@ -185,15 +185,15 @@ try {
     [System.IO.File]::WriteAllText($FixPath, $Source, $Encoding)
     $Original = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($FixPath))
 
-    $Preview = @(Start-Nitpicking -Path $FixPath -IncludeRule Nitpick/UseIsNotOperator -FixMode Preview -Output Object -NoSummary) |
+    $Preview = @(Start-Nitpicking -Path $FixPath -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Preview -Output Object -NoSummary) |
         Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
 
     $PreviewUnchanged = $Original -ceq [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($FixPath))
 
-    $Applied = @(Start-Nitpicking -Path $FixPath -IncludeRule Nitpick/UseIsNotOperator -FixMode Apply -Confirm:$false -Output Object -NoSummary) |
+    $Applied = @(Start-Nitpicking -Path $FixPath -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Apply -Confirm:$false -Output Object -NoSummary) |
         Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
 
-    $Second = @(Start-Nitpicking -Path $FixPath -IncludeRule Nitpick/UseIsNotOperator -FixMode Apply -Confirm:$false -Output Object -NoSummary) |
+    $Second = @(Start-Nitpicking -Path $FixPath -IncludeRule Nitpick/TypeTestWithUnaryNot -FixMode Apply -Confirm:$false -Output Object -NoSummary) |
         Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
 
     $Expected = "# fixture`r`nif ( (`$x -isnot [int])) {}`r`n"

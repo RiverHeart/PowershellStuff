@@ -44,8 +44,8 @@ AfterAll {
 
 Describe 'Whole-target suppression grammar' {
     It 'accepts qualified selectors, comma/whitespace lists, reasons and preambles: <Label>' -ForEach @(
-        @{ Label = 'literal'; Header = '# nitpick disable-target Nitpick/UseIsNotOperator'; Count = 1 }
-        @{ Label = 'case'; Header = '# NiTpIcK disable-target nitpick/useisnotoperator'; Count = 1 }
+        @{ Label = 'literal'; Header = '# nitpick disable-target Nitpick/TypeTestWithUnaryNot'; Count = 1 }
+        @{ Label = 'case'; Header = '# NiTpIcK disable-target nitpick/TypeTestWithUnaryNot'; Count = 1 }
         @{ Label = 'all'; Header = '#nitpick disable-target *'; Count = 1 }
         @{ Label = 'empty reason'; Header = '# nitpick disable-target * --'; Count = 1 }
         @{ Label = 'lists'; Header = '# nitpick disable-target Nitpick/*, */Other Local/Unknown -- arbitrary, reason'; Count = 3 }
@@ -61,8 +61,8 @@ Describe 'Whole-target suppression grammar' {
         @{ Directive = '# nitpick' }
         @{ Directive = '# nitpick disable-target' }
         @{ Directive = '# nitpick disable-target -- reason without selectors' }
-        @{ Directive = '# nitpick disable-target UseIsNotOperator' }
-        @{ Directive = '# nitpick disable-target Test-UseIsNotOperator' }
+        @{ Directive = '# nitpick disable-target TypeTestWithUnaryNot' }
+        @{ Directive = '# nitpick disable-target Test-TypeTestWithUnaryNot' }
         @{ Directive = '# nitpick disable-target Nitpick/*,' }
         @{ Directive = '# nitpick disable-target ,Nitpick/*' }
         @{ Directive = '# nitpick disable-target Nitpick/*, ,Other/*' }
@@ -165,12 +165,12 @@ Describe 'Whole-target suppression coordination' {
     It 'keeps file suppression independent and does not apply suppressed corrections' {
         $Suppressed = Join-Path $TestDrive 'Suppressed.ps1'
         $Active = Join-Path $TestDrive 'Active.ps1'
-        $Source = "# nitpick disable-target Nitpick/UseIsNotOperator`r`n-not (`$Value -is [int])"
+        $Source = "# nitpick disable-target Nitpick/TypeTestWithUnaryNot`r`n-not (`$Value -is [int])"
         [IO.File]::WriteAllText($Suppressed, $Source)
         [IO.File]::WriteAllText($Active, '-not ($Value -is [int])')
 
         $Results = @(@($Suppressed, $Active) | Start-Nitpicking `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -Output Object `
             -ErrorAction Stop
@@ -186,11 +186,11 @@ Describe 'Whole-target suppression coordination' {
     }
 
     It 'matches the owning namespace rather than the implementing module or local name' {
-        Register-Nitpick -Callable Test-UseIsNotOperator -Namespace Owner
-        Register-Nitpick -Callable Test-UseIsNotOperator -Namespace Other
+        Register-Nitpick -Callable Test-TypeTestWithUnaryNot -Namespace Owner
+        Register-Nitpick -Callable Test-TypeTestWithUnaryNot -Namespace Other
 
         $Results = @(Start-Nitpicking `
-            -Script "# nitpick disable-target Owner/UseIsNotOperator`n-not (`$Value -is [int])" `
+            -Script "# nitpick disable-target Owner/TypeTestWithUnaryNot`n-not (`$Value -is [int])" `
             -ExcludeRule 'Nitpick/*' `
             -Output Object `
             -NoSummary `
@@ -198,7 +198,7 @@ Describe 'Whole-target suppression coordination' {
         )
 
         $Results | Should -HaveCount 1
-        $Results[0].RuleId | Should -Be 'Other/UseIsNotOperator'
+        $Results[0].RuleId | Should -Be 'Other/TypeTestWithUnaryNot'
     }
 
     It 'does not bypass invocation selection validation' {
@@ -224,14 +224,14 @@ Describe 'Whole-target suppression coordination' {
     It 'allows unmatched selectors without disabling other rules' {
         $Results = @(Start-Nitpicking `
             -Script "# nitpick disable-target Missing/Rule`n-not (`$Value -is [int])" `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
         )
 
         $Results | Should -HaveCount 1
-        $Results[0].RuleId | Should -Be 'Nitpick/UseIsNotOperator'
+        $Results[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
     }
 
     It 'keeps malformed directive warnings visible under all-rules suppression in <FixMode>' -ForEach @(
@@ -240,7 +240,7 @@ Describe 'Whole-target suppression coordination' {
     ) {
         $Results = @(Start-Nitpicking `
             -Script "# nitpick disable-target *`n# nitpick disable-target Invalid`n-not (`$Value -is [int])" `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode $FixMode `
             -Output Object `
             -ErrorAction Stop
@@ -258,7 +258,7 @@ Describe 'Whole-target suppression coordination' {
     It 'uses the warning threshold for invalid directives' {
         { Start-Nitpicking `
             -Script '# nitpick disable-target Invalid' `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -ErrorOn Warning `
             -Output Object `
             -ErrorAction Stop
@@ -270,7 +270,7 @@ Describe 'Whole-target suppression coordination' {
         [IO.File]::WriteAllText($Path, "# nitpick disable-target *`nif (")
         $Results = @(Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -ErrorAction SilentlyContinue
         )
@@ -284,7 +284,7 @@ Describe 'Whole-target suppression coordination' {
         Mock Write-Host -ModuleName Nitpick {}
         $Result = @(Start-Nitpicking `
             -Script "# nitpick disable-target *`n-not (`$Value -is [int])" `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Text `
             -NoSummary `
             -ErrorAction Stop
@@ -307,7 +307,7 @@ Describe 'Whole-target suppression coordination' {
 
         $Findings = @(Start-Nitpicking `
             -Script $Nested `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object `
             -NoSummary `
             -ErrorAction Stop
@@ -361,7 +361,7 @@ Describe 'Submitted ScriptBlock target boundaries' {
         $Source = @(
             '$Before = 1; & {'
             '  <# ordinary help #>'
-            '  # nitpick disable-target Nitpick/UseIsNotOperator'
+            '  # nitpick disable-target Nitpick/TypeTestWithUnaryNot'
             '  -not ($Value -is [int])'
             '}'
             '-not ($Outside -is [int])'
@@ -375,7 +375,7 @@ Describe 'Submitted ScriptBlock target boundaries' {
         }, $true).ScriptBlock
 
         $NestedResults = @(Start-Nitpicking -Script $Nested -FixMode Preview `
-            -IncludeRule Nitpick/UseIsNotOperator -Output Object -NoSummary -ErrorAction Stop)
+            -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -NoSummary -ErrorAction Stop)
         $NestedProposal = ($NestedResults | Where-Object {
             $_.GetType().Name -eq 'NitpickCorrectionResult'
         }).Proposal
@@ -385,8 +385,8 @@ Describe 'Submitted ScriptBlock target boundaries' {
         $NestedProposal.SourcePath | Should -BeExactly 'NestedTarget.ps1'
 
         $RootFindings = @(Start-Nitpicking -Script $Root `
-            -IncludeRule Nitpick/UseIsNotOperator -Output Object -NoSummary -ErrorAction Stop)
-        @($RootFindings | Where-Object RuleId -eq 'Nitpick/UseIsNotOperator') | Should -HaveCount 2
+            -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -NoSummary -ErrorAction Stop)
+        @($RootFindings | Where-Object RuleId -eq 'Nitpick/TypeTestWithUnaryNot') | Should -HaveCount 2
         $Diagnostic = @($RootFindings | Where-Object RuleId -eq 'Nitpick/InvalidSuppressionDirective')
         $Diagnostic | Should -HaveCount 1
         $Diagnostic[0].ViolationExtent.StartLineNumber | Should -Be 3
@@ -404,9 +404,9 @@ Describe 'Submitted ScriptBlock target boundaries' {
             param($Node)
             $Node -is [ScriptBlockExpressionAst]
         }, $true).ScriptBlock
-        $Results = @(Start-Nitpicking -Script $Nested -IncludeRule Nitpick/UseIsNotOperator `
+        $Results = @(Start-Nitpicking -Script $Nested -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -Output Object -NoSummary -ErrorAction Stop)
-        @($Results | Where-Object RuleId -eq 'Nitpick/UseIsNotOperator') | Should -HaveCount 1
+        @($Results | Where-Object RuleId -eq 'Nitpick/TypeTestWithUnaryNot') | Should -HaveCount 1
         @($Results | Where-Object RuleId -eq 'Nitpick/InvalidSuppressionDirective') | Should -HaveCount 1
     }
 
@@ -425,7 +425,7 @@ Describe 'Submitted ScriptBlock target boundaries' {
         }, $true).ScriptBlock
         $Document = New-AstDocument -InputObject $Nested
         $HeaderFinding = New-TestHeaderFinding -Document $Document -Replacement $Replacement
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
         $Native = @($Rule.Invoke($Document))
         $Native[0].Corrections[0].Applicability = 'Review'
 
@@ -444,7 +444,7 @@ Describe 'Submitted ScriptBlock target boundaries' {
 
 Describe 'Whole-target suppression in correction proposals' {
     BeforeEach {
-        $Rule = New-Nitpick -Callable Test-UseIsNotOperator
+        $Rule = New-Nitpick -Callable Test-TypeTestWithUnaryNot
     }
 
     It 'filters standalone original findings before invoking a correction selector with <InputKind>' -ForEach @(
@@ -532,18 +532,18 @@ Describe 'Whole-target suppression in correction proposals' {
         $Result.Report.EffectiveFindings | Should -HaveCount 1
         $Result.Report.EffectiveFindings[0].RuleId | Should -Be Local/Header
         $Result.Proposal.CandidateFindings | Should -HaveCount 1
-        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/UseIsNotOperator
+        $Result.Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/TypeTestWithUnaryNot
         [IO.File]::ReadAllText($Path) | Should -BeExactly $Source
     }
 
     It 'keeps suppression active during WhatIf without writing the file' {
         $Path = Join-Path $TestDrive 'WhatIf.ps1'
-        $Source = "# nitpick disable-target Nitpick/UseIsNotOperator`n-not (`$Value -is [int])"
+        $Source = "# nitpick disable-target Nitpick/TypeTestWithUnaryNot`n-not (`$Value -is [int])"
         [IO.File]::WriteAllText($Path, $Source)
 
         $Results = @(Start-Nitpicking `
             -Path $Path `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -FixMode Apply `
             -WhatIf `
             -Output Object `
@@ -589,7 +589,7 @@ Describe 'Whole-target suppression in correction proposals' {
         try {
             $Results = @(Start-Nitpicking `
                 -Script "# nitpick disable-target Nitpick/*`n-not (`$Value -is [int])" `
-                -IncludeRule Local/Header,Nitpick/UseIsNotOperator `
+                -IncludeRule Local/Header,Nitpick/TypeTestWithUnaryNot `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary `
@@ -603,7 +603,7 @@ Describe 'Whole-target suppression in correction proposals' {
             $Proposal.OriginalFindings | Should -HaveCount 1
             $Proposal.OriginalFindings[0].RuleId | Should -Be Local/Header
             $Proposal.CandidateFindings | Should -HaveCount 1
-            $Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/UseIsNotOperator
+            $Proposal.CandidateFindings[0].RuleId | Should -Be Nitpick/TypeTestWithUnaryNot
         } finally {
             InModuleScope Nitpick {
                 (Get-NitpickRegistry).Nitpicks.Clear()

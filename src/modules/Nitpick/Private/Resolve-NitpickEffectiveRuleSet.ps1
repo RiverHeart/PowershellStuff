@@ -39,7 +39,7 @@ using namespace System.Management.Automation
     "configuration '.\nitpick.psd1'".
 
 .EXAMPLE
-    Resolve-NitpickEffectiveRuleSet -IncludeRule 'Nitpick/UseIsNotOperator'
+    Resolve-NitpickEffectiveRuleSet -IncludeRule 'Nitpick/TypeTestWithUnaryNot'
 #>
 function Resolve-NitpickEffectiveRuleSet {
     [CmdletBinding()]
@@ -100,8 +100,8 @@ function Resolve-NitpickEffectiveRuleSet {
     if ($UnmatchedSelectors.Count -gt 0) {
         throw ((
             "No Nitpick rules match the IncludeRule selector(s): {0}. " +
-            "Use qualified rule IDs (for example, Nitpick/UseIsNotOperator, not UseIsNotOperator " +
-            "or Test-UseIsNotOperator). Use Find-Nitpick for discovery and Get-Nitpick for registered rules."
+            "Use qualified rule IDs (for example, Nitpick/TypeTestWithUnaryNot, not TypeTestWithUnaryNot " +
+            "or Test-TypeTestWithUnaryNot). Use Find-Nitpick for discovery and Get-Nitpick for registered rules."
         ) -f ($UnmatchedSelectors -join ', '))
     }
 

@@ -168,8 +168,8 @@ Describe 'Register-Nitpick' {
     }
 
     It 'recognizes lookup and discovery wrappers for the same exported function' {
-        $Original = Register-Nitpick -Callable (Get-Command Test-UseIsNotOperator -Module Nitpick) -PassThru
-        $Repeated = Find-Nitpick -IncludeRule 'Nitpick/UseIsNotOperator' |
+        $Original = Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -PassThru
+        $Repeated = Find-Nitpick -IncludeRule 'Nitpick/TypeTestWithUnaryNot' |
             Register-Nitpick -PassThru -ErrorAction Stop
         [object]::ReferenceEquals($Original, $Repeated) | Should -BeTrue
     }
@@ -215,20 +215,20 @@ Describe 'Register-Nitpick' {
     It 'registers only included discovered rule IDs' {
         $Rules = @(Register-Nitpick `
             -Module Nitpick `
-            -IncludeRule Nitpick/UseIsNotOperator `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot `
             -PassThru)
 
         $Rules.Count | Should -Be 1
-        $Rules[0].Name | Should -Be 'UseIsNotOperator'
+        $Rules[0].Name | Should -Be 'TypeTestWithUnaryNot'
     }
 
     It 'does not register excluded discovered rule IDs' {
         $Rules = @(Register-Nitpick `
             -Module Nitpick `
-            -ExcludeRule Nitpick/UseIsNotOperator `
+            -ExcludeRule Nitpick/TypeTestWithUnaryNot `
             -PassThru)
 
-        $Rules.Name | Should -Not -Contain 'UseIsNotOperator'
+        $Rules.Name | Should -Not -Contain 'TypeTestWithUnaryNot'
         $Rules.Name | Should -Contain 'AvoidParameterAttributeBool'
     }
 

@@ -231,13 +231,13 @@ Describe 'New-Nitpick' {
 
     It 'creates a rule from a function info object' {
         $Rule = New-Nitpick `
-            -Callable (Get-Command -Name Test-UseIsNotOperator -CommandType Function) `
+            -Callable (Get-Command -Name Test-TypeTestWithUnaryNot -CommandType Function) `
             -Category Quality
 
-        $Rule.Name | Should -Be 'UseIsNotOperator'
+        $Rule.Name | Should -Be 'TypeTestWithUnaryNot'
         $Rule.Category | Should -Be 'Quality'
         $Rule.CallableType | Should -Be 'Function'
-        $Rule.Callable | Should -Be 'Test-UseIsNotOperator'
+        $Rule.Callable | Should -Be 'Test-TypeTestWithUnaryNot'
         $Rule.Source | Should -Be 'Nitpick'
     }
 
@@ -250,18 +250,18 @@ Describe 'New-Nitpick' {
     }
 
     It 'creates a rule from a command name' {
-        $Rule = New-Nitpick -Callable 'Test-UseIsNotOperator' -Category Maintainability
+        $Rule = New-Nitpick -Callable 'Test-TypeTestWithUnaryNot' -Category Maintainability
 
-        $Rule.Name | Should -Be 'UseIsNotOperator'
+        $Rule.Name | Should -Be 'TypeTestWithUnaryNot'
         $Rule.Category | Should -Be 'Maintainability'
-        $Rule.Callable | Should -Be 'Test-UseIsNotOperator'
+        $Rule.Callable | Should -Be 'Test-TypeTestWithUnaryNot'
         $Rule.Source | Should -Be 'Nitpick'
     }
 
     It 'uses rule details when no explicit override is supplied' {
-        $Rule = New-Nitpick -Callable 'Test-UseIsNotOperator'
+        $Rule = New-Nitpick -Callable 'Test-TypeTestWithUnaryNot'
 
-        $Rule.Name | Should -Be 'UseIsNotOperator'
+        $Rule.Name | Should -Be 'TypeTestWithUnaryNot'
         $Rule.Category | Should -Be 'Style'
         $Rule.Description | Should -Not -BeNullOrEmpty
         $Rule.Severity | Should -Be 'Information'
