@@ -61,37 +61,11 @@ function Test-IdenticalComparisonOperands {
         if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
         else { $Behavior.SearchNestedScriptBlocks }
 
-    $Unwrap = {
-        param([Ast] $Node)
-
-        while ($true) {
-            if ($Node -is [ParenExpressionAst]) {
-                $Node = $Node.Pipeline
-                continue
-            }
-
-            if ($Node -is [PipelineAst] -and
-                $Node.PipelineElements.Count -eq 1 -and
-                -not ($Node.PSObject.Properties['Background'] -and $Node.Background)
-            ) {
-                $Element = $Node.PipelineElements[0]
-                if ($Element -is [CommandExpressionAst] -and
-                    $Element.Redirections.Count -eq 0
-                ) {
-                    $Node = $Element.Expression
-                    continue
-                }
-            }
-
-            return $Node
-        }
-    }
-
     $GetIdentity = $null
     $GetIdentity = {
         param([Ast] $Node)
 
-        $Node = & $Unwrap $Node
+        $Node = Resolve-NitpickExpressionAst -InputObject $Node
 
         if ($Node -is [VariableExpressionAst]) {
             return "variable:$($Node.VariablePath.UserPath.ToLowerInvariant())"

@@ -49,30 +49,11 @@ function Test-CollectionMutationDuringEnumeration {
         if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
         else { $Behavior.SearchNestedScriptBlocks }
 
-    $Unwrap = {
-        param($Node)
-
-        while ($true) {
-            if ($Node -is [ParenExpressionAst]) {
-                $Node = $Node.Pipeline
-            } elseif ($Node -is [PipelineAst] -and
-                $Node.PipelineElements.Count -eq 1 -and
-                -not ($Node.PSObject.Properties['Background'] -and $Node.Background) -and
-                $Node.PipelineElements[0] -is [CommandExpressionAst] -and
-                $Node.PipelineElements[0].Redirections.Count -eq 0
-            ) {
-                $Node = $Node.PipelineElements[0].Expression
-            } else {
-                return $Node
-            }
-        }
-    }
-
     $GetReceiverPath = {
         param($Node)
 
         $Suffix = ''
-        $Node = & $Unwrap $Node
+        $Node = Resolve-NitpickExpressionAst -InputObject $Node
         while (
             $Node -is [MemberExpressionAst] -and
             $Node -isnot [InvokeMemberExpressionAst] -and
@@ -81,7 +62,7 @@ function Test-CollectionMutationDuringEnumeration {
         ) {
             $Name = $Node.Member.Value
             $Suffix = "/$($Name.Length):$Name$Suffix"
-            $Node = & $Unwrap $Node.Expression
+            $Node = Resolve-NitpickExpressionAst -InputObject $Node.Expression
         }
 
         if ($Node -is [VariableExpressionAst]) {
@@ -98,7 +79,7 @@ function Test-CollectionMutationDuringEnumeration {
     }, $ShouldRecurse)
 
     foreach ($Loop in $Loops) {
-        $Collection = & $Unwrap $Loop.Condition
+        $Collection = Resolve-NitpickExpressionAst -InputObject $Loop.Condition
         $DictionaryView = $false
 
         if ($Collection -is [MemberExpressionAst] -and
@@ -110,10 +91,10 @@ function Test-CollectionMutationDuringEnumeration {
                     $Collection.Arguments.Count -ne 0
                 ) { continue }
 
-                $Collection = & $Unwrap $Collection.Expression
+                $Collection = Resolve-NitpickExpressionAst -InputObject $Collection.Expression
             } elseif ($Collection.Member.Value -in 'Keys', 'Values') {
                 $DictionaryView = $true
-                $Collection = & $Unwrap $Collection.Expression
+                $Collection = Resolve-NitpickExpressionAst -InputObject $Collection.Expression
             }
         }
 
@@ -180,9 +161,9 @@ function Test-CollectionMutationDuringEnumeration {
                 $Receiver = $Mutation.Expression
             } else {
                 $Target = if ($Mutation -is [AssignmentStatementAst]) {
-                    & $Unwrap $Mutation.Left
+                    Resolve-NitpickExpressionAst -InputObject $Mutation.Left
                 } else {
-                    & $Unwrap $Mutation.Child
+                    Resolve-NitpickExpressionAst -InputObject $Mutation.Child
                 }
 
                 if ($Target -is [IndexExpressionAst] -and

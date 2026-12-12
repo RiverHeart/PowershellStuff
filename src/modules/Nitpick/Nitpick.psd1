@@ -139,6 +139,9 @@ FileList = @(
     'README.md'
 
     # Private
+    'Private/Analysis/Get-NitpickExpressionStaticType.ps1'
+    'Private/Analysis/Get-NitpickVariableStaticType.ps1'
+    'Private/Analysis/Resolve-NitpickExpressionAst.ps1'
     'Private/Assert-CallableSignature.ps1'
     'Private/Assert-NitpickIdentitySegment.ps1'
     'Private/Assert-NitpickRuleId.ps1'

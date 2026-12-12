@@ -89,38 +89,9 @@ function Test-PossibleTypeResolutionFailure {
         if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
         else { $Behavior.SearchNestedScriptBlocks }
 
-    $UnwrapExpression = {
-        param($Node)
-        while ($true) {
-            if ($Node -is [ParenExpressionAst]) {
-                $Node = $Node.Pipeline
-                continue
-            }
-
-            if ($Node -is [CommandExpressionAst] -and
-                $Node.Redirections.Count -eq 0
-            ) {
-                $Node = $Node.Expression
-                continue
-            }
-
-            if ($Node -is [PipelineAst] -and
-                $Node.PipelineElements.Count -eq 1 -and
-                $Node.PipelineElements[0] -is [CommandExpressionAst] -and
-                $Node.PipelineElements[0].Redirections.Count -eq 0
-            ) {
-                $Node = $Node.PipelineElements[0].Expression
-                continue
-            }
-
-            Write-Output $Node
-            return
-        }
-    }
-
     $ResolveScriptBlock = {
         param($Node, $UseAst)
-        $Node = & $UnwrapExpression $Node
+        $Node = Resolve-NitpickExpressionAst -InputObject $Node
 
         if ($Node -is [ScriptBlockExpressionAst]) {
             Write-Output -InputObject (, $Node.ScriptBlock)
@@ -140,7 +111,7 @@ function Test-PossibleTypeResolutionFailure {
             $Scope.FindAll({
                 param($Candidate)
                 if ($Candidate -isnot [AssignmentStatementAst]) { return $false }
-                $Left = & $UnwrapExpression $Candidate.Left
+                $Left = Resolve-NitpickExpressionAst -InputObject $Candidate.Left
                 $Left -is [VariableExpressionAst] -and
                     $Left.VariablePath.UserPath -eq $VariableName -and
                     $Candidate.Extent.StartOffset -lt $UseAst.Extent.StartOffset
@@ -148,7 +119,7 @@ function Test-PossibleTypeResolutionFailure {
         )
         if ($Assignments.Count -ne 1) { return }
 
-        $Value = & $UnwrapExpression $Assignments[0].Right
+        $Value = Resolve-NitpickExpressionAst -InputObject $Assignments[0].Right
         if ($Value -isnot [ScriptBlockExpressionAst]) { return }
 
         Write-Output -InputObject (, $Value.ScriptBlock)
@@ -321,7 +292,7 @@ function Test-PossibleTypeResolutionFailure {
             $Call.Arguments[0]
         }
 
-        $Candidate = & $UnwrapExpression $Candidate
+        $Candidate = Resolve-NitpickExpressionAst -InputObject $Candidate
         if ($Candidate -is [InvokeMemberExpressionAst] -and
             $Candidate.Member -is [StringConstantExpressionAst] -and
             $Candidate.Member.Value -eq 'ToString'
