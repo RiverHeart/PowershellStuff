@@ -175,9 +175,9 @@ function New-TestChoiceFinding {
         [ValidateSet('Safe', 'Review', 'Unsafe')]
         [string[]] $Applicability = @('Safe', 'Safe'),
 
-        [string] $Callable = 'Test-AvoidParameterAttributeBool',
+        [string] $Callable = 'Test-ParameterAttributeBooleanLiteral',
 
-        [string] $RuleId = 'Nitpick/AvoidParameterAttributeBool'
+        [string] $RuleId = 'Nitpick/ParameterAttributeBooleanLiteral'
     )
 
     $Document = if ($Fixture.PSObject.Properties['Document']) { $Fixture.Document } else { $Fixture }

@@ -72,12 +72,12 @@ function Test-Outer {
             Invoke-ScriptAnalyzer `
                 -ScriptDefinition $Source `
                 -CustomRulePath $AdapterManifest `
-                -IncludeRule Test-AvoidParameterAttributeBool,Test-TypeTestWithUnaryNot `
+                -IncludeRule Test-ParameterAttributeBooleanLiteral,Test-TypeTestWithUnaryNot `
                 -Settings @{}
         )
 
         $Diagnostics | Should -HaveCount 4
-        foreach ($RuleName in 'TypeTestWithUnaryNot', 'AvoidParameterAttributeBool') {
+        foreach ($RuleName in 'TypeTestWithUnaryNot', 'ParameterAttributeBooleanLiteral') {
             $Findings = @($Diagnostics | Where-Object RuleName -eq $RuleName)
             $Findings | Should -HaveCount 2
             @($Findings.Extent.StartOffset | Sort-Object -Unique) | Should -HaveCount 2
@@ -104,7 +104,7 @@ function Test-Outer {
             Invoke-ScriptAnalyzer `
                 -ScriptDefinition 'param([Parameter(Mandatory=$true)] [string] $Name)' `
                 -CustomRulePath $AdapterManifest `
-                -IncludeRule Test-AvoidParameterAttributeBool `
+                -IncludeRule Test-ParameterAttributeBooleanLiteral `
                 -Settings @{}
         )
 

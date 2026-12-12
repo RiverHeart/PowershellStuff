@@ -48,7 +48,7 @@ Start-Nitpicking -Script {
 **Output**
 ```
 <ScriptBlock>
-  2:22  information  Nitpick/AvoidParameterAttributeBool  Avoid assigning Boolean values to Parameter attribute arguments
+  2:22  information  Nitpick/ParameterAttributeBooleanLiteral  Avoid assigning Boolean values to Parameter attribute arguments
   4:9   information  Nitpick/TypeTestWithUnaryNot  Uses '-not (<expression> -is <type>)' instead of '<expression> -isnot <type>'.
   7:47  warning      Nitpick/CollectionMutationDuringEnumeration  This mutation of '$Map' may invalidate the live foreach enumerator. Enumerate a snapshot (for example, @($Map.Keys)) or defer mutations until after the loop.
 

@@ -239,7 +239,7 @@ Implement useful autocorrection without writing files or first coupling the comp
 - Rerun the enabled rules against rendered text.
 - Return a structured fix result containing accepted corrections, skipped corrections, conflicts, parse diagnostics, remaining findings, rendered text, and a diff.
 - Keep this phase preview-only regardless of target type.
-- Convert `Test-AvoidParameterAttributeBool` first, replacing its comma assumption with an extent- or token-derived range before marking the correction `Safe`.
+- Convert `Test-ParameterAttributeBooleanLiteral` first, replacing its comma assumption with an extent- or token-derived range before marking the correction `Safe`.
 
 ### Tests
 
@@ -259,7 +259,7 @@ A caller can use one correction engine to obtain a validated diff, final finding
 
 ### Architectural Finding
 
-The preview proved the workflow but also made Nitpick duplicate AstEditor's range, stale-text, and conflict responsibilities. `Test-AvoidParameterAttributeBool` further demonstrated that structural edit construction belongs in AstEditor. Phase 3A corrects this boundary before the preview workflow becomes part of `Start-Nitpicking`.
+The preview proved the workflow but also made Nitpick duplicate AstEditor's range, stale-text, and conflict responsibilities. `Test-ParameterAttributeBooleanLiteral` further demonstrated that structural edit construction belongs in AstEditor. Phase 3A corrects this boundary before the preview workflow becomes part of `Start-Nitpicking`.
 
 ## Phase 3A: Realign Edit Ownership (Complete)
 

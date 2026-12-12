@@ -587,7 +587,7 @@ Describe 'NitpickRule' {
             }.Ast
 
             #=== Act & Assert ===#
-            foreach ($Command in 'Test-TypeTestWithUnaryNot', 'Test-AvoidParameterAttributeBool') {
+            foreach ($Command in 'Test-TypeTestWithUnaryNot', 'Test-ParameterAttributeBooleanLiteral') {
                 $Rule = New-Nitpick -Callable $Command
                 $Findings = $Rule.Invoke($Ast)
 

@@ -88,8 +88,8 @@ $Cases = @(
     @{ Name = 'Nested script block'; Rule = 'TypeTestWithUnaryNot'; Source = '& { if (-not ($x -is [int])) {} }' }
     @{ Name = 'Interpolation'; Rule = 'TypeTestWithUnaryNot'; Source = '"result: $(-not ($x -is [int]))"' }
     @{ Name = 'Already compliant'; Rule = 'TypeTestWithUnaryNot'; Source = 'if ($x -isnot [int]) {}' }
-    @{ Name = 'Top-level parameter'; Rule = 'AvoidParameterAttributeBool'; Source = 'param([Parameter(Mandatory=$true)] [string] $Name)' }
-    @{ Name = 'Function parameter'; Rule = 'AvoidParameterAttributeBool'; Source = 'function f { param([Parameter(Mandatory=$true)] [string] $Name) }' }
+    @{ Name = 'Top-level parameter'; Rule = 'ParameterAttributeBooleanLiteral'; Source = 'param([Parameter(Mandatory=$true)] [string] $Name)' }
+    @{ Name = 'Function parameter'; Rule = 'ParameterAttributeBooleanLiteral'; Source = 'function f { param([Parameter(Mandatory=$true)] [string] $Name) }' }
 )
 $Parity = foreach ($Case in $Cases) {
     $Native = @(Invoke-Engine -Engine Nitpick -Rule $Case.Rule -Source $Case.Source)

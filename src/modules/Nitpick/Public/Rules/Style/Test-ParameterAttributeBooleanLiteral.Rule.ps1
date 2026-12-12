@@ -10,7 +10,7 @@ using namespace System.Management.Automation.Language
 
     The rule suggests using the `[Parameter(<Attribute>)]` when the parameter is required,
     and omitting the attribute when the parameter is optional.
-    Standalone native findings and corrections use Nitpick/AvoidParameterAttributeBool.
+    Standalone native findings and corrections use Nitpick/ParameterAttributeBooleanLiteral.
     Coordinated execution replaces that identity with the executing descriptor's ID.
 
 .PARAMETER Context
@@ -18,14 +18,14 @@ using namespace System.Management.Automation.Language
     Without this setting, traversal is scope-local.
 
 .EXAMPLE
-    Test-AvoidParameterAttributeBool -ScriptBlockAst {
+    Test-ParameterAttributeBooleanLiteral -ScriptBlockAst {
         param(
             [Parameter(Mandatory=$true)]
             [string] $Foo
         )
     }.Ast
 #>
-function Test-AvoidParameterAttributeBool {
+function Test-ParameterAttributeBooleanLiteral {
     [CmdletBinding(DefaultParameterSetName='ScriptBlockAst')]
     [OutputType([object[]], [hashtable])]
     param(

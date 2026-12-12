@@ -229,7 +229,7 @@ Describe 'Register-Nitpick' {
             -PassThru)
 
         $Rules.Name | Should -Not -Contain 'TypeTestWithUnaryNot'
-        $Rules.Name | Should -Contain 'AvoidParameterAttributeBool'
+        $Rules.Name | Should -Contain 'ParameterAttributeBooleanLiteral'
     }
 
     It 'registers only an explicit module package, matching piped Find-Nitpick output' {

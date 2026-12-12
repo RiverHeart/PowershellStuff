@@ -91,7 +91,7 @@ FunctionsToExport = @(
     # Rules
     'Test-ArrayShapeLostThroughControlFlow'
     'Test-AvoidGlobalVars'
-    'Test-AvoidParameterAttributeBool'
+    'Test-ParameterAttributeBooleanLiteral'
     'Test-AvoidAmbiguousPipelineContinuation'
     'Test-AvoidUnsupportedTernarySyntax'
     'Measure-AvoidTrailingWhitespace'
@@ -223,7 +223,7 @@ FileList = @(
     'Public/Rules/Quality/Test-VarAssignedButUnused.Rule.ps1'
     'Public/Rules/Style/Test-AvoidAmbiguousPipelineContinuation.Rule.ps1'
     'Public/Rules/Style/Measure-LineLengthExceeded.Rule.ps1'
-    'Public/Rules/Style/Test-AvoidParameterAttributeBool.Rule.ps1'
+    'Public/Rules/Style/Test-ParameterAttributeBooleanLiteral.Rule.ps1'
     'Public/Rules/Style/Test-AvoidTrailingWhitespace.ps1'
     'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
     'Public/Rules/Style/Test-TypeTestWithUnaryNot.Rule.ps1'
@@ -237,7 +237,7 @@ PrivateData = @{
         Rules = @(
             'Test-ArrayShapeLostThroughControlFlow'
             'Test-AvoidGlobalVars'
-            'Test-AvoidParameterAttributeBool'
+            'Test-ParameterAttributeBooleanLiteral'
             'Test-AvoidAmbiguousPipelineContinuation'
             'Measure-LineLengthExceeded'
             'Test-AvoidUnsupportedTernarySyntax'

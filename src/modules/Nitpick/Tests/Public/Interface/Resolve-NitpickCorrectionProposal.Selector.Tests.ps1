@@ -96,7 +96,7 @@ Describe 'Resolve-NitpickCorrectionProposal correction selector' {
             -TextEdit $Finding.Corrections[0].TextEdits `
             -FilePathOrContext $Fixture.Path `
             -Description 'Not offered' `
-            -RuleId 'Nitpick/AvoidParameterAttributeBool'
+            -RuleId 'Nitpick/ParameterAttributeBooleanLiteral'
 
         {
             Resolve-NitpickCorrectionProposal `

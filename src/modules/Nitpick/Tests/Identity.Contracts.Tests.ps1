@@ -60,12 +60,12 @@ Describe 'Built-in producer identity migration' {
             CorrectionCount = 1
         }
         @{
-            Name = 'AvoidParameterAttributeBool'
+            Name = 'ParameterAttributeBooleanLiteral'
             Source = 'param([Parameter(Mandatory=$true)] $Value)'
             CorrectionCount = 1
         }
         @{
-            Name = 'AvoidParameterAttributeBool'
+            Name = 'ParameterAttributeBooleanLiteral'
             Source = 'param([Parameter(Mandatory=$false)] $Value)'
             CorrectionCount = 1
         }

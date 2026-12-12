@@ -69,7 +69,7 @@ For a file input, this is file-wide; it does not affect other files in the invoc
 ## Proposed syntax
 
 ```powershell
-# nitpick disable-target Nitpick/AvoidParameterAttributeBool -- Intentional test fixture.
+# nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral -- Intentional test fixture.
 
 # nitpick disable Nitpick/TypeTestWithUnaryNot
 if (-not ($Value -is [int])) { }

@@ -3,7 +3,7 @@ BeforeAll {
     Import-Module $RulesPath -Force
 }
 
-Describe 'Test-AvoidParameterAttributeBool' {
+Describe 'Test-ParameterAttributeBooleanLiteral' {
     BeforeDiscovery {
         $SupportedAttributes = @(
             'Mandatory'
@@ -60,9 +60,9 @@ Describe 'Test-AvoidParameterAttributeBool' {
             )
         ").Ast
 
-        $Result = @(Test-AvoidParameterAttributeBool -ScriptBlockAst $ScriptBlockAst)
+        $Result = @(Test-ParameterAttributeBooleanLiteral -ScriptBlockAst $ScriptBlockAst)
         $Result.Count | Should -Be 1
-        $Result[0].RuleId | Should -Be 'Nitpick/AvoidParameterAttributeBool'
+        $Result[0].RuleId | Should -Be 'Nitpick/ParameterAttributeBooleanLiteral'
         $Result[0].Severity | Should -Be 'Information'
         $Result[0].Message | Should -Be 'Avoid assigning Boolean values to Parameter attribute arguments'
     }
@@ -77,13 +77,13 @@ Describe 'Test-AvoidParameterAttributeBool' {
             )
         ").Ast
 
-        $Result = @(Test-AvoidParameterAttributeBool -ScriptBlockAst $ScriptBlockAst)
+        $Result = @(Test-ParameterAttributeBooleanLiteral -ScriptBlockAst $ScriptBlockAst)
 
         $Result.Count | Should -Be 0
     }
 
     It 'Does not report unrelated Parameter attribute arguments' {
-        $Result = @(Test-AvoidParameterAttributeBool -ScriptBlockAst {
+        $Result = @(Test-ParameterAttributeBooleanLiteral -ScriptBlockAst {
             param(
                 [Parameter(HelpMessage='This is a help message')]
                 [string] $Name
@@ -106,7 +106,7 @@ Describe 'Test-AvoidParameterAttributeBool' {
         }
     ) {
         $ScriptBlockAst = [scriptblock]::Create($Source).Ast
-        $Rule = New-Nitpick -Callable Test-AvoidParameterAttributeBool
+        $Rule = New-Nitpick -Callable Test-ParameterAttributeBooleanLiteral
         $Findings = $Rule.Invoke($ScriptBlockAst)
         $Edit = $Findings[0].Corrections[0].TextEdits[0]
         $Edit.StartOffset | Should -Be ($Source.IndexOf('Mandatory') + 'Mandatory'.Length)
@@ -118,7 +118,7 @@ Describe 'Test-AvoidParameterAttributeBool' {
 
     It 'safely removes a false argument in the <Position> position' -ForEach $FalseArgumentCases {
         $ScriptBlockAst = [scriptblock]::Create($Source).Ast
-        $Rule = New-Nitpick -Callable Test-AvoidParameterAttributeBool
+        $Rule = New-Nitpick -Callable Test-ParameterAttributeBooleanLiteral
         $Findings = $Rule.Invoke($ScriptBlockAst)
 
         $Result = Resolve-NitpickCorrectionProposal `

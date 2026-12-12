@@ -295,7 +295,7 @@ output.
 Put a standalone directive in a file's leading comment/whitespace preamble:
 
 ```powershell
-# nitpick disable-target Nitpick/AvoidParameterAttributeBool -- Intentional fixture.
+# nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral -- Intentional fixture.
 # nitpick disable-target WPF/*, */AvoidTrailingWhitespace
 ```
 
@@ -303,7 +303,7 @@ For a directly submitted ScriptBlock, put the directive at the start of its body
 
 ```powershell
 Start-Nitpicking -Script {
-    # nitpick disable-target Nitpick/AvoidParameterAttributeBool
+    # nitpick disable-target Nitpick/ParameterAttributeBooleanLiteral
     param([Parameter(Mandatory=$true)] $Name)
 }
 ```

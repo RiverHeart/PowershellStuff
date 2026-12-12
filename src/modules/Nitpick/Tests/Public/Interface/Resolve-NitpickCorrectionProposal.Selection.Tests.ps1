@@ -71,7 +71,7 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
         @{ CaseSource = 'param([Parameter(Mandatory=$true)] [string] $Name)'; Count = 1; Status = 'Ready' }
     ) {
         $Document = New-AstDocument -InputObject $CaseSource
-        $Rule = New-Nitpick -Callable Test-AvoidParameterAttributeBool
+        $Rule = New-Nitpick -Callable Test-ParameterAttributeBooleanLiteral
         $Findings = @($Rule.Invoke($Document.Ast))
 
         $Proposal = Resolve-NitpickCorrectionProposal -Document $Document -Finding $Findings -Rule $Rule

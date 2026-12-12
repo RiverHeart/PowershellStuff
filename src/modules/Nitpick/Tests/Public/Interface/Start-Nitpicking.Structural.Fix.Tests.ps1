@@ -12,7 +12,7 @@ AfterAll {
 Describe 'Start-Nitpicking coordinated structural transactions' {
     It 'uses native nested traversal for initial analysis and fix reanalysis' {
         $Source = 'function Test-Value { param([Parameter(Mandatory=$true)] [string] $Name); -not ($Name -is [string]) }'
-        $Rules = @('Nitpick/TypeTestWithUnaryNot', 'Nitpick/AvoidParameterAttributeBool')
+        $Rules = @('Nitpick/TypeTestWithUnaryNot', 'Nitpick/ParameterAttributeBooleanLiteral')
         $Initial = @(Start-Nitpicking -Script $Source -IncludeRule $Rules -Output Object -NoSummary)
         $Initial | Should -HaveCount 2
 
@@ -43,7 +43,7 @@ Describe 'Start-Nitpicking coordinated structural transactions' {
             $env:NO_COLOR = '1'
             $Result = Start-Nitpicking `
                 -Script $Source `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary

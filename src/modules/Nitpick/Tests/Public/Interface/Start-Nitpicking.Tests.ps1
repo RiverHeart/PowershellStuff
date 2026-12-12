@@ -448,7 +448,7 @@ Describe 'Start-Nitpicking' {
                 -Path $TestDrive `
                 -IncludePath '*.ps1' `
                 -ExcludePath '*excluded.ps1' `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -Output Object
         )
 
@@ -525,7 +525,7 @@ Describe 'Start-Nitpicking' {
         $Results = @(
             Start-Nitpicking `
                 -Script { param([Parameter(Mandatory=$true)] [string] $Name) } `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -Output Object `
                 -NoSummary
         )
@@ -563,18 +563,18 @@ Describe 'Start-Nitpicking' {
         $Results = @(
             Start-Nitpicking `
                 -Script $Script.Ast `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool 6>&1
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral 6>&1
         )
 
         $Results.Count | Should -Be 2
         $Results[0] | Should -BeOfType ([string])
-        $Results[0] | Should -Match '^<ScriptBlock>\r?\n  \d+:\d+  information  Nitpick/AvoidParameterAttributeBool  Avoid assigning Boolean values to Parameter attribute arguments\r?\n\z'
+        $Results[0] | Should -Match '^<ScriptBlock>\r?\n  \d+:\d+  information  Nitpick/ParameterAttributeBooleanLiteral  Avoid assigning Boolean values to Parameter attribute arguments\r?\n\z'
         $Results[1] | Should -BeOfType ([string])
         $Results[1] | Should -Match '^1 finding \(1 information\) across 1 target in [\d,]+ ms$'
     }
 
     It 'returns only summary text without leading spacing when no findings exist' {
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/AvoidParameterAttributeBool 6>&1)
+        $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/ParameterAttributeBooleanLiteral 6>&1)
 
         $Results | Should -HaveCount 1
         $Results[0] | Should -BeOfType ([string])
@@ -593,7 +593,7 @@ Describe 'Start-Nitpicking' {
         $Results = @(
             Start-Nitpicking `
                 -Path $Directory.FullName `
-                -IncludeRule Nitpick/AvoidParameterAttributeBool `
+                -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
                 -NoSummary 6>&1
         )
 
@@ -641,7 +641,7 @@ Describe 'Start-Nitpicking' {
         $Source = 'param([Parameter(Mandatory=$true)] [string] $Name)'
         [array] $Results = Start-Nitpicking `
             -Script $Source `
-            -IncludeRule Nitpick/AvoidParameterAttributeBool `
+            -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
             -FixMode Preview `
             -Output Object
 

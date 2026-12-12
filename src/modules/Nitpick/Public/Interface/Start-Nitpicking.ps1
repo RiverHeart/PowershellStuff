@@ -115,14 +115,14 @@ using namespace System.Management.Automation.Language
 
     Start-Nitpicking `
         -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-        -IncludeRule Nitpick/AvoidParameterAttributeBool
+        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral
 
 .EXAMPLE
     Run Start-Nitpicking against a script and apply safe corrections.
 
     Start-Nitpicking `
         -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-        -IncludeRule Nitpick/AvoidParameterAttributeBool `
+        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
         -FixMode Apply
 
 .EXAMPLE
@@ -130,7 +130,7 @@ using namespace System.Management.Automation.Language
 
     Start-Nitpicking `
         -Script 'param([Parameter(Mandatory=$true)] [string] $Name)' `
-        -IncludeRule Nitpick/AvoidParameterAttributeBool `
+        -IncludeRule Nitpick/ParameterAttributeBooleanLiteral `
         -FixMode Preview
 
 .EXAMPLE
