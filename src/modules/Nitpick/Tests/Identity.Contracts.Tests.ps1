@@ -70,7 +70,7 @@ Describe 'Built-in producer identity migration' {
             CorrectionCount = 1
         }
         @{
-            Name = 'AvoidAmbiguousPipelineContinuation'
+            Name = 'AmbiguousPipelineContinuation'
             Source = "Get-Item . |`n    Out-String`n    Write-Output value"
             CorrectionCount = 0
         }
