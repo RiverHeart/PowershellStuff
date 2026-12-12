@@ -572,6 +572,32 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   `if`, `while`, `do`, or `for` conditions. Collection comparisons filter and
   return matching elements; use `-contains` or `-notcontains` for membership
   tests. Variables whose collection type cannot be established are not reported.
+- **IdenticalComparisonOperands** reports comparison operators whose two operands
+  are structurally identical, accounting for parentheses, variable/member-name
+  casing, and trivial formatting. Repeated command calls, method invocations,
+  increment/decrement expressions, and other directly executable subexpressions
+  are excluded because separate evaluations can produce different values.
+  Findings are diagnostic-only because author intent cannot be proven.
+- **EmptyCatchBlock** reports catch blocks containing no executable statements,
+  including blocks that contain only comments or whitespace. Handle, log, or
+  rethrow the error, or use native suppression when intentionally discarding it.
+  No automatic correction is offered because the appropriate recovery depends
+  on the surrounding operation.
+- **MisleadingBreakContinueContext** reports `break` and `continue` in
+  `ForEach-Object` callbacks when the callback has no language loop or switch
+  that consumes the statement. `ForEach-Object` is a command rather than a
+  language loop, so these statements can instead affect an enclosing control
+  structure or terminate surrounding execution. Callback-local and explicitly
+  labeled local loops are accepted; deferred scriptblocks and `-Parallel`
+  execution are excluded.
+- **SuccessStreamLeakage** reports directly emitted return values from a bounded
+  set of collection mutator methods when the receiver's type and non-void
+  return are statically known. For example, `ArrayList.Add` returns an index
+  that can leak from a function even though the primary purpose is mutation.
+  Assignments, `[void]` casts, conditions, pipelines, and redirections consume
+  the value and are excluded. Unknown receiver types and void methods are not
+  reported; no automatic correction is offered because returning status can be
+  intentional.
 - **StringArgToSwitchParameter** reports Boolean-like string literals such as
   `'false'` immediately following a switch parameter when the command's
   parameter metadata is available. The switch is enabled by its presence, and

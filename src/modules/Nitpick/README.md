@@ -122,7 +122,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | Criterion | PSScriptAnalyzer | Nitpick | Explanation |
 | :---      | :------: | :--------: | :--- |
 | **Core Language** | C# | PowerShell |  |
-| **Built-In Ruleset** | 75 Rules | 14 Rules |  |
+| **Built-In Ruleset** | 75 Rules | 22 Rules |  |
 | **VSCode Integration** | Yes | Working on it | Unfortunately, I can't integrate Nitpick directly for squigglies but the [Nitpick.ScriptAnalyzer](../Nitpick.ScriptAnalyzer/) module is intended to act as a bridge between Nitpick and ScriptAnalyzer to support this. Nitpick can use the `PowershellEditorServices` module to drive the editor when run from the Powershell Extension terminal with `-FixMode Guided` provided. A VSCode task and keybinding allows for running Nitpick against the current file. |
 | **VSCode Debuggable** | No | Yes | ScriptAnalyzer isn't available from the VSCode Powershell Extension |
 | **Configuration File** | Yes | Yes | See the [Manual](./Docs/Manual.md) for details. |
