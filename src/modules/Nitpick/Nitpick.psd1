@@ -90,6 +90,7 @@ FunctionsToExport = @(
 
     # Rules
     'Test-ArrayShapeLostThroughControlFlow'
+    'Test-AssignmentWithoutSuccessOutput'
     'Test-AvoidGlobalVars'
     'Test-ParameterAttributeBooleanLiteral'
     'Test-AmbiguousPipelineContinuation'
@@ -218,6 +219,7 @@ FileList = @(
     # Public/Rules
     'Public/Rules/Compatibility/7.0/Test-AvoidUnsupportedTernarySyntax.Rule.ps1'
     'Public/Rules/Correctness/Test-ArrayShapeLostThroughControlFlow.Rule.ps1'
+    'Public/Rules/Correctness/Test-AssignmentWithoutSuccessOutput.Rule.ps1'
     'Public/Rules/Correctness/Test-CollectionComparisonUsedAsAPredicate.Rule.ps1'
     'Public/Rules/Correctness/Test-CollectionMutationDuringEnumeration.Rule.ps1'
     'Public/Rules/Correctness/Test-EmptyCollectionMemberAccess.Rule.ps1'
@@ -247,6 +249,7 @@ PrivateData = @{
         # Native rules to apply for this module.
         Rules = @(
             'Test-ArrayShapeLostThroughControlFlow'
+            'Test-AssignmentWithoutSuccessOutput'
             'Test-AvoidGlobalVars'
             'Test-ParameterAttributeBooleanLiteral'
             'Test-AmbiguousPipelineContinuation'

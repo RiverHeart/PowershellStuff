@@ -509,6 +509,15 @@ External DiagnosticRecord-only scaffolds are not native producers and remain unc
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
+- **AssignmentWithoutSuccessOutput** reports direct assignments from `[void]`
+  casts, success-stream file redirections (including `$null`), and the built-in
+  `Out-Null` command. Assignments to `$null`, compound assignments, other-stream
+  redirects, and output merged into the success stream are excluded. The rule
+  recognizes explicit local function and simple alias shadowing and checks the
+  analysis session's command resolution, but cannot resolve dynamic changes in
+  the target's execution environment. Nested control flow and subexpressions
+  that may emit other values are not analyzed. No automatic correction is offered.
+
 - **CollectionMutationDuringEnumeration** reports mutations inside `foreach` over the
   same collection, its live `.Keys`/`.Values` view, or `.GetEnumerator()`.
   This includes dictionary index/property writes (even updates to existing
