@@ -16,6 +16,7 @@
     $MyInvocation | Get-PSObjectProperty
 #>
 function Get-PSObjectProperty {
+    [CmdletBinding()]
     [Alias('inspect')]
     param(
         [Parameter(Mandatory,ValueFromPipeline)]
