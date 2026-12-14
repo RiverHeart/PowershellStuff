@@ -13,6 +13,7 @@ The thing you hoped you've never have to read.
 * [Guided navigation](#guided-navigation)
 * [Source-oriented rules](#source-oriented-rules)
 * [Standalone finding identity](#standalone-finding-identity)
+* [Command metadata snapshots](#command-metadata-snapshots)
 * [Built-in Rules](#built-in-rules)
 
 ## Project syntax policy
@@ -150,7 +151,7 @@ are excluded from the run. Unknown rules, misspelled setting names, malformed
 schemas, and invalid or out-of-range values are errors. No second configuration
 file or automatic discovery is used.
 
-Rule authors declare integer settings through command `-Details` metadata or
+Rule authors declare integer or string settings through command `-Details` metadata or
 `New-Nitpick`/`Register-Nitpick -Settings`. A declaration requires `Type` and
 `Default`, and may specify `Minimum` and `Maximum`:
 
@@ -169,6 +170,9 @@ decimals, floating-point values, and out-of-range values are rejected. Each
 predicate and producer receives only that descriptor's validated effective
 settings in `Context.RuleSettings`, including defaults. The predicate and
 producer receive independent context copies.
+
+String settings use `Type = 'String'` and a string `Default`. They accept only
+strings and do not support `Minimum` or `Maximum`.
 
 Direct descriptor callers can override settings without a PSD1:
 
@@ -505,9 +509,65 @@ External DiagnosticRecord-only scaffolds are not native producers and remain unc
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
+## Command metadata snapshots
+
+`NitpickCommandMetadata` models command metadata independently of a live
+`CommandInfo`. Its `Parameters` contain `NitpickCommandParameterMetadata`
+records, each with `NitpickCommandParameterBinding` records for individual
+parameter sets. The records contain only data.
+
+Create a JSON array of cmdlet snapshots for an installed module or the core
+snap-in with:
+
+```powershell
+New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path .\Core.json
+```
+
+The destination's parent directory must exist. Existing files are protected
+unless `-Force` is supplied; `-WhatIf` does not perform discovery or write a
+file. Discovery runs in a separate runspace and may import trusted modules and
+execute their initialization or dynamic metadata code. This is isolation from
+the calling session, not a security sandbox. The MVP captures cmdlets only;
+functions and dynamic parameters are not included. Source line numbers for
+binary cmdlets are unavailable. Stub generation does not analyze scripts or
+automatically manage a cache.
+
+Nullable values represent information that is not available. In particular,
+`StartLine` can be unknown for a binary command, and a null `ValidateSet`
+means no literal set was captured, not that no validation exists. A null
+`Position` does not prove a parameter is non-positional. A null collection
+means it was not captured; an empty collection means it was captured as empty.
+The nullable binding flags distinguish unknown from explicitly true or false.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Built-in rules
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
+
+- **InvalidCommandInvocation** checks a generated command stub for calls that
+  appear to omit mandatory parameters. Configure the explicit stub path:
+
+  ```powershell
+  Start-Nitpicking -Script 'Test-ModuleManifest' `
+      -IncludeRule Nitpick/InvalidCommandInvocation `
+      -ConfigData @{
+          Rules = @{
+              'Nitpick/InvalidCommandInvocation' = @{ StubPath = 'C:\stubs\Core.json' }
+          }
+      }
+  ```
+
+  Relative paths resolve from the current PowerShell location. Without a stub
+  path the rule is inapplicable; invalid or missing stubs are errors. It matches
+  unambiguous command names, module-qualified names, and aliases, and considers
+  named arguments, parameter sets, and a conservative count of positional
+  arguments. Incoming pipeline input, splatting, unknown or ambiguous parameter
+  names, and stop-parsing syntax are excluded. Statically declared functions
+  and simple alias definitions can shadow unqualified names; dynamic command
+  resolution, dynamic parameters, and `$PSDefaultParameterValues` are not
+  determined. A finding is an intent warning, not proof the runtime call will
+  fail or prompt. No automatic correction is offered.
 
 - **AssignmentWithoutSuccessOutput** reports direct assignments from `[void]`
   casts, success-stream file redirections (including `$null`), and the built-in

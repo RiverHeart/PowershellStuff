@@ -65,6 +65,27 @@ Describe 'New-Nitpick' {
         } | Should -Throw -ErrorId 'NitpickInvalidRuleSettings*'
     }
 
+    It 'validates string settings without coercing other types' {
+        $Rule = New-Nitpick `
+            -Name StringSettings `
+            -Source Tests `
+            -Settings @{
+                StubPath = @{ Type = 'String'; Default = '' }
+            } `
+            -Callable {
+                param($ScriptBlockAst, [System.Collections.IDictionary] $Context)
+                Write-Output "path=$($Context.RuleSettings.StubPath)"
+            }
+
+        $Rule.InvokeWithResult({}.Ast, @{}).Results | Should -Be 'path='
+        $Rule.InvokeWithResult({}.Ast, @{ RuleSettings = @{ StubPath = 'stub.json' } }).Results |
+            Should -Be 'path=stub.json'
+        { $Rule.InvokeWithResult({}.Ast, @{ RuleSettings = @{ StubPath = 42 } }) } |
+            Should -Throw -ErrorId 'NitpickInvalidRuleSettings*'
+        { $Rule.InvokeWithResult({}.Ast, @{ RuleSettings = @{ StubPath = $null } }) } |
+            Should -Throw -ErrorId 'NitpickInvalidRuleSettings*'
+    }
+
     It 'preserves settings metadata from Details and clears it explicitly' {
         $Producer = {
             [CmdletBinding(DefaultParameterSetName='Rule')]
@@ -93,6 +114,8 @@ Describe 'New-Nitpick' {
 
     It 'rejects invalid integer schemas and unknown schema keys' -ForEach @(
         @{ Settings = @{ Value = @{ Type = 'String'; Default = 1 } } }
+        @{ Settings = @{ Value = @{ Type = 'String'; Default = ''; Minimum = 1 } } }
+        @{ Settings = @{ Value = @{ Type = 'String'; Default = $null } } }
         @{ Settings = @{ Value = @{ Type = 'Integer' } } }
         @{ Settings = @{ Value = @{ Type = 'Integer'; Default = $null } } }
         @{ Settings = @{ Value = @{ Type = 'Integer'; Default = 0; Minimum = 1 } } }

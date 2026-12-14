@@ -1,0 +1,128 @@
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+
+    $PreviousQuietWhatIf = $env:WHATIF__QUIET
+    $env:WHATIF__QUIET = $true
+}
+
+AfterAll {
+    $env:WHATIF__QUIET = $PreviousQuietWhatIf
+}
+
+Describe 'New-NitpickModuleStub' {
+    It 'writes core cmdlet snapshots with command and parameter-set metadata' {
+        $Path = Join-Path $TestDrive 'core.json'
+        $File = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path
+        $File.FullName | Should -Be $Path
+
+        $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Command = $Snapshots | Where-Object { $_.Name -eq 'Get-Command' }
+        $Command | Should -Not -BeNullOrEmpty
+        $Command.CommandType | Should -Be 'Cmdlet'
+        $Command.ModuleName | Should -Be 'Microsoft.PowerShell.Core'
+        $Command.StartLine | Should -BeNullOrEmpty
+        $Command.Aliases | Should -Contain 'gcm'
+
+        $Parameter = $Command.Parameters | Where-Object { $_.Name -eq 'Name' }
+        $Native = Get-Command -Name Get-Command
+        $ExpectedParameters = @($Native.Parameters.GetEnumerator() | Where-Object { -not $_.Value.IsDynamic })
+        $Command.Parameters | Should -HaveCount $ExpectedParameters.Count
+        $Parameter.TypeName | Should -Be 'System.String[]'
+        $Parameter.ValidateSet | Should -Be $null
+        $Parameter.ValidateSetIgnoreCase | Should -Be $null
+        $Binding = $Parameter.ParameterSets | Where-Object { $_.ParameterSetName -eq 'AllCommandSet' }
+        $Binding.Position | Should -Be 0
+        $Binding.ValueFromPipeline | Should -BeTrue
+        $Binding.IsMandatory | Should -BeFalse
+
+        $NamedOnly = $Command.Parameters | Where-Object { $_.Name -eq 'All' }
+        $NamedOnly.ParameterSets[0].Position | Should -Be $null
+
+        $HelpCommand = $Snapshots | Where-Object { $_.Name -eq 'Get-Help' }
+        $Category = $HelpCommand.Parameters | Where-Object { $_.Name -eq 'Category' }
+        $Category.ValidateSet | Should -Contain 'Cmdlet'
+        $Category.ValidateSetIgnoreCase | Should -BeTrue
+    }
+
+    It 'protects existing files unless Force is specified' {
+        $Path = Join-Path $TestDrive 'existing.json'
+        Set-Content -LiteralPath $Path -Value 'original'
+        { New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path -ErrorAction Stop } |
+            Should -Throw '*already exists*'
+        (Get-Content -LiteralPath $Path -Raw).Trim() | Should -BeExactly 'original'
+
+        $null = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path -Force
+        @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ }).Count |
+            Should -BeGreaterThan 1
+    }
+
+    It 'does not discover or create files under WhatIf' {
+        $Path = Join-Path $TestDrive 'whatif.json'
+        New-NitpickModuleStub -ModuleName MissingNitpickModule -Path $Path -WhatIf 6>&1 | Out-Null
+        Test-Path -LiteralPath $Path | Should -BeFalse
+    }
+
+    It 'imports a function-only target in the worker without changing the caller session' {
+        $ModuleName = 'NitpickStubIsolationFixture'
+        $ModuleDirectory = Join-Path $TestDrive $ModuleName
+        $null = New-Item -ItemType Directory -Path $ModuleDirectory
+        $ModulePath = Join-Path $ModuleDirectory "$ModuleName.psm1"
+        @'
+$global:NitpickStubIsolationFixtureLoaded = $true
+function Write-Foo { Write-Host 'Foo' }
+Export-ModuleMember -Function Write-Foo
+'@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
+
+        $OriginalModulePath = $env:PSModulePath
+        try {
+            $env:PSModulePath = $TestDrive + [System.IO.Path]::PathSeparator + $OriginalModulePath
+            $Path = Join-Path $TestDrive 'isolated.json'
+            { New-NitpickModuleStub -ModuleName $ModuleName -Path $Path } |
+                Should -Throw '*does not expose any discoverable cmdlets*'
+            Test-Path -LiteralPath $Path | Should -BeFalse
+            Get-Module -Name $ModuleName | Should -BeNullOrEmpty
+            Get-Variable -Name NitpickStubIsolationFixtureLoaded -Scope Global -ErrorAction SilentlyContinue |
+                Should -BeNullOrEmpty
+        } finally {
+            $env:PSModulePath = $OriginalModulePath
+        }
+    }
+
+    It 'writes snapshots for another binary module' {
+        $Path = Join-Path $TestDrive 'utility.json'
+        $null = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Utility -Path $Path
+        $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        @($Snapshots | Where-Object { $_.Name -eq 'Get-Random' }) | Should -HaveCount 1
+    }
+
+    It 'uses the loaded Nitpick dependencies when they are not on PSModulePath' {
+        $OriginalModulePath = $env:PSModulePath
+        try {
+            $env:PSModulePath = Join-Path $PSHOME 'Modules'
+            $Path = Join-Path $TestDrive 'dependency.json'
+            $File = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path
+            $File.FullName | Should -Be $Path
+        } finally {
+            $env:PSModulePath = $OriginalModulePath
+        }
+    }
+
+    It 'surfaces an unknown module without creating an output file' {
+        $Path = Join-Path $TestDrive 'missing.json'
+        { New-NitpickModuleStub -ModuleName MissingNitpickModule -Path $Path } | Should -Throw
+        Test-Path -LiteralPath $Path | Should -BeFalse
+    }
+
+    It 'preserves existing output if discovery fails with Force' {
+        $Path = Join-Path $TestDrive 'failed-replacement.json'
+        Set-Content -LiteralPath $Path -Value 'original'
+        { New-NitpickModuleStub -ModuleName MissingNitpickModule -Path $Path -Force } | Should -Throw
+        (Get-Content -LiteralPath $Path -Raw).Trim() | Should -BeExactly 'original'
+    }
+
+    It 'rejects wildcard module names' {
+        $Path = Join-Path $TestDrive 'wildcard.json'
+        { New-NitpickModuleStub -ModuleName 'Microsoft.PowerShell.*' -Path $Path } | Should -Throw '*exact module name*'
+        Test-Path -LiteralPath $Path | Should -BeFalse
+    }
+}
