@@ -28,3 +28,4 @@
 - [ ] Add rule for **duplicate branches:** a strong copy-and-paste bug signal.
 - [ ] Add rules for **Unreachable statements:** after unconditional return, throw, or applicable loop control.
 - [ ] Add rules for **Compatibility:** unsupported syntax, commands, parameters, and types for declared targets.
+- [ ] Add quality rule for adding DefaultParameterSet when more than 1 parameter set is detected.
