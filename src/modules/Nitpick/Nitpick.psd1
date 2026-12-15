@@ -91,6 +91,7 @@ FunctionsToExport = @(
     'Resolve-NitpickCorrectionProposal'
     'Start-Nitpicking'
     'Unregister-Nitpick'
+    'Update-NitpickModuleStub'
 
     # Rules
     'Test-ArrayShapeLostThroughControlFlow'
@@ -223,6 +224,7 @@ FileList = @(
     'Public/Interface/Resolve-NitpickCorrectionProposal.ps1'
     'Public/Interface/Start-Nitpicking.ps1'
     'Public/Interface/Unregister-Nitpick.ps1'
+    'Public/Interface/Update-NitpickModuleStub.ps1'
 
     # Public/Rules
     'Public/Rules/Compatibility/7.0/Test-AvoidUnsupportedTernarySyntax.Rule.ps1'

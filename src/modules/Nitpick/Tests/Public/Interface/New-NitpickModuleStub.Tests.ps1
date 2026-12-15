@@ -83,8 +83,9 @@ function Write-Foo {
 $global:NitpickStubIsolationFixtureLoaded = $true
 . (Join-Path $PSScriptRoot 'Write-Foo.ps1')
 Set-Item Function:\Write-Generated ([scriptblock]::Create('param([string] $Value)'))
+function Write-Unparameterized { 'Hello' }
 Set-Alias wf Write-Foo
-Export-ModuleMember -Function Write-Foo, Write-Generated -Alias wf
+Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized -Alias wf
 '@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
 
         $OriginalModulePath = $env:PSModulePath
@@ -110,6 +111,10 @@ Export-ModuleMember -Function Write-Foo, Write-Generated -Alias wf
             $Generated = $Snapshots | Where-Object { $_.Name -eq 'Write-Generated' }
             $Generated.File | Should -BeNullOrEmpty
             $Generated.StartLine | Should -BeNullOrEmpty
+
+            $Unparameterized = $Snapshots | Where-Object { $_.Name -eq 'Write-Unparameterized' }
+            $Unparameterized.File | Should -Be $ModulePath
+            $Unparameterized.StartLine | Should -Be 4
 
             $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{ StubPath = $Path } } }
             $Arguments = @{

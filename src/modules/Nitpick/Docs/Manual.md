@@ -531,7 +531,21 @@ the calling session, not a security sandbox. The stub captures exported cmdlets
 and functions but excludes dynamic parameters. Function records include their
 source file and starting line when available; dynamically created functions may
 not have a source file. Source line numbers for binary cmdlets are unavailable.
-Stub generation does not analyze scripts or automatically manage a cache.
+Stub generation does not analyze scripts.
+
+To create or refresh a cached stub, run:
+
+```powershell
+$Stub = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core
+```
+
+By default, the cache is `$HOME\.cache\nitpick`; use `-CacheDirectory` to
+choose another filesystem directory. The returned file identifies the module
+version and PowerShell edition and version. Refresh first generates and
+validates a temporary stub, then replaces the cached file. `-WhatIf` does not
+perform discovery or create files. Cache refresh is explicit and has the same
+module-code execution risks as stub generation. The rule still requires its
+`StubPath` to be configured; it does not automatically refresh cached stubs.
 
 Nullable values represent information that is not available. In particular,
 `StartLine` can be unknown for a binary command, and a null `ValidateSet`

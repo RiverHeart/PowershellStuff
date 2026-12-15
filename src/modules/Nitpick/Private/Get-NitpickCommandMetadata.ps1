@@ -58,6 +58,18 @@ function Get-NitpickCommandMetadata {
             }
         )
 
+        $File = if ($Command.CommandType -eq 'Function') {
+            $Command.ScriptBlock.File
+        } else {
+            $Command.ImplementingType.Assembly.Location
+        }
+
+        $StartLine = if ($Command.CommandType -eq 'Function' -and $File) {
+            $Command.ScriptBlock.Ast.Extent.StartLineNumber
+        } else {
+            $null
+        }
+
         $ParameterSets = $Command.ParameterSets
         $Parameters = @(
             foreach ($Entry in @($Command.Parameters.GetEnumerator() | Sort-Object -Property Key)) {
@@ -84,17 +96,6 @@ function Get-NitpickCommandMetadata {
 
                             $Position = if ($SetParameter.Position -ne [int]::MinValue) {
                                 $SetParameter.Position
-                            } else {
-                                $null
-                            }
-
-                            $File = if ($Command.CommandType -eq 'Function') {
-                                $Command.ScriptBlock.File
-                            } else {
-                                $Command.ImplementingType.Assembly.Location
-                            }
-                            $StartLine = if ($Command.CommandType -eq 'Function' -and $File) {
-                                $Command.ScriptBlock.Ast.Extent.StartLineNumber
                             } else {
                                 $null
                             }
