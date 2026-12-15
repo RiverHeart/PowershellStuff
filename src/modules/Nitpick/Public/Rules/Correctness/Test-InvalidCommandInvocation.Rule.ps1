@@ -8,7 +8,7 @@ using namespace System.Management.Automation.Language
     Detects command invocations that appear to omit mandatory parameters.
 
 .DESCRIPTION
-    Uses an explicitly configured command stub to examine known cmdlets without
+    Uses an explicitly configured command stub to examine known commands without
     importing the analyzed command's module. Calls with uncertain binding, such
     as splatting or incoming pipeline input, are excluded. Runtime defaults and
     command shadowing can affect the actual invocation.

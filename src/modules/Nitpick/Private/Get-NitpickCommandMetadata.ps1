@@ -2,7 +2,7 @@ using namespace System.Management.Automation
 
 <#
 .SYNOPSIS
-    Captures metadata for the cmdlets exposed by a module.
+    Captures metadata for the cmdlets and functions exposed by a module.
 
 .DESCRIPTION
     Projects PowerShell's runtime command metadata to plain data. Call this in
@@ -10,15 +10,15 @@ using namespace System.Management.Automation
     retrieving parameter metadata can execute module or dynamic-parameter code.
 
 .PARAMETER ModuleName
-    The exact name of the module whose cmdlets are captured.
+    The exact name of the module whose commands are captured.
 
 .EXAMPLE
-    Get-NitpickBinaryCommandMetadata -ModuleName Microsoft.PowerShell.Core
+    Get-NitpickCommandMetadata -ModuleName Microsoft.PowerShell.Core
 
     Returns plain metadata for the core cmdlets. This private helper runs in
     Nitpick's module scope or its isolated discovery runspace.
 #>
-function Get-NitpickBinaryCommandMetadata {
+function Get-NitpickCommandMetadata {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
@@ -30,11 +30,11 @@ function Get-NitpickBinaryCommandMetadata {
         Import-Module -Name $ModuleName -ErrorAction Stop
     }
 
-    $Commands = @(Get-Command -Module $ModuleName -CommandType Cmdlet |
+    $Commands = @(Get-Command -Module $ModuleName -CommandType Cmdlet, Function |
         Sort-Object -Property Name)
 
     if ($Commands.Count -eq 0) {
-        throw "Module '$ModuleName' does not expose any discoverable cmdlets."
+        throw "Module '$ModuleName' does not expose any discoverable cmdlets or functions."
     }
 
     $Aliases = Get-Alias
@@ -49,7 +49,7 @@ function Get-NitpickBinaryCommandMetadata {
                 }
 
                 $Resolved = $Alias.ResolvedCommand
-                if ($Resolved -and $Resolved.CommandType -eq 'Cmdlet' -and
+                if ($Resolved -and $Resolved.CommandType -eq $Command.CommandType -and
                     $Resolved.Name -ieq $Command.Name -and
                     $Resolved.ModuleName -ieq $Command.ModuleName
                 ) {
@@ -88,6 +88,17 @@ function Get-NitpickBinaryCommandMetadata {
                                 $null
                             }
 
+                            $File = if ($Command.CommandType -eq 'Function') {
+                                $Command.ScriptBlock.File
+                            } else {
+                                $Command.ImplementingType.Assembly.Location
+                            }
+                            $StartLine = if ($Command.CommandType -eq 'Function' -and $File) {
+                                $Command.ScriptBlock.Ast.Extent.StartLineNumber
+                            } else {
+                                $null
+                            }
+
                             Write-Output ([pscustomobject]@{
                                 ParameterSetName = $Set.Name
                                 IsMandatory = $SetParameter.IsMandatory
@@ -116,8 +127,8 @@ function Get-NitpickBinaryCommandMetadata {
             CommandType = $Command.CommandType.ToString()
             ModuleName = $Command.ModuleName
             ModuleVersion = [string] $Command.Version
-            File = $Command.ImplementingType.Assembly.Location
-            StartLine = $null
+            File = $File
+            StartLine = $StartLine
             Aliases = $CommandAliases
             DefaultParameterSet = $Command.DefaultParameterSet
             Parameters = $Parameters

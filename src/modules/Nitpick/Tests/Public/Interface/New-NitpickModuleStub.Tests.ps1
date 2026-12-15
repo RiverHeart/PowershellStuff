@@ -62,24 +62,65 @@ Describe 'New-NitpickModuleStub' {
         Test-Path -LiteralPath $Path | Should -BeFalse
     }
 
-    It 'imports a function-only target in the worker without changing the caller session' {
+    It 'captures exported function metadata and source locations without changing the caller session' {
         $ModuleName = 'NitpickStubIsolationFixture'
         $ModuleDirectory = Join-Path $TestDrive $ModuleName
         $null = New-Item -ItemType Directory -Path $ModuleDirectory
         $ModulePath = Join-Path $ModuleDirectory "$ModuleName.psm1"
+        $FunctionPath = Join-Path $ModuleDirectory 'Write-Foo.ps1'
+        @'
+function Write-Foo {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [Alias('Thing')]
+        [ValidateSet('One', 'Two')]
+        [string] $Name
+    )
+}
+'@ | Set-Content -LiteralPath $FunctionPath -Encoding UTF8
         @'
 $global:NitpickStubIsolationFixtureLoaded = $true
-function Write-Foo { Write-Host 'Foo' }
-Export-ModuleMember -Function Write-Foo
+. (Join-Path $PSScriptRoot 'Write-Foo.ps1')
+Set-Item Function:\Write-Generated ([scriptblock]::Create('param([string] $Value)'))
+Set-Alias wf Write-Foo
+Export-ModuleMember -Function Write-Foo, Write-Generated -Alias wf
 '@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
 
         $OriginalModulePath = $env:PSModulePath
         try {
             $env:PSModulePath = $TestDrive + [System.IO.Path]::PathSeparator + $OriginalModulePath
             $Path = Join-Path $TestDrive 'isolated.json'
-            { New-NitpickModuleStub -ModuleName $ModuleName -Path $Path } |
-                Should -Throw '*does not expose any discoverable cmdlets*'
-            Test-Path -LiteralPath $Path | Should -BeFalse
+            $null = New-NitpickModuleStub -ModuleName $ModuleName -Path $Path
+            $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+
+            $Command = $Snapshots | Where-Object { $_.Name -eq 'Write-Foo' }
+            $Command.CommandType | Should -Be 'Function'
+            $Command.ModuleName | Should -Be $ModuleName
+            $Command.File | Should -Be $FunctionPath
+            $Command.StartLine | Should -Be 1
+            $Command.Aliases | Should -Contain 'wf'
+
+            $Parameter = $Command.Parameters | Where-Object { $_.Name -eq 'Name' }
+            $Parameter.TypeName | Should -Be 'System.String'
+            $Parameter.Aliases | Should -Contain 'Thing'
+            $Parameter.ValidateSet | Should -Contain 'One'
+            $Parameter.ParameterSets[0].IsMandatory | Should -BeTrue
+
+            $Generated = $Snapshots | Where-Object { $_.Name -eq 'Write-Generated' }
+            $Generated.File | Should -BeNullOrEmpty
+            $Generated.StartLine | Should -BeNullOrEmpty
+
+            $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{ StubPath = $Path } } }
+            $Arguments = @{
+                IncludeRule = 'Nitpick/InvalidCommandInvocation'
+                ConfigData = $Config
+                Output = 'Object'
+                NoSummary = $true
+            }
+
+            @(Start-Nitpicking -Script 'wf' @Arguments) | Should -HaveCount 1
+            @(Start-Nitpicking -Script "Write-Foo -Name One" @Arguments) | Should -HaveCount 0
             Get-Module -Name $ModuleName | Should -BeNullOrEmpty
             Get-Variable -Name NitpickStubIsolationFixtureLoaded -Scope Global -ErrorAction SilentlyContinue |
                 Should -BeNullOrEmpty
@@ -93,6 +134,28 @@ Export-ModuleMember -Function Write-Foo
         $null = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Utility -Path $Path
         $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
         @($Snapshots | Where-Object { $_.Name -eq 'Get-Random' }) | Should -HaveCount 1
+    }
+
+    It 'rejects a module without exported functions or cmdlets' {
+        $ModuleName = 'NitpickEmptyCommandFixture'
+        $ModuleDirectory = Join-Path $TestDrive $ModuleName
+        $null = New-Item -ItemType Directory -Path $ModuleDirectory
+        'Export-ModuleMember -Function @()' |
+            Set-Content `
+                -LiteralPath (Join-Path $ModuleDirectory "$ModuleName.psm1") `
+                -Encoding UTF8
+
+        $OriginalModulePath = $env:PSModulePath
+
+        try {
+            $env:PSModulePath = $TestDrive + [System.IO.Path]::PathSeparator + $OriginalModulePath
+            $Path = Join-Path $TestDrive 'empty.json'
+            { New-NitpickModuleStub -ModuleName $ModuleName -Path $Path } |
+                Should -Throw '*does not expose any discoverable cmdlets or functions*'
+            Test-Path -LiteralPath $Path | Should -BeFalse
+        } finally {
+            $env:PSModulePath = $OriginalModulePath
+        }
     }
 
     It 'uses the loaded Nitpick dependencies when they are not on PSModulePath' {

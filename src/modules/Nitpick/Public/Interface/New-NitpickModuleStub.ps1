@@ -4,13 +4,13 @@ using namespace System.Text
 
 <#
 .SYNOPSIS
-    Writes a JSON snapshot of a module's cmdlet metadata.
+    Writes a JSON snapshot of a module's command metadata.
 
 .DESCRIPTION
-    Discovers cmdlets and reads their parameter metadata in a separate runspace,
-    then writes data-only Nitpick command snapshots to a JSON array. Functions and
-    dynamic parameters are not included. Discovery can import trusted modules and
-    execute their initialization or dynamic metadata code in the runspace.
+    Discovers exported cmdlets and functions and reads their parameter metadata
+    in a separate runspace, then writes data-only snapshots to a JSON array.
+    Dynamic parameters are not included. Discovery can import trusted modules
+    and execute their initialization or dynamic metadata code in the runspace.
 
 .PARAMETER ModuleName
     The exact name of the module or core snap-in to inspect.
@@ -76,11 +76,11 @@ function New-NitpickModuleStub {
         return
     }
 
-    if (-not (Should-Process $FullPath "Write cmdlet metadata for '$ModuleName'")) {
+    if (-not (Should-Process $FullPath "Write command metadata for '$ModuleName'")) {
         return
     }
 
-    $HelperPath = Join-Path $script:ModuleRoot 'Private\Get-NitpickBinaryCommandMetadata.ps1'
+    $HelperPath = Join-Path $script:ModuleRoot 'Private\Get-NitpickCommandMetadata.ps1'
     $PowerShell = [PowerShell]::Create()
 
     try {
@@ -89,7 +89,7 @@ function New-NitpickModuleStub {
 
             $ErrorActionPreference = 'Stop'
             . $MetadataHelper
-            Get-NitpickBinaryCommandMetadata -ModuleName $TargetModule
+            Get-NitpickCommandMetadata -ModuleName $TargetModule
         }).AddArgument($HelperPath).AddArgument($ModuleName)
 
         $Data = @($PowerShell.Invoke())
@@ -99,7 +99,7 @@ function New-NitpickModuleStub {
                 $PowerShell.Streams.Error | ForEach-Object { $_.ToString() }
             ) -join '; '
 
-            throw "Failed to discover cmdlets for '$ModuleName': $Messages"
+            throw "Failed to discover commands for '$ModuleName': $Messages"
         }
     } finally {
         if ($PowerShell) { $PowerShell.Dispose() }

@@ -152,7 +152,7 @@ FileList = @(
     'Private/Assert-NitpickIdentitySegment.ps1'
     'Private/Assert-NitpickRuleId.ps1'
     'Private/Get-CallableParameter.ps1'
-    'Private/Get-NitpickBinaryCommandMetadata.ps1'
+    'Private/Get-NitpickCommandMetadata.ps1'
     'Private/Get-NitpickModuleLinting.ps1'
     'Private/Get-NitpickPackage.ps1'
     'Private/Get-NitpickRegistry.ps1'

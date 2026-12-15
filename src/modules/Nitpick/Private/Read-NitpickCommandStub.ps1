@@ -46,14 +46,14 @@ function Read-NitpickCommandStub {
             if ($Record -isnot [pscustomobject] -or
                 $Record.Name -isnot [string] -or [string]::IsNullOrWhiteSpace($Record.Name) -or
                 $Record.ModuleName -isnot [string] -or [string]::IsNullOrWhiteSpace($Record.ModuleName) -or
-                $Record.CommandType -ine 'Cmdlet' -or
+                $Record.CommandType -notin 'Cmdlet', 'Function' -or
                 $Record.Aliases -isnot [array] -or $Record.Parameters -isnot [array]
             ) {
-                throw 'Each command must have a name, module, Cmdlet type, aliases array, and parameters array.'
+                throw 'Each command must have a name, module, Cmdlet or Function type, aliases array, and parameters array.'
             }
 
-            if (-not $CommandNames.Add("$($Record.ModuleName)\$($Record.Name)")) {
-                throw "Command '$($Record.ModuleName)\$($Record.Name)' occurs more than once."
+            if (-not $CommandNames.Add("$($Record.ModuleName)\$($Record.Name):$($Record.CommandType)")) {
+                throw "Command '$($Record.ModuleName)\$($Record.Name)' of type '$($Record.CommandType)' occurs more than once."
             }
 
             foreach ($Alias in $Record.Aliases) {

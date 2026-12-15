@@ -516,7 +516,7 @@ External DiagnosticRecord-only scaffolds are not native producers and remain unc
 records, each with `NitpickCommandParameterBinding` records for individual
 parameter sets. The records contain only data.
 
-Create a JSON array of cmdlet snapshots for an installed module or the core
+Create a JSON array of command snapshots for an installed module or the core
 snap-in with:
 
 ```powershell
@@ -527,10 +527,11 @@ The destination's parent directory must exist. Existing files are protected
 unless `-Force` is supplied; `-WhatIf` does not perform discovery or write a
 file. Discovery runs in a separate runspace and may import trusted modules and
 execute their initialization or dynamic metadata code. This is isolation from
-the calling session, not a security sandbox. The MVP captures cmdlets only;
-functions and dynamic parameters are not included. Source line numbers for
-binary cmdlets are unavailable. Stub generation does not analyze scripts or
-automatically manage a cache.
+the calling session, not a security sandbox. The stub captures exported cmdlets
+and functions but excludes dynamic parameters. Function records include their
+source file and starting line when available; dynamically created functions may
+not have a source file. Source line numbers for binary cmdlets are unavailable.
+Stub generation does not analyze scripts or automatically manage a cache.
 
 Nullable values represent information that is not available. In particular,
 `StartLine` can be unknown for a binary command, and a null `ValidateSet`

@@ -228,4 +228,16 @@ Describe 'Test-InvalidCommandInvocation' {
         [System.IO.File]::WriteAllText($AmbiguousPath, $Json)
         @(Invoke-InvalidCommandRule -Source 'te' -StubPath $AmbiguousPath) | Should -HaveCount 0
     }
+
+    It 'does not resolve a cmdlet and function with the same module-qualified name' {
+        $Json = [System.IO.File]::ReadAllText($script:FixtureStub)
+        $Records = @(ConvertFrom-Json -InputObject $Json | ForEach-Object { $_ })
+        $Copy = $Records[0].PSObject.Copy()
+        $Copy.CommandType = 'Function'
+        $AmbiguousPath = Join-Path $TestDrive 'ambiguous-types.json'
+        $Json = ConvertTo-Json -InputObject @($Records[0], $Copy) -Depth 10
+        [System.IO.File]::WriteAllText($AmbiguousPath, $Json)
+        @(Invoke-InvalidCommandRule -Source 'Example\Test-Example' -StubPath $AmbiguousPath) |
+            Should -HaveCount 0
+    }
 }
