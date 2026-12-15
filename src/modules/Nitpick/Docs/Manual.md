@@ -560,6 +560,10 @@ The nullable binding flags distinguish unknown from explicitly true or false.
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
+- **VarAssignedButUnused** excludes assignments within Pester `BeforeAll`,
+  `BeforeEach`, `AfterAll`, and `AfterEach` blocks in files whose names end in
+  `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks.
+
 - **InvalidCommandInvocation** checks a generated command stub for calls that
   appear to omit mandatory parameters. Configure the explicit stub path:
 
