@@ -2,6 +2,11 @@
 .SYNOPSIS
     Finds the Git worktree containing a path.
 
+.DESCRIPTION
+    This function finds the root of the Git repository containing a specified path.
+
+    Defaults to the current working directory if no path is specified.
+
 .PARAMETER Path
     Path beneath the repository to inspect.
 
@@ -9,19 +14,30 @@
     Path to the Git executable.
 
 .EXAMPLE
-    Get-GitRepositoryRoot -Path $PWD -GitExecutable (Get-Command git).Source
+    Find the root of the Git repository containing the current directory
+
+    Get-GitRepositoryRoot
+
+.EXAMPLE
+    Find the root of the Git repository containing a specific path
+
+    Get-GitRepositoryRoot `
+        -Path /path/to/some/thing `
+        -GitExecutable /path/to/git
 #>
 function Get-GitRepositoryRoot {
     [OutputType([string])]
     param(
-        [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
-        [string] $Path,
+        [string] $Path = $PWD,
 
-        [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
         [string] $GitExecutable
     )
+
+    if (-not $GitExecutable) {
+        $GitExecutable = (Get-Command git -CommandType Application -ErrorAction Stop).Source
+    }
 
     $OriginalExitCode = $global:LASTEXITCODE
     try {
