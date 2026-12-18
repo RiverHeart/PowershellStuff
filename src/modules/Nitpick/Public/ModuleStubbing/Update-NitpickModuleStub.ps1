@@ -80,9 +80,7 @@ function Update-NitpickModuleStub {
             throw "The generated stub for '$ModuleName' does not identify a single module version."
         }
 
-        $SafeName = [uri]::EscapeDataString($ModuleName.ToLowerInvariant())
-        $ItemName = '{0}_{1}_{2}_{3}' -f $SafeName, $Version, $PSVersionTable.PSEdition,
-            $PSVersionTable.PSVersion
+        $ItemName = Get-NitpickModuleStubName -ModuleName $ModuleName -ModuleVersion $Version
 
         $Storage = Persist\New-StorageContext -Path $FullDirectory -ErrorAction Stop
         Persist\Set-StoredItem `

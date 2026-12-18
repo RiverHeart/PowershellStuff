@@ -546,8 +546,16 @@ validates a temporary stub, then uses Persist to lock and atomically replace
 the cached file. Persist retains a `.lock` file for each cached item.
 `-WhatIf` does not
 perform discovery or create files. Cache refresh is explicit and has the same
-module-code execution risks as stub generation. The rule still requires its
-`StubPath` to be configured; it does not automatically refresh cached stubs.
+module-code execution risks as stub generation. Locate a validated existing
+snapshot without discovering or importing the module:
+
+```powershell
+Get-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core
+```
+
+Lookup uses the current PowerShell edition and full version. If multiple module
+versions match, specify `-ModuleVersion`; a missing or invalid stub is an error
+with refresh guidance. Lookup does not create or refresh the cache.
 
 Nullable values represent information that is not available. In particular,
 `StartLine` can be unknown for a binary command, and a null `ValidateSet`
@@ -580,7 +588,21 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   ```
 
   Relative paths resolve from the current PowerShell location. Without a stub
-  path the rule is inapplicable; invalid or missing stubs are errors. It matches
+  path, configure a cached stub instead:
+
+  ```powershell
+  $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{
+      ModuleName = 'Microsoft.PowerShell.Core'
+      # ModuleVersion = '7.0.0.0' # required when multiple versions match
+      # CacheDirectory = 'C:\stubs\cache'
+  } } }
+  Start-Nitpicking -Script 'Test-ModuleManifest' -ConfigData $Config `
+      -IncludeRule Nitpick/InvalidCommandInvocation
+  ```
+
+  `StubPath` takes precedence over cache settings. Without either `StubPath` or
+  `ModuleName` the rule is inapplicable unless other cache settings are supplied,
+  which is an error. Invalid or missing stubs are errors. It matches
   unambiguous command names, module-qualified names, and aliases, and considers
   named arguments, parameter sets, and a conservative count of positional
   arguments. Incoming pipeline input, splatting, unknown or ambiguous parameter

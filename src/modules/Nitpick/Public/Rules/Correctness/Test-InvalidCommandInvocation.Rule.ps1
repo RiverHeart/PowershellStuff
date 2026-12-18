@@ -8,7 +8,7 @@ using namespace System.Management.Automation.Language
     Detects command invocations that appear to omit mandatory parameters.
 
 .DESCRIPTION
-    Uses an explicitly configured command stub to examine known commands without
+    Uses an explicitly configured or cached command stub to examine known commands without
     importing the analyzed command's module. Calls with uncertain binding, such
     as splatting or incoming pipeline input, are excluded. Runtime defaults and
     command shadowing can affect the actual invocation.
@@ -17,7 +17,10 @@ using namespace System.Management.Automation.Language
     The parsed target to inspect.
 
 .PARAMETER Context
-    RuleSettings.StubPath identifies the command metadata JSON file.
+    RuleSettings.StubPath identifies the command metadata JSON file and takes
+    precedence over ModuleName, ModuleVersion, and CacheDirectory settings.
+    Otherwise ModuleName selects a cached stub, optionally with ModuleVersion
+    and CacheDirectory.
     RuleBehavior.SearchNestedScriptBlocks controls traversal.
 
 .PARAMETER Details
@@ -49,7 +52,12 @@ function Test-InvalidCommandInvocation {
     $Command = $PSCmdlet.MyInvocation.MyCommand
     $RuleName = $Command.Noun
     $RuleId = "Nitpick/$RuleName"
-    $Schema = @{ StubPath = @{ Type = 'String'; Default = '' } }
+    $Schema = @{
+        StubPath = @{ Type = 'String'; Default = '' }
+        ModuleName = @{ Type = 'String'; Default = '' }
+        ModuleVersion = @{ Type = 'String'; Default = '' }
+        CacheDirectory = @{ Type = 'String'; Default = '' }
+    }
     $Metadata = [pscustomobject]@{
         Name = $RuleName
         CommandName = $Command.Name
@@ -60,7 +68,10 @@ function Test-InvalidCommandInvocation {
         Settings = $Schema
         Applicability = {
             param([IDictionary] $Context)
-            return [bool] ($Context.RuleSettings.StubPath -ne '')
+            return [bool] ($Context.RuleSettings.StubPath -ne '' -or
+                $Context.RuleSettings.ModuleName -ne '' -or
+                $Context.RuleSettings.ModuleVersion -ne '' -or
+                $Context.RuleSettings.CacheDirectory -ne '')
         }
     }
 
@@ -85,11 +96,27 @@ function Test-InvalidCommandInvocation {
         -RuleId $RuleId `
         -ErrorAction Stop
 
-    if ($Effective.StubPath -eq '') {
-        throw "Set RuleSettings.StubPath to a command metadata stub for '$RuleId'."
+    if ($Effective.StubPath -ne '') {
+        $StubPath = $Effective.StubPath
+    } else {
+        if ($Effective.ModuleName -eq '') {
+            throw "Set RuleSettings.StubPath or RuleSettings.ModuleName to a command metadata stub for '$RuleId'."
+        }
+        $Lookup = @{ ModuleName = $Effective.ModuleName; ErrorAction = 'Stop' }
+        if ($Effective.ModuleVersion -ne '') {
+            try {
+                $Lookup.ModuleVersion = [version] $Effective.ModuleVersion
+            } catch {
+                throw "RuleSettings.ModuleVersion must be a valid module version for '$RuleId'."
+            }
+        }
+        if ($Effective.CacheDirectory -ne '') {
+            $Lookup.CacheDirectory = $Effective.CacheDirectory
+        }
+        $StubPath = (Get-NitpickModuleStub @Lookup).FullName
     }
 
-    $Records = @(Read-NitpickCommandStub -Path $Effective.StubPath -ErrorAction Stop)
+    $Records = @(Read-NitpickCommandStub -Path $StubPath -ErrorAction Stop)
     $Index = @{}
 
     foreach ($Record in $Records) {

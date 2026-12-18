@@ -85,6 +85,7 @@ FunctionsToExport = @(
     # Interface
     'Find-Nitpick'
     'Get-Nitpick'
+    'Get-NitpickModuleStub'
     'Invoke-Nitpick'
     'New-Nitpick'
     'New-NitpickConfiguration'
@@ -156,14 +157,12 @@ FileList = @(
     'Private/Assert-NitpickIdentitySegment.ps1'
     'Private/Assert-NitpickRuleId.ps1'
     'Private/Get-CallableParameter.ps1'
-    'Private/Get-NitpickCommandMetadata.ps1'
     'Private/Get-NitpickModuleLinting.ps1'
     'Private/Get-NitpickPackage.ps1'
     'Private/Get-NitpickRegistry.ps1'
     'Private/Get-NitpickRuleLabel.ps1'
     'Private/Get-NitpickSuppression.ps1'
     'Private/New-NitpickModule.ps1'
-    'Private/Read-NitpickCommandStub.ps1'
     'Private/Resolve-NitpickDispatchSignature.ps1'
     'Private/Resolve-NitpickEffectiveRuleSet.ps1'
     'Private/Resolve-NitpickPackageGraph.ps1'
@@ -201,6 +200,13 @@ FileList = @(
     'Private/ModuleResolution/Resolve-NitpickModuleSource.ps1'
     'Private/ModuleResolution/Test-NitpickModulePathShape.ps1'
 
+    # Private/ModuleStubbing
+    'Private/ModuleStubbing/Get-NitpickCommandMetadata.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleStubName.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleStubNameParts.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleStubNamePattern.ps1'
+    'Private/ModuleStubbing/Read-NitpickCommandStub.ps1'
+
     # Private/Settings
     'Private/Settings/ConvertTo-NitpickEffectiveRuleSettings.ps1'
     'Private/Settings/ConvertTo-NitpickInt32SettingValue.ps1'
@@ -221,13 +227,16 @@ FileList = @(
     'Public/Interface/Invoke-Nitpick.ps1'
     'Public/Interface/New-Nitpick.ps1'
     'Public/Interface/New-NitpickConfiguration.ps1'
-    'Public/Interface/New-NitpickModuleStub.ps1'
     'Public/Interface/New-NitpickTemplate.ps1'
     'Public/Interface/Register-Nitpick.ps1'
     'Public/Interface/Resolve-NitpickCorrectionProposal.ps1'
     'Public/Interface/Start-Nitpicking.ps1'
     'Public/Interface/Unregister-Nitpick.ps1'
-    'Public/Interface/Update-NitpickModuleStub.ps1'
+
+    # Public/ModuleStubbing
+    'Public/ModuleStubbing/Get-NitpickModuleStub.ps1'
+    'Public/ModuleStubbing/New-NitpickModuleStub.ps1'
+    'Public/ModuleStubbing/Update-NitpickModuleStub.ps1'
 
     # Public/Rules
     'Public/Rules/Compatibility/7.0/Test-AvoidUnsupportedTernarySyntax.Rule.ps1'

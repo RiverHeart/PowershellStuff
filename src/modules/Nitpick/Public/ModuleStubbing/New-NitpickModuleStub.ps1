@@ -80,7 +80,7 @@ function New-NitpickModuleStub {
         return
     }
 
-    $HelperPath = Join-Path $script:ModuleRoot 'Private\Get-NitpickCommandMetadata.ps1'
+    $HelperPath = Join-Path $script:ModuleRoot 'Private\ModuleStubbing\Get-NitpickCommandMetadata.ps1'
     $PowerShell = [PowerShell]::Create()
 
     try {

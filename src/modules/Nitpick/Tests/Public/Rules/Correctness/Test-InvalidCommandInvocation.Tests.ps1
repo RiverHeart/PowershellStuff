@@ -152,6 +152,32 @@ Describe 'Test-InvalidCommandInvocation' {
         ) | Should -HaveCount 0
     }
 
+    It 'uses a configured cache through the coordinator without overriding StubPath' {
+        $Cache = Join-Path $TestDrive 'rule-cache'
+        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $Records = @(Get-Content -LiteralPath $File.FullName -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Version = [string] $Records[0].ModuleVersion
+        $Settings = @{
+            ModuleName = 'Microsoft.PowerShell.Core'
+            ModuleVersion = $Version
+            CacheDirectory = $Cache
+        }
+        $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = $Settings } }
+        @(Start-Nitpicking -Script 'Test-ModuleManifest' -ConfigData $Config `
+            -IncludeRule Nitpick/InvalidCommandInvocation -Output Object -NoSummary -ErrorAction Stop) |
+            Should -HaveCount 1
+        $Settings.ModuleName = 'MissingModule'
+        $Settings.StubPath = $script:FixtureStub
+        @(Start-Nitpicking -Script 'Test-Example' -ConfigData $Config `
+            -IncludeRule Nitpick/InvalidCommandInvocation -Output Object -NoSummary -ErrorAction Stop) |
+            Should -HaveCount 1
+        $Settings.StubPath = ''
+        {
+            Start-Nitpicking -Script 'Test-Example' -ConfigData $Config `
+                -IncludeRule Nitpick/InvalidCommandInvocation -Output Object -NoSummary -ErrorAction Stop
+        } | Should -Throw '*No cached stub*'
+    }
+
     It 'is inapplicable without a configured stub' {
         @(Start-Nitpicking `
             -Script 'Test-ModuleManifest' `

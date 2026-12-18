@@ -42,6 +42,7 @@ function Read-NitpickCommandStub {
         if ($Records.Count -eq 0) { throw 'The stub contains no command records.' }
 
         $CommandNames = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+
         foreach ($Record in $Records) {
             if ($Record -isnot [pscustomobject] -or
                 $Record.Name -isnot [string] -or [string]::IsNullOrWhiteSpace($Record.Name) -or
@@ -106,6 +107,7 @@ function Read-NitpickCommandStub {
         $Exception = [System.ArgumentException]::new(
             "Invalid command metadata stub '$Path': $($_.Exception.Message)", $_.Exception
         )
+
         $PSCmdlet.ThrowTerminatingError([ErrorRecord]::new(
             $Exception, 'NitpickInvalidCommandStub', [ErrorCategory]::InvalidData, $Path
         ))
