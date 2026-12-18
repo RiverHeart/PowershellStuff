@@ -3,6 +3,7 @@
 ## High Priority
 
 - [ ] Nitpick shouldn't throw if no files are found to process. At least not by default.
+- [ ] Add `PSUseProcessBlockForPipelineCommand` equivalent rule.
 
 ## Low Priority
 

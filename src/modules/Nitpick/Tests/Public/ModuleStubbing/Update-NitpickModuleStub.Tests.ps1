@@ -5,13 +5,13 @@ BeforeAll {
 Describe 'Update-NitpickModuleStub' {
     It 'creates and refreshes a usable cached stub for the current host' {
         $Cache = Join-Path $TestDrive 'refresh'
-        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache
         $File.DirectoryName | Should -Be $Cache
         $Suffix = "_$($PSVersionTable.PSEdition)_$($PSVersionTable.PSVersion).json"
         $File.Name | Should -Match ([regex]::Escape($Suffix) + '$')
 
         [System.IO.File]::WriteAllText($File.FullName, 'old data')
-        $Updated = Update-NitpickModuleStub -ModuleName microsoft.powershell.core -CacheDirectory $Cache
+        $Updated = Update-NitpickModuleStub -Name microsoft.powershell.core -CacheDirectory $Cache
         $Updated.FullName | Should -Be $File.FullName
         $Records = @(Get-Content -LiteralPath $Updated.FullName -Raw | ConvertFrom-Json | ForEach-Object { $_ })
         @($Records | Where-Object Name -eq 'Get-Command') | Should -HaveCount 1
@@ -37,17 +37,21 @@ Describe 'Update-NitpickModuleStub' {
             "@{ RootModule = '$ModuleName.psm1'; ModuleVersion = '1.0.0' }" |
                 Set-Content -LiteralPath $Manifest -Encoding UTF8
 
-            $First = Update-NitpickModuleStub -ModuleName $ModuleName -CacheDirectory $Cache
+            $First = Update-NitpickModuleStub -Name $ModuleName -CacheDirectory $Cache
             "@{ RootModule = '$ModuleName.psm1'; ModuleVersion = '2.0.0' }" |
                 Set-Content -LiteralPath $Manifest -Encoding UTF8
 
-            $Second = Update-NitpickModuleStub -ModuleName $ModuleName -CacheDirectory $Cache
+            $Second = Update-NitpickModuleStub -Name $ModuleName -CacheDirectory $Cache
             $First.FullName | Should -Not -Be $Second.FullName
             Test-Path -LiteralPath $First.FullName | Should -BeTrue
             Test-Path -LiteralPath $Second.FullName | Should -BeTrue
             $Json = [System.IO.File]::ReadAllText($First.FullName)
             $Json.TrimStart().StartsWith('[') | Should -BeTrue
             @(ConvertFrom-Json -InputObject $Json | ForEach-Object { $_ }) | Should -HaveCount 1
+            (Get-NitpickModuleStub -Name $ModuleName -Version '1.0.0' -CacheDirectory $Cache).FullName |
+                Should -Be $First.FullName
+            (Get-NitpickModuleStub -Name $ModuleName -Version '2.0.0' -CacheDirectory $Cache).FullName |
+                Should -Be $Second.FullName
         } finally {
             $env:PSModulePath = $OriginalModulePath
         }
@@ -55,7 +59,7 @@ Describe 'Update-NitpickModuleStub' {
 
     It 'preserves the previous file and cleans up when generation fails' {
         $Cache = Join-Path $TestDrive 'failure'
-        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache
         $Original = [System.IO.File]::ReadAllText($File.FullName)
         Mock New-NitpickModuleStub -ModuleName Nitpick {
             param($Path)
@@ -63,7 +67,7 @@ Describe 'Update-NitpickModuleStub' {
             throw 'Stub generation failed'
         }
 
-        { Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache } |
+        { Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache } |
             Should -Throw '*Stub generation failed*'
         [System.IO.File]::ReadAllText($File.FullName) | Should -BeExactly $Original
         @(Get-ChildItem -LiteralPath $Cache -Filter '*.json' -Force) | Should -HaveCount 1
@@ -72,14 +76,14 @@ Describe 'Update-NitpickModuleStub' {
 
     It 'rejects malformed generated data without replacing the cache' {
         $Cache = Join-Path $TestDrive 'invalid'
-        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache
         $Original = [System.IO.File]::ReadAllText($File.FullName)
         Mock New-NitpickModuleStub -ModuleName Nitpick {
             param($Path)
             [System.IO.File]::WriteAllText($Path, '[{"Name":"Incomplete"}]')
         }
 
-        { Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache } |
+        { Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache } |
             Should -Throw '*Invalid command metadata stub*'
         [System.IO.File]::ReadAllText($File.FullName) | Should -BeExactly $Original
         @(Get-ChildItem -LiteralPath $Cache -Filter '*.json' -Force) | Should -HaveCount 1
@@ -88,11 +92,11 @@ Describe 'Update-NitpickModuleStub' {
 
     It 'preserves the cache when another writer holds the item lock' {
         $Cache = Join-Path $TestDrive 'locked'
-        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache
         $Original = [System.IO.File]::ReadAllText($File.FullName)
         $Lock = [System.IO.File]::Open("$($File.FullName).lock", 'Open', 'ReadWrite', 'None')
         try {
-            { Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache } |
+            { Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache } |
                 Should -Throw '*currently being written*'
             [System.IO.File]::ReadAllText($File.FullName) | Should -BeExactly $Original
         } finally {
@@ -105,7 +109,7 @@ Describe 'Update-NitpickModuleStub' {
         $PreviousQuietWhatIf = $env:WHATIF__QUIET
         try {
             $env:WHATIF__QUIET = $true
-            Update-NitpickModuleStub -ModuleName MissingNitpickModule -CacheDirectory $Cache -WhatIf
+            Update-NitpickModuleStub -Name MissingNitpickModule -CacheDirectory $Cache -WhatIf
             Test-Path -LiteralPath $Cache | Should -BeFalse
         } finally {
             $env:WHATIF__QUIET = $PreviousQuietWhatIf

@@ -3,7 +3,7 @@ using namespace System.Management.Automation
 
 <#
 .SYNOPSIS
-    Reads and validates command metadata needed for static invocation checks.
+    Reads and validates a module metadata stub needed for static invocation checks.
 
 .DESCRIPTION
     Rejects malformed or incomplete binding data rather than treating missing
@@ -13,12 +13,11 @@ using namespace System.Management.Automation
     Literal path to the JSON array produced by New-NitpickModuleStub.
 
 .EXAMPLE
-    Read-NitpickCommandStub -Path '.\Core.json'
+    Read the module metadata stub from the specified JSON file.
 
-    Returns the command records from the stub. This private helper runs in
-    Nitpick's module scope.
+    Read-NitpickModuleStub -Path '.\Core.json'
 #>
-function Read-NitpickCommandStub {
+function Read-NitpickModuleStub {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
@@ -67,7 +66,8 @@ function Read-NitpickCommandStub {
 
             foreach ($Parameter in $Record.Parameters) {
                 if ($Parameter -isnot [pscustomobject] -or
-                    $Parameter.Name -isnot [string] -or [string]::IsNullOrWhiteSpace($Parameter.Name) -or
+                    $Parameter.Name -isnot [string] -or
+                    [string]::IsNullOrWhiteSpace($Parameter.Name) -or
                     -not $Parameter.PSObject.Properties['TypeName'] -or
                     ($null -ne $Parameter.TypeName -and $Parameter.TypeName -isnot [string]) -or
                     $Parameter.Aliases -isnot [array] -or $Parameter.ParameterSets -isnot [array]
@@ -113,5 +113,5 @@ function Read-NitpickCommandStub {
         ))
     }
 
-    foreach ($Record in $Records) { Write-Output $Record }
+    return $Records
 }

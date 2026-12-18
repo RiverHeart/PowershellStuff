@@ -9,32 +9,32 @@ using namespace System.Management.Automation
     an isolated runspace because importing a module and
     retrieving parameter metadata can execute module or dynamic-parameter code.
 
-.PARAMETER ModuleName
+.PARAMETER Name
     The exact name of the module whose commands are captured.
 
 .EXAMPLE
-    Get-NitpickCommandMetadata -ModuleName Microsoft.PowerShell.Core
+    Get-NitpickModuleMetadata -Name Microsoft.PowerShell.Core
 
     Returns plain metadata for the core cmdlets. This private helper runs in
     Nitpick's module scope or its isolated discovery runspace.
 #>
-function Get-NitpickCommandMetadata {
+function Get-NitpickModuleMetadata {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
-        [string] $ModuleName
+        [string] $Name
     )
 
-    if ($ModuleName -ine 'Microsoft.PowerShell.Core') {
-        Import-Module -Name $ModuleName -ErrorAction Stop
+    if ($Name -ine 'Microsoft.PowerShell.Core') {
+        Import-Module -Name $Name -ErrorAction Stop
     }
 
-    $Commands = @(Get-Command -Module $ModuleName -CommandType Cmdlet, Function |
+    $Commands = @(Get-Command -Module $Name -CommandType Cmdlet, Function |
         Sort-Object -Property Name)
 
     if ($Commands.Count -eq 0) {
-        throw "Module '$ModuleName' does not expose any discoverable cmdlets or functions."
+        throw "Module '$Name' does not expose any discoverable cmdlets or functions."
     }
 
     $Aliases = Get-Alias

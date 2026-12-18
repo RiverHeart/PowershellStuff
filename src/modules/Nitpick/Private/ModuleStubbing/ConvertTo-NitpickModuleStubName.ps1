@@ -2,28 +2,28 @@
 .SYNOPSIS
     Constructs the stable cache item name for a module stub.
 
-.PARAMETER ModuleName
+.PARAMETER Name
     Exact module name.
 
-.PARAMETER ModuleVersion
+.PARAMETER Version
     Module version represented by the stub.
 
 .EXAMPLE
-    Get-NitpickModuleStubName -ModuleName Example -ModuleVersion 1.0
+    ConvertTo-NitpickModuleStubName -Name Example -Version 1.0
 
     Returns the cache item name for the current host. Run in Nitpick's module scope.
 #>
-function Get-NitpickModuleStubName {
+function ConvertTo-NitpickModuleStubName {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string] $ModuleName,
+        [string] $Name,
 
         [Parameter(Mandatory)]
-        [version] $ModuleVersion
+        [version] $Version
     )
 
-    $Parts = Get-NitpickModuleStubNameParts -ModuleName $ModuleName
-    return '{0}_{1}_{2}_{3}' -f $Parts.ModuleToken, $ModuleVersion, $Parts.PSEdition,
+    $Parts = Get-NitpickModuleStubNameParts -Module $Name
+    return '{0}_{1}_{2}_{3}' -f $Parts.ModuleToken, $Version, $Parts.PSEdition,
         $Parts.PSVersion
 }

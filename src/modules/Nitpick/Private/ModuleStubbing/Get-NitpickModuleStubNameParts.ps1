@@ -2,11 +2,11 @@
 .SYNOPSIS
     Gets the shared components of a module stub cache name.
 
-.PARAMETER ModuleName
+.PARAMETER Module
     Exact module name.
 
 .EXAMPLE
-    Get-NitpickModuleStubNameParts -ModuleName Example
+    Get-NitpickModuleStubNameParts -Module Example
 
     Returns the normalized module token and current PowerShell host identity.
 
@@ -19,11 +19,11 @@ function Get-NitpickModuleStubNameParts {
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
-        [string] $ModuleName
+        [string] $Module
     )
 
     $Parts = [pscustomobject] @{
-        ModuleToken = [uri]::EscapeDataString($ModuleName.ToLowerInvariant())
+        ModuleToken = [uri]::EscapeDataString($Module.ToLowerInvariant())
         PSEdition = [string] $PSVersionTable.PSEdition
         PSVersion = [string] $PSVersionTable.PSVersion
     }

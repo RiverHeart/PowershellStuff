@@ -201,11 +201,11 @@ FileList = @(
     'Private/ModuleResolution/Test-NitpickModulePathShape.ps1'
 
     # Private/ModuleStubbing
-    'Private/ModuleStubbing/Get-NitpickCommandMetadata.ps1'
-    'Private/ModuleStubbing/Get-NitpickModuleStubName.ps1'
+    'Private/ModuleStubbing/ConvertTo-NitpickModuleStubName.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleMetadata.ps1'
     'Private/ModuleStubbing/Get-NitpickModuleStubNameParts.ps1'
     'Private/ModuleStubbing/Get-NitpickModuleStubNamePattern.ps1'
-    'Private/ModuleStubbing/Read-NitpickCommandStub.ps1'
+    'Private/ModuleStubbing/Read-NitpickModuleStub.ps1'
 
     # Private/Settings
     'Private/Settings/ConvertTo-NitpickEffectiveRuleSettings.ps1'

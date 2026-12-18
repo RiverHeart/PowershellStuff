@@ -12,7 +12,7 @@ AfterAll {
 Describe 'New-NitpickModuleStub' {
     It 'writes core cmdlet snapshots with command and parameter-set metadata' {
         $Path = Join-Path $TestDrive 'core.json'
-        $File = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path
+        $File = New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $Path
         $File.FullName | Should -Be $Path
 
         $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
@@ -47,18 +47,18 @@ Describe 'New-NitpickModuleStub' {
     It 'protects existing files unless Force is specified' {
         $Path = Join-Path $TestDrive 'existing.json'
         Set-Content -LiteralPath $Path -Value 'original'
-        { New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path -ErrorAction Stop } |
+        { New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $Path -ErrorAction Stop } |
             Should -Throw '*already exists*'
         (Get-Content -LiteralPath $Path -Raw).Trim() | Should -BeExactly 'original'
 
-        $null = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path -Force
+        $null = New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $Path -Force
         @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ }).Count |
             Should -BeGreaterThan 1
     }
 
     It 'does not discover or create files under WhatIf' {
         $Path = Join-Path $TestDrive 'whatif.json'
-        New-NitpickModuleStub -ModuleName MissingNitpickModule -Path $Path -WhatIf 6>&1 | Out-Null
+        New-NitpickModuleStub -Name MissingNitpickModule -Path $Path -WhatIf 6>&1 | Out-Null
         Test-Path -LiteralPath $Path | Should -BeFalse
     }
 
@@ -85,14 +85,15 @@ $global:NitpickStubIsolationFixtureLoaded = $true
 Set-Item Function:\Write-Generated ([scriptblock]::Create('param([string] $Value)'))
 function Write-Unparameterized { 'Hello' }
 Set-Alias wf Write-Foo
-Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized -Alias wf
+Set-Alias wfqualified 'NitpickStubIsolationFixture\Write-Foo'
+Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized -Alias wf, wfqualified
 '@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
 
         $OriginalModulePath = $env:PSModulePath
         try {
             $env:PSModulePath = $TestDrive + [System.IO.Path]::PathSeparator + $OriginalModulePath
             $Path = Join-Path $TestDrive 'isolated.json'
-            $null = New-NitpickModuleStub -ModuleName $ModuleName -Path $Path
+            $null = New-NitpickModuleStub -Name $ModuleName -Path $Path
             $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
 
             $Command = $Snapshots | Where-Object { $_.Name -eq 'Write-Foo' }
@@ -101,6 +102,7 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
             $Command.File | Should -Be $FunctionPath
             $Command.StartLine | Should -Be 1
             $Command.Aliases | Should -Contain 'wf'
+            $Command.Aliases | Should -Contain 'wfqualified'
 
             $Parameter = $Command.Parameters | Where-Object { $_.Name -eq 'Name' }
             $Parameter.TypeName | Should -Be 'System.String'
@@ -134,9 +136,44 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
         }
     }
 
+    It 'does not capture an alias resolving to the same command name in another module' {
+        InModuleScope Nitpick {
+            Mock Import-Module {}
+            Mock Get-Command {
+                return [pscustomobject]@{
+                    Name = 'Write-Foo'
+                    ModuleName = 'Example'
+                    CommandType = [System.Management.Automation.CommandTypes]::Function
+                    Version = [version] '1.0'
+                    ScriptBlock = { param() }
+                    Parameters = @{}
+                    ParameterSets = @()
+                    DefaultParameterSet = ''
+                }
+            }
+            Mock Get-Alias {
+                foreach ($Module in 'Example', 'Other') {
+                    Write-Output ([pscustomobject]@{
+                        Name = "alias$Module"
+                        Definition = 'Write-Foo'
+                        ResolvedCommand = [pscustomobject]@{
+                            Name = 'Write-Foo'
+                            ModuleName = $Module
+                            CommandType = [System.Management.Automation.CommandTypes]::Function
+                        }
+                    })
+                }
+            }
+
+            $Metadata = Get-NitpickModuleMetadata -Name Example
+            $Metadata.Aliases | Should -Contain 'aliasExample'
+            $Metadata.Aliases | Should -Not -Contain 'aliasOther'
+        }
+    }
+
     It 'writes snapshots for another binary module' {
         $Path = Join-Path $TestDrive 'utility.json'
-        $null = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Utility -Path $Path
+        $null = New-NitpickModuleStub -Name Microsoft.PowerShell.Utility -Path $Path
         $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
         @($Snapshots | Where-Object { $_.Name -eq 'Get-Random' }) | Should -HaveCount 1
     }
@@ -155,7 +192,7 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
         try {
             $env:PSModulePath = $TestDrive + [System.IO.Path]::PathSeparator + $OriginalModulePath
             $Path = Join-Path $TestDrive 'empty.json'
-            { New-NitpickModuleStub -ModuleName $ModuleName -Path $Path } |
+            { New-NitpickModuleStub -Name $ModuleName -Path $Path } |
                 Should -Throw '*does not expose any discoverable cmdlets or functions*'
             Test-Path -LiteralPath $Path | Should -BeFalse
         } finally {
@@ -168,7 +205,7 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
         try {
             $env:PSModulePath = Join-Path $PSHOME 'Modules'
             $Path = Join-Path $TestDrive 'dependency.json'
-            $File = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $Path
+            $File = New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $Path
             $File.FullName | Should -Be $Path
         } finally {
             $env:PSModulePath = $OriginalModulePath
@@ -177,20 +214,20 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
 
     It 'surfaces an unknown module without creating an output file' {
         $Path = Join-Path $TestDrive 'missing.json'
-        { New-NitpickModuleStub -ModuleName MissingNitpickModule -Path $Path } | Should -Throw
+        { New-NitpickModuleStub -Name MissingNitpickModule -Path $Path } | Should -Throw
         Test-Path -LiteralPath $Path | Should -BeFalse
     }
 
     It 'preserves existing output if discovery fails with Force' {
         $Path = Join-Path $TestDrive 'failed-replacement.json'
         Set-Content -LiteralPath $Path -Value 'original'
-        { New-NitpickModuleStub -ModuleName MissingNitpickModule -Path $Path -Force } | Should -Throw
+        { New-NitpickModuleStub -Name MissingNitpickModule -Path $Path -Force } | Should -Throw
         (Get-Content -LiteralPath $Path -Raw).Trim() | Should -BeExactly 'original'
     }
 
     It 'rejects wildcard module names' {
         $Path = Join-Path $TestDrive 'wildcard.json'
-        { New-NitpickModuleStub -ModuleName 'Microsoft.PowerShell.*' -Path $Path } | Should -Throw '*exact module name*'
+        { New-NitpickModuleStub -Name 'Microsoft.PowerShell.*' -Path $Path } | Should -Throw '*exact module name*'
         Test-Path -LiteralPath $Path | Should -BeFalse
     }
 }

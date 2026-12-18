@@ -4,7 +4,7 @@ BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
 
     $script:CoreStub = Join-Path $TestDrive 'core.json'
-    $null = New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path $script:CoreStub
+    $null = New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $script:CoreStub
 
     $script:FixtureStub = Join-Path $TestDrive 'fixture.json'
     $Fixture = @(
@@ -154,7 +154,7 @@ Describe 'Test-InvalidCommandInvocation' {
 
     It 'uses a configured cache through the coordinator without overriding StubPath' {
         $Cache = Join-Path $TestDrive 'rule-cache'
-        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache
         $Records = @(Get-Content -LiteralPath $File.FullName -Raw | ConvertFrom-Json | ForEach-Object { $_ })
         $Version = [string] $Records[0].ModuleVersion
         $Settings = @{

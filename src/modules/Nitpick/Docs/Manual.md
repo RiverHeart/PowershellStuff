@@ -520,7 +520,7 @@ Create a JSON array of command snapshots for an installed module or the core
 snap-in with:
 
 ```powershell
-New-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -Path .\Core.json
+New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path .\Core.json
 ```
 
 The destination's parent directory must exist. Existing files are protected
@@ -536,7 +536,7 @@ Stub generation does not analyze scripts.
 To create or refresh a cached stub, run:
 
 ```powershell
-$Stub = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core
+$Stub = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core
 ```
 
 By default, the cache is `$HOME\.cache\nitpick`; use `-CacheDirectory` to
@@ -550,11 +550,11 @@ module-code execution risks as stub generation. Locate a validated existing
 snapshot without discovering or importing the module:
 
 ```powershell
-Get-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core
+Get-NitpickModuleStub -Name Microsoft.PowerShell.Core
 ```
 
 Lookup uses the current PowerShell edition and full version. If multiple module
-versions match, specify `-ModuleVersion`; a missing or invalid stub is an error
+versions match, specify `-Version`; a missing or invalid stub is an error
 with refresh guidance. Lookup does not create or refresh the cache.
 
 Nullable values represent information that is not available. In particular,

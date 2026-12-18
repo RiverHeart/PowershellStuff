@@ -2,16 +2,16 @@
 .SYNOPSIS
     Constructs a regular expression for the current host's module stub names.
 
-.PARAMETER ModuleName
+.PARAMETER Module
     Exact module name.
-
-.EXAMPLE
-    Get-NitpickModuleStubNamePattern -ModuleName Example
-
-    Returns a pattern matching the current host's Example module stub filenames.
 
 .NOTES
     Examples run in the module's scope.
+
+.EXAMPLE
+    Return the regular expression pattern for the current host's module stub names.
+
+    Get-NitpickModuleStubNamePattern -Module Example
 #>
 function Get-NitpickModuleStubNamePattern {
     [CmdletBinding()]
@@ -19,14 +19,14 @@ function Get-NitpickModuleStubNamePattern {
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
-        [string] $ModuleName
+        [string] $Module
     )
 
-    $Parts = Get-NitpickModuleStubNameParts -ModuleName $ModuleName
+    $Parts = Get-NitpickModuleStubNameParts -Module $Module
     $VersionPattern = '\d+\.\d+(?:\.\d+){0,2}'
     $Pattern = '^{0}_(?<version>{1})_{2}_{3}\.json$' -f `
         [regex]::Escape($Parts.ModuleToken), $VersionPattern,
         [regex]::Escape($Parts.PSEdition), [regex]::Escape($Parts.PSVersion)
 
-    Write-Output $Pattern
+    return $Pattern
 }

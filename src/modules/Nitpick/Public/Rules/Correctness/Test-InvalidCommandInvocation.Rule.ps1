@@ -58,6 +58,7 @@ function Test-InvalidCommandInvocation {
         ModuleVersion = @{ Type = 'String'; Default = '' }
         CacheDirectory = @{ Type = 'String'; Default = '' }
     }
+
     $Metadata = [pscustomobject]@{
         Name = $RuleName
         CommandName = $Command.Name
@@ -68,6 +69,7 @@ function Test-InvalidCommandInvocation {
         Settings = $Schema
         Applicability = {
             param([IDictionary] $Context)
+
             return [bool] ($Context.RuleSettings.StubPath -ne '' -or
                 $Context.RuleSettings.ModuleName -ne '' -or
                 $Context.RuleSettings.ModuleVersion -ne '' -or
@@ -102,21 +104,24 @@ function Test-InvalidCommandInvocation {
         if ($Effective.ModuleName -eq '') {
             throw "Set RuleSettings.StubPath or RuleSettings.ModuleName to a command metadata stub for '$RuleId'."
         }
-        $Lookup = @{ ModuleName = $Effective.ModuleName; ErrorAction = 'Stop' }
+
+        $Lookup = @{ Name = $Effective.ModuleName; ErrorAction = 'Stop' }
         if ($Effective.ModuleVersion -ne '') {
             try {
-                $Lookup.ModuleVersion = [version] $Effective.ModuleVersion
+                $Lookup.Version = [version] $Effective.ModuleVersion
             } catch {
                 throw "RuleSettings.ModuleVersion must be a valid module version for '$RuleId'."
             }
         }
+
         if ($Effective.CacheDirectory -ne '') {
             $Lookup.CacheDirectory = $Effective.CacheDirectory
         }
+
         $StubPath = (Get-NitpickModuleStub @Lookup).FullName
     }
 
-    $Records = @(Read-NitpickCommandStub -Path $StubPath -ErrorAction Stop)
+    $Records = Read-NitpickModuleStub -Path $StubPath -ErrorAction Stop
     $Index = @{}
 
     foreach ($Record in $Records) {
