@@ -26,6 +26,13 @@ function Get-NitpickModuleMetadata {
         [string] $Name
     )
 
+    # Skip importing `Microsoft.PowerShell.Core`.
+    #
+    # WHY: In PowerShell, `Microsoft.PowerShell.Core` commands are already
+    # available, but `Import-Module Microsoft.PowerShell.Core` fails because
+    # there’s no module file to import.
+    # `Get-Command -Module Microsoft.PowerShell.Core`, which we call next,
+    # still finds them without importing the module.
     if ($Name -ine 'Microsoft.PowerShell.Core') {
         Import-Module -Name $Name -ErrorAction Stop
     }
