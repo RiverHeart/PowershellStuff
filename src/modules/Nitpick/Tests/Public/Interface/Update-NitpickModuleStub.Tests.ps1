@@ -15,7 +15,8 @@ Describe 'Update-NitpickModuleStub' {
         $Updated.FullName | Should -Be $File.FullName
         $Records = @(Get-Content -LiteralPath $Updated.FullName -Raw | ConvertFrom-Json | ForEach-Object { $_ })
         @($Records | Where-Object Name -eq 'Get-Command') | Should -HaveCount 1
-        @(Get-ChildItem -LiteralPath $Cache -Force) | Should -HaveCount 1
+        @(Get-ChildItem -LiteralPath $Cache -Filter '*.json' -Force) | Should -HaveCount 1
+        Test-Path -LiteralPath "$($Updated.FullName).lock" | Should -BeTrue
 
         $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{ StubPath = $Updated.FullName } } }
         @(Start-Nitpicking -Script 'Test-ModuleManifest' -ConfigData $Config `
@@ -44,6 +45,9 @@ Describe 'Update-NitpickModuleStub' {
             $First.FullName | Should -Not -Be $Second.FullName
             Test-Path -LiteralPath $First.FullName | Should -BeTrue
             Test-Path -LiteralPath $Second.FullName | Should -BeTrue
+            $Json = [System.IO.File]::ReadAllText($First.FullName)
+            $Json.TrimStart().StartsWith('[') | Should -BeTrue
+            @(ConvertFrom-Json -InputObject $Json | ForEach-Object { $_ }) | Should -HaveCount 1
         } finally {
             $env:PSModulePath = $OriginalModulePath
         }
@@ -62,7 +66,8 @@ Describe 'Update-NitpickModuleStub' {
         { Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache } |
             Should -Throw '*Stub generation failed*'
         [System.IO.File]::ReadAllText($File.FullName) | Should -BeExactly $Original
-        @(Get-ChildItem -LiteralPath $Cache -Force) | Should -HaveCount 1
+        @(Get-ChildItem -LiteralPath $Cache -Filter '*.json' -Force) | Should -HaveCount 1
+        @(Get-ChildItem -LiteralPath $Cache -Filter '.nitpick-*' -Force) | Should -HaveCount 0
     }
 
     It 'rejects malformed generated data without replacing the cache' {
@@ -77,7 +82,22 @@ Describe 'Update-NitpickModuleStub' {
         { Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache } |
             Should -Throw '*Invalid command metadata stub*'
         [System.IO.File]::ReadAllText($File.FullName) | Should -BeExactly $Original
-        @(Get-ChildItem -LiteralPath $Cache -Force) | Should -HaveCount 1
+        @(Get-ChildItem -LiteralPath $Cache -Filter '*.json' -Force) | Should -HaveCount 1
+        @(Get-ChildItem -LiteralPath $Cache -Filter '.nitpick-*' -Force) | Should -HaveCount 0
+    }
+
+    It 'preserves the cache when another writer holds the item lock' {
+        $Cache = Join-Path $TestDrive 'locked'
+        $File = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache
+        $Original = [System.IO.File]::ReadAllText($File.FullName)
+        $Lock = [System.IO.File]::Open("$($File.FullName).lock", 'Open', 'ReadWrite', 'None')
+        try {
+            { Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core -CacheDirectory $Cache } |
+                Should -Throw '*currently being written*'
+            [System.IO.File]::ReadAllText($File.FullName) | Should -BeExactly $Original
+        } finally {
+            $Lock.Dispose()
+        }
     }
 
     It 'does not create the cache or discover a module under WhatIf' {

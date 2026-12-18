@@ -14,6 +14,7 @@ $Cache = Get-StoredItem -Storage $Storage -Name 'Cache'
 By default, contexts are created beneath
 `$env:LOCALAPPDATA\Persist\<Name>`. Use `-Publisher` to change the namespace or
 `-RootPath` to select another base directory. Stored items use JSON by default;
-`-Format CliXml` is also supported.
+`-Format CliXml` is also supported. Use `New-StorageContext -Path <directory>`
+to store items directly in an exact filesystem directory instead.
 
 `Remove-StoredItem` supports `-WhatIf` and `-Confirm`.

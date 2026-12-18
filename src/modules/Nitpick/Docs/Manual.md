@@ -542,7 +542,9 @@ $Stub = Update-NitpickModuleStub -ModuleName Microsoft.PowerShell.Core
 By default, the cache is `$HOME\.cache\nitpick`; use `-CacheDirectory` to
 choose another filesystem directory. The returned file identifies the module
 version and PowerShell edition and version. Refresh first generates and
-validates a temporary stub, then replaces the cached file. `-WhatIf` does not
+validates a temporary stub, then uses Persist to lock and atomically replace
+the cached file. Persist retains a `.lock` file for each cached item.
+`-WhatIf` does not
 perform discovery or create files. Cache refresh is explicit and has the same
 module-code execution risks as stub generation. The rule still requires its
 `StubPath` to be configured; it does not automatically refresh cached stubs.

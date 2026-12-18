@@ -1,6 +1,5 @@
 using namespace System.IO
 using namespace System.Management.Automation
-using namespace System.Management.Automation.Language
 
 <#
 .SYNOPSIS
@@ -82,15 +81,18 @@ function Update-NitpickModuleStub {
         }
 
         $SafeName = [uri]::EscapeDataString($ModuleName.ToLowerInvariant())
-        $FileName = '{0}_{1}_{2}_{3}.json' -f $SafeName, $Version, $PSVersionTable.PSEdition,
+        $ItemName = '{0}_{1}_{2}_{3}' -f $SafeName, $Version, $PSVersionTable.PSEdition,
             $PSVersionTable.PSVersion
-        $Destination = Join-Path $FullDirectory $FileName
 
-        if ([File]::Exists($Destination)) {
-            [File]::Replace($TemporaryPath, $Destination, [NullString]::Value)
-        } else {
-            [File]::Move($TemporaryPath, $Destination)
-        }
+        $Storage = Persist\New-StorageContext -Path $FullDirectory -ErrorAction Stop
+        Persist\Set-StoredItem `
+            -Storage $Storage `
+            -Name $ItemName `
+            -Value $Records `
+            -Depth 10 `
+            -ErrorAction Stop
+
+        $Destination = Join-Path $FullDirectory "$ItemName.json"
 
         Write-Output (Get-Item -LiteralPath $Destination -ErrorAction Stop)
     } finally {

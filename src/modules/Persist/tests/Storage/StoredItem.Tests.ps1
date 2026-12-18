@@ -35,6 +35,29 @@ Describe 'Persist storage' -Tag 'Storage' {
         $DefaultStorage.RootPath | Should -Be (Join-Path $TestDrive 'Persist\DefaultPublisher')
     }
 
+    It 'creates a context at an exact filesystem path' {
+        $Path = Join-Path $TestDrive 'Exact [storage]'
+        $Exact = New-StorageContext -Path $Path
+        $Exact.RootPath | Should -Be $Path
+        Set-StoredItem -Storage $Exact -Name 'Item' -Value 'value'
+        Get-StoredItem -Storage $Exact -Name 'Item' | Should -Be 'value'
+        Test-Path -LiteralPath (Join-Path $Path 'Item.json') | Should -BeTrue
+    }
+
+    It 'rejects non-filesystem storage paths' {
+        { New-StorageContext -Path 'Variable:\example' } | Should -Throw '*FileSystem*'
+    }
+
+    It 'resolves a relative exact path from the PowerShell location' {
+        Push-Location $TestDrive
+        try {
+            $Exact = New-StorageContext -Path '.\relative'
+            $Exact.RootPath | Should -Be (Join-Path $TestDrive 'relative')
+        } finally {
+            Pop-Location
+        }
+    }
+
     It 'round-trips a CLIXML snapshot' {
         $Value = [pscustomobject] @{
             Name = 'Bulbasaur'

@@ -136,7 +136,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 
 ## Installation
 
-To install Nitpick, run the following command. Because Nitpick depends on [AstEditor](https://github.com/RiverHeart/PowershellStuff/tree/main/src/modules/AstEditor) that module will be installed automatically.
+To install Nitpick, run the following command. Nitpick depends on AstEditor and Persist.
 
 ```
 Install-Module -Name Nitpick -Scope CurrentUser -Repository PSGallery
