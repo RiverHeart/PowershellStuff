@@ -10,7 +10,7 @@ using namespace System.Management.Automation
     retrieving parameter metadata can execute module or dynamic-parameter code.
 
 .PARAMETER Name
-    The exact name of the module whose commands are captured.
+    The exact name or filesystem path of the module whose commands are captured.
 
 .EXAMPLE
     Get-NitpickModuleMetadata -Name Microsoft.PowerShell.Core
@@ -26,19 +26,50 @@ function Get-NitpickModuleMetadata {
         [string] $Name
     )
 
-    # Skip importing `Microsoft.PowerShell.Core`.
-    #
-    # WHY: In PowerShell, `Microsoft.PowerShell.Core` commands are already
-    # available, but `Import-Module Microsoft.PowerShell.Core` fails because
-    # there’s no module file to import.
-    # `Get-Command -Module Microsoft.PowerShell.Core`, which we call next,
-    # still finds them without importing the module.
-    if ($Name -ine 'Microsoft.PowerShell.Core') {
-        Import-Module -Name $Name -ErrorAction Stop
-    }
+    <#
+    SYNOPSIS
+        Skip importing `Microsoft.PowerShell.Core`.
 
-    $Commands = @(Get-Command -Module $Name -CommandType Cmdlet, Function |
-        Sort-Object -Property Name)
+    DESCRIPTION
+        In PowerShell, `Microsoft.PowerShell.Core` commands are loaded
+        via PSSnapIn rather than a typical module import. A module that has
+        been loaded as a PSSnapIn will not return a module object when
+        attempting to import it as a module.
+
+        `Get-Command -Module Microsoft.PowerShell.Core`, which we call later,
+        still finds commands without importing the module.
+
+    NOTES
+        [InitialSessionState] has 2 methods for creating a default session.
+        The first is `CreateDefault()`, which populates the session with the
+        default set of cmdlets, providers, and modules. The second is
+        `CreateDefault2()`, only preloads cmdlets and providers from
+        `Microsoft.PowerShell.Core`. Other modules are imported on demand.
+
+        Observed behavior shows that running Import-Module against
+        `Microsoft.PowerShell.Core` terminates while other `Microsoft.Powershell.*`
+        modules quietly succeed but do not return a module when `-PassThru` is
+        is used nor are they registered as loaded modules.
+    #>
+    $Module = $null
+    if ($Name -ieq 'Microsoft.PowerShell.Core') {
+        $Commands = @(Get-Command -Module $Name -CommandType Cmdlet, Function |
+            Sort-Object -Property Name)
+    } else {
+        $Module = Import-Module -Name $Name -PassThru -ErrorAction Stop
+
+        if ($null -eq $Module -and $Name -notmatch '[\\/:]') {
+            # Built-in modules may already be available without a module object in this runspace.
+            $Commands = @(Get-Command -Module $Name -CommandType Cmdlet, Function |
+                Sort-Object -Property Name)
+        } elseif ($null -eq $Module) {
+            throw "Importing module '$Name' did not return a module object."
+        } else {
+            $Commands = @($Module.ExportedCommands.Values |
+                Where-Object { $_.CommandType -in [CommandTypes]::Cmdlet, [CommandTypes]::Function } |
+                Sort-Object -Property Name)
+        }
+    }
 
     if ($Commands.Count -eq 0) {
         throw "Module '$Name' does not expose any discoverable cmdlets or functions."
@@ -47,10 +78,12 @@ function Get-NitpickModuleMetadata {
     $Aliases = Get-Alias
 
     foreach ($Command in $Commands) {
+        $CommandModuleName = if ($null -ne $Module) { $Module.Name } else { $Command.ModuleName }
+        $CommandVersion = if ($null -ne $Module) { $Module.Version } else { $Command.Version }
         $CommandAliases = @(
             foreach ($Alias in $Aliases) {
                 if ($Alias.Definition -ine $Command.Name -and
-                    $Alias.Definition -ine "$($Command.ModuleName)\$($Command.Name)"
+                    $Alias.Definition -ine "$CommandModuleName\$($Command.Name)"
                 ) {
                     continue
                 }
@@ -58,7 +91,7 @@ function Get-NitpickModuleMetadata {
                 $Resolved = $Alias.ResolvedCommand
                 if ($Resolved -and $Resolved.CommandType -eq $Command.CommandType -and
                     $Resolved.Name -ieq $Command.Name -and
-                    $Resolved.ModuleName -ieq $Command.ModuleName
+                    $Resolved.ModuleName -ieq $CommandModuleName
                 ) {
                     Write-Output $Alias.Name
                 }
@@ -133,8 +166,8 @@ function Get-NitpickModuleMetadata {
         Write-Output ([pscustomobject]@{
             Name = $Command.Name
             CommandType = $Command.CommandType.ToString()
-            ModuleName = $Command.ModuleName
-            ModuleVersion = [string] $Command.Version
+            ModuleName = $CommandModuleName
+            ModuleVersion = [string] $CommandVersion
             File = $File
             StartLine = $StartLine
             Aliases = $CommandAliases

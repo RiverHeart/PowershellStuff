@@ -10,6 +10,132 @@ AfterAll {
 }
 
 Describe 'New-NitpickModuleStub' {
+    It 'allows a discovered module to import Utility as a module' {
+        $ModulePath = Join-Path $TestDrive 'NitpickRunspaceFixture.psm1'
+        @'
+$Utility = Import-Module Microsoft.PowerShell.Utility -PassThru -ErrorAction Stop
+if ($null -eq $Utility) { throw 'Utility did not return a module object.' }
+function Get-NitpickRunspaceFixture { return 'Ready' }
+Export-ModuleMember -Function Get-NitpickRunspaceFixture
+'@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
+        $Path = Join-Path $TestDrive 'runspace.json'
+
+        $null = New-NitpickModuleStub -Name $ModulePath -Path $Path -ErrorAction Stop
+        $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Snapshots | Should -HaveCount 1
+        $Snapshots[0].Name | Should -Be 'Get-NitpickRunspaceFixture'
+    }
+
+    It 'writes a small, reviewable stub for the fixture module' {
+        $FixtureDirectory = Join-Path $PSScriptRoot '..\..\Fixtures'
+        $OriginalModulePath = $env:PSModulePath
+
+        try {
+            $env:PSModulePath = $FixtureDirectory + [System.IO.Path]::PathSeparator + $OriginalModulePath
+            $Path = Join-Path $TestDrive 'fixture.json'
+            $null = New-NitpickModuleStub -Name NitpickStubFixture -Path $Path
+            $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+
+            $Snapshots | Should -HaveCount 2
+            $Greeting = $Snapshots | Where-Object { $_.Name -eq 'Get-NitpickFixtureGreeting' }
+            $Greeting.Parameters | Should -HaveCount 1
+            $Greeting.Parameters[0].Name | Should -Be 'Name'
+            $Greeting.Parameters[0].Aliases | Should -Contain 'Who'
+            $Greeting.Parameters[0].ValidateSet | Should -Contain 'World'
+            $Status = $Snapshots | Where-Object { $_.Name -eq 'Get-NitpickFixtureStatus' }
+            $Status | Should -Not -BeNullOrEmpty
+            @($Status.Parameters) | Should -HaveCount 0
+        } finally {
+            $env:PSModulePath = $OriginalModulePath
+        }
+    }
+
+    It 'generates a stub from an absolute module file outside PSModulePath' {
+        $ModulePath = (Resolve-Path (Join-Path $PSScriptRoot `
+            '..\..\Fixtures\NitpickStubFixture\NitpickStubFixture.psm1')).Path
+        $Path = Join-Path $TestDrive 'absolute-module.json'
+
+        $null = New-NitpickModuleStub -Name $ModulePath -Path $Path -ErrorAction Stop
+        $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+
+        $Snapshots | Should -HaveCount 2
+        $Snapshots.ModuleName | Should -Be @('NitpickStubFixture', 'NitpickStubFixture')
+        $Snapshots.Name | Should -Contain 'Get-NitpickFixtureGreeting'
+        $Snapshots.Name | Should -Contain 'Get-NitpickFixtureStatus'
+    }
+
+    It 'resolves a relative manifest path from the caller location' {
+        $FixturePath = (Resolve-Path (Join-Path $PSScriptRoot `
+            '..\..\Fixtures\NitpickStubFixture\NitpickStubFixture.psm1')).Path
+        $ModuleDirectory = Join-Path $TestDrive 'RelativeStubFixture'
+        $null = New-Item -ItemType Directory -Path $ModuleDirectory
+        Copy-Item -LiteralPath $FixturePath -Destination (Join-Path $ModuleDirectory 'RelativeStubFixture.psm1')
+        $Manifest = Join-Path $ModuleDirectory 'RelativeStubFixture.psd1'
+        New-ModuleManifest -Path $Manifest -RootModule 'RelativeStubFixture.psm1' -ModuleVersion '1.2.3'
+        $Path = Join-Path $TestDrive 'relative-manifest.json'
+        $OriginalLocation = Get-Location
+
+        try {
+            Set-Location -LiteralPath $TestDrive
+            $null = New-NitpickModuleStub -Name '.\RelativeStubFixture\RelativeStubFixture.psd1' `
+                -Path $Path -ErrorAction Stop
+        } finally {
+            Set-Location -LiteralPath $OriginalLocation
+        }
+
+        $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Snapshots | Should -HaveCount 2
+        $Snapshots[0].ModuleName | Should -Be 'RelativeStubFixture'
+        $Snapshots[0].ModuleVersion | Should -Be '1.2.3'
+    }
+
+    It 'attributes nested exports to the module being stubbed' {
+        $ModuleName = 'NitpickNestedStubFixture'
+        $ModuleDirectory = Join-Path $TestDrive $ModuleName
+        $null = New-Item -ItemType Directory -Path $ModuleDirectory
+        $NestedPath = Join-Path $ModuleDirectory 'Nested.psm1'
+        @'
+function Get-NestedFixture {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string] $Name)
+}
+Set-Alias gnestedfixture Get-NestedFixture
+Export-ModuleMember -Function Get-NestedFixture -Alias gnestedfixture
+'@ | Set-Content -LiteralPath $NestedPath -Encoding UTF8
+        $Manifest = Join-Path $ModuleDirectory "$ModuleName.psd1"
+        New-ModuleManifest -Path $Manifest -ModuleVersion '1.2.3' -NestedModules 'Nested.psm1' `
+            -FunctionsToExport 'Get-NestedFixture' -AliasesToExport 'gnestedfixture'
+        $OriginalModulePath = $env:PSModulePath
+
+        try {
+            $env:PSModulePath = $TestDrive + [System.IO.Path]::PathSeparator + $OriginalModulePath
+            $Path = Join-Path $TestDrive 'nested.json'
+            $null = New-NitpickModuleStub -Name $Manifest -Path $Path -ErrorAction Stop
+            $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+
+            $Snapshots | Should -HaveCount 1
+            $Snapshots[0].Name | Should -Be 'Get-NestedFixture'
+            $Snapshots[0].ModuleName | Should -Be $ModuleName
+            $Snapshots[0].ModuleVersion | Should -Be '1.2.3'
+            $Snapshots[0].File | Should -Be $NestedPath
+            $Snapshots[0].Aliases | Should -Contain 'gnestedfixture'
+
+            $Cached = Update-NitpickModuleStub -Name $ModuleName `
+                -CacheDirectory (Join-Path $TestDrive 'nested-cache') -ErrorAction Stop
+            $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{ StubPath = $Cached.FullName } } }
+            $Arguments = @{
+                IncludeRule = 'Nitpick/InvalidCommandInvocation'
+                ConfigData = $Config
+                Output = 'Object'
+                NoSummary = $true
+            }
+            @(Start-Nitpicking -Script "$ModuleName\Get-NestedFixture" @Arguments) | Should -HaveCount 1
+            @(Start-Nitpicking -Script "$ModuleName\Get-NestedFixture -Name Example" @Arguments) | Should -HaveCount 0
+        } finally {
+            $env:PSModulePath = $OriginalModulePath
+        }
+    }
+
     It 'writes core cmdlet snapshots with command and parameter-set metadata' {
         $Path = Join-Path $TestDrive 'core.json'
         $File = New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $Path
@@ -138,9 +264,8 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
 
     It 'does not capture an alias resolving to the same command name in another module' {
         InModuleScope Nitpick {
-            Mock Import-Module {}
-            Mock Get-Command {
-                return [pscustomobject]@{
+            Mock Import-Module {
+                $Command = [pscustomobject]@{
                     Name = 'Write-Foo'
                     ModuleName = 'Example'
                     CommandType = [System.Management.Automation.CommandTypes]::Function
@@ -149,6 +274,11 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
                     Parameters = @{}
                     ParameterSets = @()
                     DefaultParameterSet = ''
+                }
+                return [pscustomobject]@{
+                    Name = 'Example'
+                    Version = [version] '1.0'
+                    ExportedCommands = @{ 'Write-Foo' = $Command }
                 }
             }
             Mock Get-Alias {

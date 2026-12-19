@@ -523,14 +523,20 @@ snap-in with:
 New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path .\Core.json
 ```
 
+For a module outside `PSModulePath`, supply its manifest or module file path to
+`-Name`, for example `-Name .\Example\Example.psd1`. Relative paths resolve
+from the caller's PowerShell location. Cached stub refresh currently accepts
+module names only.
+
 The destination's parent directory must exist. Existing files are protected
 unless `-Force` is supplied; `-WhatIf` does not perform discovery or write a
 file. Discovery runs in a separate runspace and may import trusted modules and
 execute their initialization or dynamic metadata code. This is isolation from
 the calling session, not a security sandbox. The stub captures exported cmdlets
-and functions but excludes dynamic parameters. Function records include their
-source file and starting line when available; dynamically created functions may
-not have a source file. Source line numbers for binary cmdlets are unavailable.
+and functions but excludes dynamic parameters. Commands re-exported from nested
+modules are attributed to the module being stubbed. Function records include
+their actual source file and starting line when available; dynamically created
+functions may not have a source file. Source line numbers for binary cmdlets are unavailable.
 Stub generation does not analyze scripts.
 
 To create or refresh a cached stub, run:

@@ -1,5 +1,6 @@
 using namespace System.IO
 using namespace System.Management.Automation
+using namespace System.Management.Automation.Runspaces
 using namespace System.Text
 
 <#
@@ -13,7 +14,8 @@ using namespace System.Text
     and execute their initialization or dynamic metadata code in the runspace.
 
 .PARAMETER Name
-    The exact name of the module or core snap-in to inspect.
+    The exact name or filesystem path of the module, or the core snap-in name.
+    Relative module paths resolve from the caller's PowerShell location.
 
 .PARAMETER Path
     The output JSON file. Its parent directory must already exist.
@@ -81,17 +83,33 @@ function New-NitpickModuleStub {
             return
         }
 
+        $ModuleName = $Name
+        if ($Name -match '[\\/:]') {
+            $ModuleProvider = $null
+            $ModuleDrive = $null
+            $ModuleName = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
+                $Name, [ref] $ModuleProvider, [ref] $ModuleDrive
+            )
+
+            if ($ModuleProvider.Name -ne 'FileSystem') {
+                throw 'Module paths must use the FileSystem provider.'
+            }
+        }
+
         $HelperPath = Join-Path $script:ModuleRoot 'Private\ModuleStubbing\Get-NitpickModuleMetadata.ps1'
-        $PowerShell = [PowerShell]::Create()
+        $InitialState = [InitialSessionState]::CreateDefault2()
+        $PowerShell = [PowerShell]::Create($InitialState)
 
         try {
+            # Retrieve module metadata from an isolated PowerShell runspace
+            # to avoid polluting the current session
             [void] $PowerShell.AddScript({
                 param($MetadataHelper, $TargetModule)
 
                 $ErrorActionPreference = 'Stop'
                 . $MetadataHelper
                 Get-NitpickModuleMetadata -Name $TargetModule
-            }).AddArgument($HelperPath).AddArgument($Name)
+            }).AddArgument($HelperPath).AddArgument($ModuleName)
 
             $Data = @($PowerShell.Invoke())
 
