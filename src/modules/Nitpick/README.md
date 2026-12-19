@@ -21,6 +21,7 @@
 * [Feature Comparison](#feature-comparison)
 * [Dependencies](#dependencies)
 * [Installation](#installation)
+* [Similar Projects](#similar-projects)
 
 ## Introduction
 
@@ -143,3 +144,7 @@ Install-Module -Name Nitpick -Scope CurrentUser -Repository PSGallery
 ```
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
+## Similar Projects
+
+* [Specter](https://github.com/rjmholt/Specter)
