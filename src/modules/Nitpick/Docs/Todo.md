@@ -4,6 +4,7 @@
 
 - [ ] Nitpick shouldn't throw if no files are found to process. At least not by default.
 - [ ] Add `PSUseProcessBlockForPipelineCommand` equivalent rule.
+- [ ] Ensure that `VarAssignedButUnused` does not trigger for `{}.GetNewClosure` since we can't confidently state that a variable isn't being stored for later use.
 
 ## Low Priority
 
