@@ -5,13 +5,15 @@ using namespace System.Management.Automation.Language
 
 <#
 .SYNOPSIS
-    Detects command invocations that appear to omit mandatory parameters.
+    Detects command invocations with apparently invalid parameters.
 
 .DESCRIPTION
     Uses an explicitly configured or cached command stub to examine known commands without
-    importing the analyzed command's module. Calls with uncertain binding, such
-    as splatting or incoming pipeline input, are excluded. Runtime defaults and
-    command shadowing can affect the actual invocation.
+    importing the analyzed command's module. Detects apparent missing mandatory
+    parameters and, for suitable functions, named parameters absent from the
+    stub. Calls with uncertain binding, such as splatting or incoming pipeline
+    input, are excluded. Runtime defaults and command shadowing can affect the
+    actual invocation.
 
 .PARAMETER ScriptBlockAst
     The parsed target to inspect.
@@ -63,9 +65,9 @@ function Test-InvalidCommandInvocation {
         Name = $RuleName
         CommandName = $Command.Name
         Category = 'Correctness'
-        Description = 'Detects known command invocations that appear to omit mandatory parameters.'
+        Description = 'Detects known command invocations with apparently missing or unknown parameters.'
         Severity = 'Warning'
-        Explanation = 'A mandatory parameter may be missing. Verify the call, the active parameter set, and runtime parameter defaults.'
+        Explanation = 'Verify the call and configured stub for missing or unknown parameters.'
         Settings = $Schema
         Applicability = {
             param([IDictionary] $Context)
@@ -234,15 +236,51 @@ function Test-InvalidCommandInvocation {
         }
 
         if (@($Invocation.CommandElements | Where-Object {
-            $_ -is [StringConstantExpressionAst] -and $_.Extent.Text -eq '--%'
+            ($_.Extent.Text -eq '--%' -and $_ -is [StringConstantExpressionAst]) -or
+            ($_.Extent.Text -eq '--' -and $_ -is [CommandParameterAst])
         }).Count -gt 0) {
             continue
         }
 
         $Record = $Index[$Name][0]
+        $CanReportUnknown = $Record.CommandType -eq 'Function' -and
+            $null -ne $Record.PSObject.Properties['IsAdvancedFunction'] -and
+            $Record.IsAdvancedFunction -eq $true -and
+            $null -ne $Record.PSObject.Properties['HasDynamicParameterBlock'] -and
+            $Record.HasDynamicParameterBlock -eq $false -and
+            $Record.Parameters.Count -gt 0
+
+        if ($CanReportUnknown) {
+            foreach ($Parameter in $Record.Parameters) {
+                if ($Parameter.ParameterSets.Count -eq 0) {
+                    $CanReportUnknown = $false
+                    break
+                }
+
+                foreach ($Binding in $Parameter.ParameterSets) {
+                    $Remaining = $Binding.PSObject.Properties['ValueFromRemainingArguments']
+                    if ($null -eq $Remaining -or $Remaining.Value -isnot [bool] -or $Remaining.Value) {
+                        $CanReportUnknown = $false
+                        break
+                    }
+                }
+
+                if (-not $CanReportUnknown) { break }
+            }
+        }
+
+        if ($CanReportUnknown -and @($Invocation.FindAll({
+            param($Node)
+
+            $Node -is [VariableExpressionAst] -and $Node.Splatted
+        }, $false)).Count -gt 0) {
+            $CanReportUnknown = $false
+        }
+
         $Supplied = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $PositionalCount = 0
         $Uncertain = $false
+        $UnknownParameter = $null
 
         for ($i = 1; $i -lt $Invocation.CommandElements.Count; $i++) {
             $Element = $Invocation.CommandElements[$i]
@@ -282,6 +320,10 @@ function Test-InvalidCommandInvocation {
                 )
             }
 
+            if ($Matches.Count -eq 0 -and $CanReportUnknown) {
+                $UnknownParameter = $Element
+            }
+
             if ($Matches.Count -ne 1 -or -not $Matches[0].TypeName -or
                 -not $Supplied.Add($Matches[0].Name)
             ) {
@@ -304,7 +346,24 @@ function Test-InvalidCommandInvocation {
             }
         }
 
-        if ($Uncertain) { continue }
+        if ($Uncertain) {
+            if ($null -ne $UnknownParameter) {
+                $FilePath = if ($Invocation.Extent.File) { $Invocation.Extent.File } else { '<ScriptBlock>' }
+                $ParameterName = $UnknownParameter.ParameterName
+                $Message = "Parameter '-$ParameterName' is not in the configured stub for '$Name'; " +
+                    'verify the call and refresh the stub if needed.'
+
+                New-NitpickFinding `
+                    -RuleId $RuleId `
+                    -Message $Message `
+                    -ViolationExtent $UnknownParameter.Extent `
+                    -Severity $Metadata.Severity `
+                    -ScriptPath $FilePath `
+                    -Explanation 'The stub may be outdated and does not contain a matching parameter or alias.'
+            }
+
+            continue
+        }
 
         $SetNames = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 
@@ -348,13 +407,17 @@ function Test-InvalidCommandInvocation {
         if ($ViableSets -eq 0 -or $PossiblyComplete) { continue }
 
         $FilePath = if ($Invocation.Extent.File) { $Invocation.Extent.File } else { '<ScriptBlock>' }
+        $Message = "Command '$Name' appears to be missing mandatory parameters; " +
+            'verify the call and runtime parameter defaults.'
+        $Explanation = 'A mandatory parameter may be missing. Verify the call, the active parameter set, ' +
+            'and runtime parameter defaults.'
 
         New-NitpickFinding `
             -RuleId $RuleId `
-            -Message "Command '$Name' appears to be missing mandatory parameters; verify the call and runtime parameter defaults." `
+            -Message $Message `
             -ViolationExtent $Invocation.CommandElements[0].Extent `
             -Severity $Metadata.Severity `
             -ScriptPath $FilePath `
-            -Explanation $Metadata.Explanation
+            -Explanation $Explanation
     }
 }

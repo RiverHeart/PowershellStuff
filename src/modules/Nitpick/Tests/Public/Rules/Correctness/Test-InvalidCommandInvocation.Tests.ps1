@@ -39,6 +39,10 @@ BeforeAll {
     $Json = ConvertTo-Json -InputObject $Fixture -Depth 10
     [System.IO.File]::WriteAllText($script:FixtureStub, $Json)
 
+    $script:FunctionStub = Join-Path $TestDrive 'functions.json'
+    $FixtureModule = Join-Path $PSScriptRoot '..\..\..\Fixtures\NitpickStubFixture\NitpickStubFixture.psm1'
+    $null = New-NitpickModuleStub -Name $FixtureModule -Path $script:FunctionStub -ErrorAction Stop
+
     <#
     .SYNOPSIS
         Parses a source fixture and invokes the command invocation producer.
@@ -110,6 +114,103 @@ Describe 'Test-InvalidCommandInvocation' {
         @{ Source = 'Unrelated-Command' }
     ) {
         @(Invoke-InvalidCommandRule -Source $Source) | Should -HaveCount 0
+    }
+
+    It 'reports an unknown named parameter in <Source>' -ForEach @(
+        @{ Source = 'Get-NitpickFixtureStatus -Bogus value' }
+        @{ Source = 'Get-NitpickFixtureStatus -Debug -Bogus' }
+        @{ Source = 'NitpickStubFixture\Get-NitpickFixtureStatus -Bogus:value' }
+    ) {
+        $Findings = @(Invoke-InvalidCommandRule -Source $Source -StubPath $script:FunctionStub)
+        $Findings | Should -HaveCount 1
+        $Findings[0].RuleId | Should -Be 'Nitpick/InvalidCommandInvocation'
+        $Findings[0].Severity | Should -Be 'Warning'
+        $Findings[0].Message | Should -Match 'Bogus.*configured stub'
+        $Findings[0].ViolationExtent.Text | Should -Match '^-Bogus'
+        $Findings[0].Corrections | Should -BeNullOrEmpty
+    }
+
+    It 'does not report an unknown parameter for <Source>' -ForEach @(
+        @{ Source = 'Get-NitpickFixtureStatus -ErrorAction Stop' }
+        @{ Source = 'Get-NitpickFixtureStatus -EA Stop' }
+        @{ Source = 'Get-NitpickFixtureStatus -ErrorA Stop' }
+        @{ Source = 'Get-NitpickFixtureStatus -Error Stop' }
+        @{ Source = 'Get-NitpickFixtureStatus -ErrorAction -Bogus' }
+        @{ Source = 'Get-NitpickFixtureStatus -Bogus @arguments' }
+        @{ Source = 'Get-NitpickFixtureStatus @arguments -Bogus' }
+        @{ Source = '1 | Get-NitpickFixtureStatus -Bogus' }
+        @{ Source = 'Get-NitpickFixtureStatus --% -Bogus' }
+        @{ Source = 'Get-NitpickFixtureStatus -- -Bogus' }
+        @{ Source = 'Get-NitpickFixtureGreeting -Bogus value' }
+        @{ Source = 'Get-NitpickFixtureDynamic -Detail value' }
+        @{ Source = 'Get-NitpickFixtureDynamic -Bogus value' }
+        @{ Source = 'function Get-NitpickFixtureStatus {}; Get-NitpickFixtureStatus -Bogus' }
+    ) {
+        @(Invoke-InvalidCommandRule -Source $Source -StubPath $script:FunctionStub) | Should -HaveCount 0
+    }
+
+    It 'does not report unknown parameters for cmdlets or older stubs' {
+        @(Invoke-InvalidCommandRule -Source 'Get-Command -Bogus' -StubPath $script:CoreStub) |
+            Should -HaveCount 0
+        @(Invoke-InvalidCommandRule -Source 'Test-Example -Unknown value') | Should -HaveCount 0
+    }
+
+    It 'does not report unknown parameters when remaining-arguments metadata is <Case>' -ForEach @(
+        @{ Case = 'true'; Value = $true }
+        @{ Case = 'unknown'; Value = $null }
+        @{ Case = 'not a boolean'; Value = 'false' }
+    ) {
+        $Records = @(Get-Content -LiteralPath $script:FunctionStub -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Status = $Records | Where-Object Name -eq 'Get-NitpickFixtureStatus'
+        $Status.Parameters[0].ParameterSets[0].ValueFromRemainingArguments = $Value
+        $Path = Join-Path $TestDrive "remaining-$Case.json"
+        [System.IO.File]::WriteAllText($Path, (ConvertTo-Json -InputObject $Records -Depth 10))
+
+        @(Invoke-InvalidCommandRule -Source 'Get-NitpickFixtureStatus -Bogus' -StubPath $Path) |
+            Should -HaveCount 0
+    }
+
+    It 'does not report unknown parameters for a real remaining-arguments function' {
+        $ModulePath = Join-Path $TestDrive 'NitpickRemainingFixture.psm1'
+        @'
+function Get-RemainingFixture {
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments)] [object[]] $Remaining)
+}
+Export-ModuleMember -Function Get-RemainingFixture
+'@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
+        $Path = Join-Path $TestDrive 'remaining-real.json'
+        $null = New-NitpickModuleStub -Name $ModulePath -Path $Path -ErrorAction Stop
+
+        @(Invoke-InvalidCommandRule -Source 'Get-RemainingFixture -Bogus value' -StubPath $Path) |
+            Should -HaveCount 0
+    }
+
+    It 'does not report unknown parameters when a function capability is unknown' {
+        $Records = @(Get-Content -LiteralPath $script:FunctionStub -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Status = $Records | Where-Object Name -eq 'Get-NitpickFixtureStatus'
+        $Status.HasDynamicParameterBlock = $null
+        $Path = Join-Path $TestDrive 'unknown-capability.json'
+        [System.IO.File]::WriteAllText($Path, (ConvertTo-Json -InputObject $Records -Depth 10))
+
+        @(Invoke-InvalidCommandRule -Source 'Get-NitpickFixtureStatus -Bogus' -StubPath $Path) |
+            Should -HaveCount 0
+    }
+
+    It 'honors traversal and suppression for unknown-parameter findings' {
+        $Source = 'function Invoke-Example { Get-NitpickFixtureStatus -Bogus }'
+        @(Invoke-InvalidCommandRule -Source $Source -StubPath $script:FunctionStub) | Should -HaveCount 0
+        @(Invoke-InvalidCommandRule -Source $Source -StubPath $script:FunctionStub -Recurse $true) |
+            Should -HaveCount 1
+
+        $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{ StubPath = $script:FunctionStub } } }
+        $Findings = @(Start-Nitpicking -Script 'Get-NitpickFixtureStatus -Bogus' -ConfigData $Config `
+            -IncludeRule Nitpick/InvalidCommandInvocation -Output Object -NoSummary)
+        $Findings | Should -HaveCount 1
+        $Findings[0].RuleId | Should -Be 'Nitpick/InvalidCommandInvocation'
+        $Source = 'Get-NitpickFixtureStatus -Bogus # nitpick disable-line Nitpick/InvalidCommandInvocation'
+        @(Start-Nitpicking -Script $Source -ConfigData $Config `
+            -IncludeRule Nitpick/InvalidCommandInvocation -Output Object -NoSummary) | Should -HaveCount 0
     }
 
     It 'still recognizes a qualified command when a local function shadows its name' {

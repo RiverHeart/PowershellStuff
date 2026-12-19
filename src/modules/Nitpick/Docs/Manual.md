@@ -572,8 +572,7 @@ The nullable binding flags distinguish unknown from explicitly true or false.
 For functions, `IsAdvancedFunction` records whether advanced binding is enabled,
 and `HasDynamicParameterBlock` records whether the function has a `dynamicparam`
 block. These fields are null for cmdlets or when unavailable, and absent in older
-stubs; neither case proves that dynamic parameters cannot occur. This metadata
-does not yet change rule behavior.
+stubs; neither case proves that dynamic parameters cannot occur.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
@@ -586,7 +585,8 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks.
 
 - **InvalidCommandInvocation** checks a generated command stub for calls that
-  appear to omit mandatory parameters. Configure the explicit stub path:
+  appear to omit mandatory parameters or use unknown named parameters.
+  Configure the explicit stub path:
 
   ```powershell
   Start-Nitpicking -Script 'Test-ModuleManifest' `
@@ -616,11 +616,16 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   which is an error. Invalid or missing stubs are errors. It matches
   unambiguous command names, module-qualified names, and aliases, and considers
   named arguments, parameter sets, and a conservative count of positional
-  arguments. Incoming pipeline input, splatting, unknown or ambiguous parameter
-  names, and stop-parsing syntax are excluded. Statically declared functions
+  arguments. Unknown named parameters are reported only for advanced functions
+  known to have no dynamic parameter block or remaining-arguments binding.
+  Cmdlets, ordinary functions, and incomplete or older capability metadata are
+  excluded from that check. Incoming pipeline input, splatting, ambiguous
+  parameter names, the end-of-parameters marker, and stop-parsing syntax are
+  excluded. Statically declared functions
   and simple alias definitions can shadow unqualified names; dynamic command
   resolution, dynamic parameters, and `$PSDefaultParameterValues` are not
-  determined. A finding is an intent warning, not proof the runtime call will
+  determined. Stubs can be stale; verify the call and refresh the stub when
+  necessary. A finding is an intent warning, not proof the runtime call will
   fail or prompt. No automatic correction is offered.
 
 - **AssignmentWithoutSuccessOutput** reports direct assignments from `[void]`
