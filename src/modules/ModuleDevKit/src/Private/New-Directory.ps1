@@ -19,6 +19,7 @@
 #>
 function New-Directory {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void], [System.IO.DirectoryInfo])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]

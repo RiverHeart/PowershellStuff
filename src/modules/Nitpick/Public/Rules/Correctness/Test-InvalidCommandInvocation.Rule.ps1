@@ -1,0 +1,360 @@
+using namespace System.Collections
+using namespace System.Collections.Generic
+using namespace System.Management.Automation
+using namespace System.Management.Automation.Language
+
+<#
+.SYNOPSIS
+    Detects command invocations that appear to omit mandatory parameters.
+
+.DESCRIPTION
+    Uses an explicitly configured or cached command stub to examine known commands without
+    importing the analyzed command's module. Calls with uncertain binding, such
+    as splatting or incoming pipeline input, are excluded. Runtime defaults and
+    command shadowing can affect the actual invocation.
+
+.PARAMETER ScriptBlockAst
+    The parsed target to inspect.
+
+.PARAMETER Context
+    RuleSettings.StubPath identifies the command metadata JSON file and takes
+    precedence over ModuleName, ModuleVersion, and CacheDirectory settings.
+    Otherwise ModuleName selects a cached stub, optionally with ModuleVersion
+    and CacheDirectory.
+    RuleBehavior.SearchNestedScriptBlocks controls traversal.
+
+.PARAMETER Details
+    Returns rule metadata instead of findings.
+
+.EXAMPLE
+    Test-InvalidCommandInvocation -ScriptBlockAst { Test-ModuleManifest }.Ast -Context @{
+        RuleSettings = @{ StubPath = '.\Core.json' }
+    }
+
+    Reports an apparently missing mandatory parameter when Core.json is a stub
+    generated for Microsoft.PowerShell.Core.
+#>
+function Test-InvalidCommandInvocation {
+    [CmdletBinding(DefaultParameterSetName = 'ScriptBlockAst')]
+    [OutputType('NitpickFinding', 'PSCustomObject')]
+    param(
+        [Parameter(Mandatory, ParameterSetName = 'ScriptBlockAst')]
+        [ValidateNotNullOrEmpty()]
+        [ScriptBlockAst] $ScriptBlockAst,
+
+        [Parameter(ParameterSetName = 'ScriptBlockAst')]
+        [IDictionary] $Context,
+
+        [Parameter(Mandatory, ParameterSetName = 'Details')]
+        [switch] $Details
+    )
+
+    $Command = $PSCmdlet.MyInvocation.MyCommand
+    $RuleName = $Command.Noun
+    $RuleId = "Nitpick/$RuleName"
+    $Schema = @{
+        StubPath = @{ Type = 'String'; Default = '' }
+        ModuleName = @{ Type = 'String'; Default = '' }
+        ModuleVersion = @{ Type = 'String'; Default = '' }
+        CacheDirectory = @{ Type = 'String'; Default = '' }
+    }
+
+    $Metadata = [pscustomobject]@{
+        Name = $RuleName
+        CommandName = $Command.Name
+        Category = 'Correctness'
+        Description = 'Detects known command invocations that appear to omit mandatory parameters.'
+        Severity = 'Warning'
+        Explanation = 'A mandatory parameter may be missing. Verify the call, the active parameter set, and runtime parameter defaults.'
+        Settings = $Schema
+        Applicability = {
+            param([IDictionary] $Context)
+
+            return [bool] ($Context.RuleSettings.StubPath -ne '' -or
+                $Context.RuleSettings.ModuleName -ne '' -or
+                $Context.RuleSettings.ModuleVersion -ne '' -or
+                $Context.RuleSettings.CacheDirectory -ne '')
+        }
+    }
+
+    if ($Details) {
+        Write-Output $Metadata
+        return
+    }
+
+    $Settings = if ($null -ne $Context -and $Context.Contains('RuleSettings')) {
+        $Context.RuleSettings
+    } else {
+        @{}
+    }
+
+    $Schema = ConvertTo-NitpickRuleSettingsSchema `
+        -Settings $Schema `
+        -RuleId $RuleId
+
+    $Effective = ConvertTo-NitpickEffectiveRuleSettings `
+        -Schema $Schema `
+        -Values $Settings `
+        -RuleId $RuleId `
+        -ErrorAction Stop
+
+    if ($Effective.StubPath -ne '') {
+        $StubPath = $Effective.StubPath
+    } else {
+        if ($Effective.ModuleName -eq '') {
+            throw "Set RuleSettings.StubPath or RuleSettings.ModuleName to a command metadata stub for '$RuleId'."
+        }
+
+        $Lookup = @{ Name = $Effective.ModuleName; ErrorAction = 'Stop' }
+        if ($Effective.ModuleVersion -ne '') {
+            try {
+                $Lookup.Version = [version] $Effective.ModuleVersion
+            } catch {
+                throw "RuleSettings.ModuleVersion must be a valid module version for '$RuleId'."
+            }
+        }
+
+        if ($Effective.CacheDirectory -ne '') {
+            $Lookup.CacheDirectory = $Effective.CacheDirectory
+        }
+
+        $StubPath = (Get-NitpickModuleStub @Lookup).FullName
+    }
+
+    $Records = Read-NitpickModuleStub -Path $StubPath -ErrorAction Stop
+    $Index = @{}
+
+    foreach ($Record in $Records) {
+        $Names = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        [void] $Names.Add($Record.Name)
+        [void] $Names.Add("$($Record.ModuleName)\$($Record.Name)")
+
+        foreach ($Alias in $Record.Aliases) { [void] $Names.Add($Alias) }
+
+        foreach ($Name in $Names) {
+            if (-not $Index.ContainsKey($Name)) {
+                $Index[$Name] = [List[object]]::new()
+            }
+
+            $Index[$Name].Add($Record)
+        }
+    }
+
+    $Shadowed = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $Definitions = $ScriptBlockAst.FindAll({
+        param($Node)
+
+        $Node -is [FunctionDefinitionAst]
+    }, $true)
+
+    foreach ($Definition in $Definitions) {
+        [void] $Shadowed.Add(($Definition.Name -replace '^(?:global|local|script|private):', ''))
+    }
+
+    $UnknownAlias = $false
+    $AliasCommands = $ScriptBlockAst.FindAll({
+        param($Node)
+
+        $Node -is [CommandAst] -and
+        $Node.GetCommandName() -in 'Set-Alias', 'New-Alias', 'sal', 'nal'
+    }, $true)
+
+    foreach ($AliasCommand in $AliasCommands) {
+        $Elements = $AliasCommand.FindAll({
+            param($Node)
+
+            $Node -is [StringConstantExpressionAst] -or
+            $Node -is [VariableExpressionAst] -or
+            $Node -is [ExpandableStringExpressionAst] -or
+            $Node -is [SubExpressionAst]
+        }, $false)
+
+        foreach ($Element in $Elements) {
+            if ($Element -is [StringConstantExpressionAst]) {
+                [void] $Shadowed.Add($Element.Value)
+            } else {
+                $UnknownAlias = $true
+            }
+        }
+    }
+
+    $AliasItems = $ScriptBlockAst.FindAll({
+        param($Node)
+
+        $Node -is [CommandAst] -and $Node.GetCommandName() -in 'Set-Item', 'New-Item', 'si', 'ni'
+    }, $true)
+
+    foreach ($AliasItem in $AliasItems) {
+        $Paths = $AliasItem.FindAll({
+            param($Node)
+
+            $Node -is [StringConstantExpressionAst] -and $Node.Value -match '^alias:\\?(.+)$'
+        }, $false)
+
+        foreach ($Path in $Paths) {
+            $AliasName = $Path.Value -replace '^alias:\\?', ''
+
+            if ([WildcardPattern]::ContainsWildcardCharacters($AliasName)) {
+                $UnknownAlias = $true
+            } else {
+                [void] $Shadowed.Add($AliasName)
+            }
+        }
+    }
+
+    $Behavior = $Context.RuleBehavior
+    $ShouldRecurse =
+        if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
+        else { $Behavior.SearchNestedScriptBlocks }
+
+    $Invocations = $ScriptBlockAst.FindAll({
+        param($Node)
+        $Node -is [CommandAst]
+    }, $ShouldRecurse)
+
+    foreach ($Invocation in $Invocations) {
+        $Name = $Invocation.GetCommandName()
+
+        if (-not $Name -or $Invocation.InvocationOperator -ne [TokenKind]::Unknown -or
+            -not $Index.ContainsKey($Name) -or $Index[$Name].Count -ne 1
+        ) {
+            continue
+        }
+
+        if ($Name -notlike '*\*' -and ($UnknownAlias -or $Shadowed.Contains($Name))) {
+            continue
+        }
+
+        $Pipeline = $Invocation.Parent
+
+        if ($Pipeline -is [PipelineAst] -and
+            -not [object]::ReferenceEquals($Pipeline.PipelineElements[0], $Invocation)
+        ) {
+            continue
+        }
+
+        if (@($Invocation.CommandElements | Where-Object {
+            $_ -is [StringConstantExpressionAst] -and $_.Extent.Text -eq '--%'
+        }).Count -gt 0) {
+            continue
+        }
+
+        $Record = $Index[$Name][0]
+        $Supplied = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $PositionalCount = 0
+        $Uncertain = $false
+
+        for ($i = 1; $i -lt $Invocation.CommandElements.Count; $i++) {
+            $Element = $Invocation.CommandElements[$i]
+            if ($Element -is [VariableExpressionAst] -and $Element.Splatted) {
+                $Uncertain = $true
+                break
+            }
+
+            if ($Element -isnot [CommandParameterAst]) {
+                if ($Element -isnot [ExpressionAst]) { $Uncertain = $true; break }
+                $PositionalCount++
+                continue
+            }
+
+            $Matches = @(
+                foreach ($Parameter in $Record.Parameters) {
+                    if ($Parameter.Name -ieq $Element.ParameterName -or
+                        $Element.ParameterName -in $Parameter.Aliases
+                    ) {
+                        Write-Output $Parameter
+                    }
+                }
+            )
+
+            if ($Matches.Count -eq 0) {
+                $Matches = @(
+                    foreach ($Parameter in $Record.Parameters) {
+                        $Candidates = @($Parameter.Name) + @($Parameter.Aliases)
+
+                        foreach ($Candidate in $Candidates) {
+                            if ($Candidate.StartsWith($Element.ParameterName, [StringComparison]::OrdinalIgnoreCase)) {
+                                Write-Output $Parameter
+                                break
+                            }
+                        }
+                    }
+                )
+            }
+
+            if ($Matches.Count -ne 1 -or -not $Matches[0].TypeName -or
+                -not $Supplied.Add($Matches[0].Name)
+            ) {
+                $Uncertain = $true
+                break
+            }
+
+            $IsSwitch = $Matches[0].TypeName -eq 'System.Management.Automation.SwitchParameter'
+            if (-not $IsSwitch -and $null -eq $Element.Argument) {
+                $i++
+
+                if ($i -ge $Invocation.CommandElements.Count -or
+                    $Invocation.CommandElements[$i] -isnot [ExpressionAst] -or
+                    ($Invocation.CommandElements[$i] -is [VariableExpressionAst] -and
+                        $Invocation.CommandElements[$i].Splatted)
+                ) {
+                    $Uncertain = $true
+                    break
+                }
+            }
+        }
+
+        if ($Uncertain) { continue }
+
+        $SetNames = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+
+        foreach ($Parameter in $Record.Parameters) {
+            foreach ($Binding in $Parameter.ParameterSets) {
+                [void] $SetNames.Add($Binding.ParameterSetName)
+            }
+        }
+
+        $ViableSets = 0
+        $PossiblyComplete = $false
+
+        foreach ($SetName in $SetNames) {
+            $Available = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $MissingCount = 0
+
+            foreach ($Parameter in $Record.Parameters) {
+                foreach ($Binding in $Parameter.ParameterSets) {
+                    if ($Binding.ParameterSetName -ine $SetName) { continue }
+
+                    [void] $Available.Add($Parameter.Name)
+
+                    if ($Binding.IsMandatory -eq $true -and -not $Supplied.Contains($Parameter.Name)) {
+                        $MissingCount++
+                    }
+                }
+            }
+
+            if (@($Supplied | Where-Object { -not $Available.Contains($_) }).Count -gt 0) {
+                continue
+            }
+
+            $ViableSets++
+
+            if ($MissingCount -le $PositionalCount) {
+                $PossiblyComplete = $true
+                break
+            }
+        }
+
+        if ($ViableSets -eq 0 -or $PossiblyComplete) { continue }
+
+        $FilePath = if ($Invocation.Extent.File) { $Invocation.Extent.File } else { '<ScriptBlock>' }
+
+        New-NitpickFinding `
+            -RuleId $RuleId `
+            -Message "Command '$Name' appears to be missing mandatory parameters; verify the call and runtime parameter defaults." `
+            -ViolationExtent $Invocation.CommandElements[0].Extent `
+            -Severity $Metadata.Severity `
+            -ScriptPath $FilePath `
+            -Explanation $Metadata.Explanation
+    }
+}

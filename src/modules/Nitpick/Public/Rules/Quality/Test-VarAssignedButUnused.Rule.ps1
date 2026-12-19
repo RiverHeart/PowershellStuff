@@ -12,6 +12,9 @@ using namespace System.Management.Automation.Language
     shared scopes are excluded because their assignment alone is not evidence
     that they are unused.
 
+    In files ending in Tests.ps1, assignments inside
+    Pester lifecycle blocks are excluded because the blocks share test state.
+
 .NOTES
     So named because a broader name like `UnusedVar` could also imply:
 
@@ -143,6 +146,37 @@ function Test-VarAssignedButUnused {
             $VariablePath.IsScript
         ) {
             continue
+        }
+
+        # Skip assignments in Pester lifecycle blocks within test files
+        if ($Variable.Extent.File -and
+            $Variable.Extent.File.EndsWith('Tests.ps1', [StringComparison]::OrdinalIgnoreCase)
+        ) {
+            $Ancestor = $Variable.Parent
+            $InPesterLifecycle = $false
+
+            while ($null -ne $Ancestor) {
+                if ($Ancestor -is [ScriptBlockAst] -and
+                    $Ancestor.Parent -is [ScriptBlockExpressionAst]
+                ) {
+                    $Invocation = $Ancestor.Parent.Parent
+
+                    if ($Invocation -is [CommandParameterAst]) {
+                        $Invocation = $Invocation.Parent
+                    }
+
+                    if ($Invocation -is [CommandAst] -and
+                        $Invocation.GetCommandName() -match '^(?:Pester\\)?(?:BeforeAll|BeforeEach|AfterAll|AfterEach)$'
+                    ) {
+                        $InPesterLifecycle = $true
+                        break
+                    }
+                }
+
+                $Ancestor = $Ancestor.Parent
+            }
+
+            if ($InPesterLifecycle) { continue }
         }
 
         $VariableName = & $GetVariableName $Variable

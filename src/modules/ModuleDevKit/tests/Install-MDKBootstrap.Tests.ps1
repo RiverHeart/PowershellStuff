@@ -92,7 +92,7 @@ Describe 'Install-MDKBootstrap' {
         }
         Get-Content -LiteralPath (Join-Path $InstallPath 'custom.txt') | Should -Be 'keep'
         (Get-Content -LiteralPath (Join-Path $InstallPath 'MDKBootstrap.psm1') -Raw) |
-            Should -Match 'function Init-LocalDev'
+            Should -Match 'function Initialize-LocalDev'
     }
 
     It 'honors WhatIf without writing files' {

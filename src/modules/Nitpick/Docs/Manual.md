@@ -13,6 +13,7 @@ The thing you hoped you've never have to read.
 * [Guided navigation](#guided-navigation)
 * [Source-oriented rules](#source-oriented-rules)
 * [Standalone finding identity](#standalone-finding-identity)
+* [Command metadata snapshots](#command-metadata-snapshots)
 * [Built-in Rules](#built-in-rules)
 
 ## Project syntax policy
@@ -150,7 +151,7 @@ are excluded from the run. Unknown rules, misspelled setting names, malformed
 schemas, and invalid or out-of-range values are errors. No second configuration
 file or automatic discovery is used.
 
-Rule authors declare integer settings through command `-Details` metadata or
+Rule authors declare integer or string settings through command `-Details` metadata or
 `New-Nitpick`/`Register-Nitpick -Settings`. A declaration requires `Type` and
 `Default`, and may specify `Minimum` and `Maximum`:
 
@@ -169,6 +170,9 @@ decimals, floating-point values, and out-of-range values are rejected. Each
 predicate and producer receives only that descriptor's validated effective
 settings in `Context.RuleSettings`, including defaults. The predicate and
 producer receive independent context copies.
+
+String settings use `Type = 'String'` and a string `Default`. They accept only
+strings and do not support `Minimum` or `Maximum`.
 
 Direct descriptor callers can override settings without a PSD1:
 
@@ -505,9 +509,114 @@ External DiagnosticRecord-only scaffolds are not native producers and remain unc
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
+## Command metadata snapshots
+
+`NitpickCommandMetadata` models command metadata independently of a live
+`CommandInfo`. Its `Parameters` contain `NitpickCommandParameterMetadata`
+records, each with `NitpickCommandParameterBinding` records for individual
+parameter sets. The records contain only data.
+
+Create a JSON array of command snapshots for an installed module or the core
+snap-in with:
+
+```powershell
+New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path .\Core.json
+```
+
+For a module outside `PSModulePath`, supply its manifest or module file path to
+`-Name`, for example `-Name .\Example\Example.psd1`. Relative paths resolve
+from the caller's PowerShell location. Cached stub refresh currently accepts
+module names only.
+
+The destination's parent directory must exist. Existing files are protected
+unless `-Force` is supplied; `-WhatIf` does not perform discovery or write a
+file. Discovery runs in a separate runspace and may import trusted modules and
+execute their initialization or dynamic metadata code. This is isolation from
+the calling session, not a security sandbox. The stub captures exported cmdlets
+and functions but excludes dynamic parameters. Commands re-exported from nested
+modules are attributed to the module being stubbed. Function records include
+their actual source file and starting line when available; dynamically created
+functions may not have a source file. Source line numbers for binary cmdlets are unavailable.
+Stub generation does not analyze scripts.
+
+To create or refresh a cached stub, run:
+
+```powershell
+$Stub = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core
+```
+
+By default, the cache is `$HOME\.cache\nitpick`; use `-CacheDirectory` to
+choose another filesystem directory. The returned file identifies the module
+version and PowerShell edition and version. Refresh first generates and
+validates a temporary stub, then uses Persist to lock and atomically replace
+the cached file. Persist retains a `.lock` file for each cached item.
+`-WhatIf` does not
+perform discovery or create files. Cache refresh is explicit and has the same
+module-code execution risks as stub generation. Locate a validated existing
+snapshot without discovering or importing the module:
+
+```powershell
+Get-NitpickModuleStub -Name Microsoft.PowerShell.Core
+```
+
+Lookup uses the current PowerShell edition and full version. If multiple module
+versions match, specify `-Version`; a missing or invalid stub is an error
+with refresh guidance. Lookup does not create or refresh the cache.
+
+Nullable values represent information that is not available. In particular,
+`StartLine` can be unknown for a binary command, and a null `ValidateSet`
+means no literal set was captured, not that no validation exists. A null
+`Position` does not prove a parameter is non-positional. A null collection
+means it was not captured; an empty collection means it was captured as empty.
+The nullable binding flags distinguish unknown from explicitly true or false.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Built-in rules
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
+
+- **VarAssignedButUnused** excludes assignments within Pester `BeforeAll`,
+  `BeforeEach`, `AfterAll`, and `AfterEach` blocks in files whose names end in
+  `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks.
+
+- **InvalidCommandInvocation** checks a generated command stub for calls that
+  appear to omit mandatory parameters. Configure the explicit stub path:
+
+  ```powershell
+  Start-Nitpicking -Script 'Test-ModuleManifest' `
+      -IncludeRule Nitpick/InvalidCommandInvocation `
+      -ConfigData @{
+          Rules = @{
+              'Nitpick/InvalidCommandInvocation' = @{ StubPath = 'C:\stubs\Core.json' }
+          }
+      }
+  ```
+
+  Relative paths resolve from the current PowerShell location. Without a stub
+  path, configure a cached stub instead:
+
+  ```powershell
+  $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{
+      ModuleName = 'Microsoft.PowerShell.Core'
+      # ModuleVersion = '7.0.0.0' # required when multiple versions match
+      # CacheDirectory = 'C:\stubs\cache'
+  } } }
+  Start-Nitpicking -Script 'Test-ModuleManifest' -ConfigData $Config `
+      -IncludeRule Nitpick/InvalidCommandInvocation
+  ```
+
+  `StubPath` takes precedence over cache settings. Without either `StubPath` or
+  `ModuleName` the rule is inapplicable unless other cache settings are supplied,
+  which is an error. Invalid or missing stubs are errors. It matches
+  unambiguous command names, module-qualified names, and aliases, and considers
+  named arguments, parameter sets, and a conservative count of positional
+  arguments. Incoming pipeline input, splatting, unknown or ambiguous parameter
+  names, and stop-parsing syntax are excluded. Statically declared functions
+  and simple alias definitions can shadow unqualified names; dynamic command
+  resolution, dynamic parameters, and `$PSDefaultParameterValues` are not
+  determined. A finding is an intent warning, not proof the runtime call will
+  fail or prompt. No automatic correction is offered.
 
 - **AssignmentWithoutSuccessOutput** reports direct assignments from `[void]`
   casts, success-stream file redirections (including `$null`), and the built-in

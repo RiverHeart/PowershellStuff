@@ -51,7 +51,10 @@ PowerShellHostVersion = '5.1'
 # ProcessorArchitecture = ''
 
 # Modules that must be imported into the global environment prior to importing this module
-RequiredModules = @('AstEditor')
+RequiredModules = @(
+    'AstEditor',
+    @{ ModuleName = 'Persist'; ModuleVersion = '0.2.0' }
+)
 
 # Assemblies that must be loaded prior to importing this module
 # RequiredAssemblies = @()
@@ -70,23 +73,29 @@ FormatsToProcess = @('Nitpick.format.ps1xml')
 
 # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
 FunctionsToExport = @(
+    # Helpers
     'Complete-NitpickCategory'
-    'Find-Nitpick'
+    'Complete-NitpickModule'
     'Find-NitpickAstNode'
-    'Get-Nitpick'
     'Import-ScriptBlockAst'
-    'Invoke-Nitpick'
-    'New-Nitpick'
-    'New-NitpickTemplate'
-    'New-NitpickConfiguration'
+    'New-NitpickFinding'
     'New-NitpickCorrection'
     'New-NitpickCorrectionResult'
-    'New-NitpickFinding'
-    'New-Rule'
+
+    # Interface
+    'Find-Nitpick'
+    'Get-Nitpick'
+    'Get-NitpickModuleStub'
+    'Invoke-Nitpick'
+    'New-Nitpick'
+    'New-NitpickConfiguration'
+    'New-NitpickModuleStub'
+    'New-NitpickTemplate'
     'Register-Nitpick'
     'Resolve-NitpickCorrectionProposal'
     'Start-Nitpicking'
     'Unregister-Nitpick'
+    'Update-NitpickModuleStub'
 
     # Rules
     'Test-ArrayShapeLostThroughControlFlow'
@@ -101,6 +110,7 @@ FunctionsToExport = @(
     'Test-EmptyCatchBlock'
     'Test-EmptyCollectionMemberAccess'
     'Test-IdenticalComparisonOperands'
+    'Test-InvalidCommandInvocation'
     'Test-MisleadingBreakContinueContext'
     'Test-MisleadingBooleanConversion'
     'Test-PossibleNullItemFromIndexedLookup'
@@ -190,6 +200,13 @@ FileList = @(
     'Private/ModuleResolution/Resolve-NitpickModuleSource.ps1'
     'Private/ModuleResolution/Test-NitpickModulePathShape.ps1'
 
+    # Private/ModuleStubbing
+    'Private/ModuleStubbing/ConvertTo-NitpickModuleStubName.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleMetadata.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleStubNameParts.ps1'
+    'Private/ModuleStubbing/Get-NitpickModuleStubNamePattern.ps1'
+    'Private/ModuleStubbing/Read-NitpickModuleStub.ps1'
+
     # Private/Settings
     'Private/Settings/ConvertTo-NitpickEffectiveRuleSettings.ps1'
     'Private/Settings/ConvertTo-NitpickInt32SettingValue.ps1'
@@ -216,6 +233,11 @@ FileList = @(
     'Public/Interface/Start-Nitpicking.ps1'
     'Public/Interface/Unregister-Nitpick.ps1'
 
+    # Public/ModuleStubbing
+    'Public/ModuleStubbing/Get-NitpickModuleStub.ps1'
+    'Public/ModuleStubbing/New-NitpickModuleStub.ps1'
+    'Public/ModuleStubbing/Update-NitpickModuleStub.ps1'
+
     # Public/Rules
     'Public/Rules/Compatibility/7.0/Test-AvoidUnsupportedTernarySyntax.Rule.ps1'
     'Public/Rules/Correctness/Test-ArrayShapeLostThroughControlFlow.Rule.ps1'
@@ -224,6 +246,7 @@ FileList = @(
     'Public/Rules/Correctness/Test-CollectionMutationDuringEnumeration.Rule.ps1'
     'Public/Rules/Correctness/Test-EmptyCollectionMemberAccess.Rule.ps1'
     'Public/Rules/Correctness/Test-IdenticalComparisonOperands.Rule.ps1'
+    'Public/Rules/Correctness/Test-InvalidCommandInvocation.Rule.ps1'
     'Public/Rules/Correctness/Test-MisleadingBreakContinueContext.Rule.ps1'
     'Public/Rules/Correctness/Test-MisleadingBooleanConversion.Rule.ps1'
     'Public/Rules/Correctness/Test-PossibleNullItemFromIndexedLookup.Rule.ps1'
@@ -260,6 +283,7 @@ PrivateData = @{
             'Test-EmptyCatchBlock'
             'Test-EmptyCollectionMemberAccess'
             'Test-IdenticalComparisonOperands'
+            'Test-InvalidCommandInvocation'
             'Test-MisleadingBreakContinueContext'
             'Test-MisleadingBooleanConversion'
             'Test-PossibleNullItemFromIndexedLookup'
