@@ -1,4 +1,5 @@
 using namespace System.Management.Automation
+using namespace System.Management.Automation.Language
 
 <#
 .SYNOPSIS
@@ -110,6 +111,24 @@ function Get-NitpickModuleMetadata {
             $null
         }
 
+        $IsAdvancedFunction = $null
+        $HasDynamicParameterBlock = $null
+        if ($Command -is [FunctionInfo]) {
+            $IsAdvancedFunction = $Command.CmdletBinding
+            $FunctionAst = $Command.ScriptBlock.Ast
+            $FunctionBody = if ($FunctionAst -is [FunctionDefinitionAst]) {
+                $FunctionAst.Body
+            } elseif ($FunctionAst -is [ScriptBlockAst]) {
+                $FunctionAst
+            } else {
+                $null
+            }
+
+            if ($null -ne $FunctionBody) {
+                $HasDynamicParameterBlock = $null -ne $FunctionBody.DynamicParamBlock
+            }
+        }
+
         $ParameterSets = $Command.ParameterSets
         $Parameters = @(
             foreach ($Entry in @($Command.Parameters.GetEnumerator() | Sort-Object -Property Key)) {
@@ -172,6 +191,8 @@ function Get-NitpickModuleMetadata {
             StartLine = $StartLine
             Aliases = $CommandAliases
             DefaultParameterSet = $Command.DefaultParameterSet
+            IsAdvancedFunction = $IsAdvancedFunction
+            HasDynamicParameterBlock = $HasDynamicParameterBlock
             Parameters = $Parameters
         })
     }

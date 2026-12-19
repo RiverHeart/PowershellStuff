@@ -569,6 +569,11 @@ means no literal set was captured, not that no validation exists. A null
 `Position` does not prove a parameter is non-positional. A null collection
 means it was not captured; an empty collection means it was captured as empty.
 The nullable binding flags distinguish unknown from explicitly true or false.
+For functions, `IsAdvancedFunction` records whether advanced binding is enabled,
+and `HasDynamicParameterBlock` records whether the function has a `dynamicparam`
+block. These fields are null for cmdlets or when unavailable, and absent in older
+stubs; neither case proves that dynamic parameters cannot occur. This metadata
+does not yet change rule behavior.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 

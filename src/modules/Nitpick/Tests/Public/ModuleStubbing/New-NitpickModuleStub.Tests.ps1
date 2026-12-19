@@ -36,17 +36,72 @@ Export-ModuleMember -Function Get-NitpickRunspaceFixture
             $null = New-NitpickModuleStub -Name NitpickStubFixture -Path $Path
             $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
 
-            $Snapshots | Should -HaveCount 2
+            $Snapshots | Should -HaveCount 3
             $Greeting = $Snapshots | Where-Object { $_.Name -eq 'Get-NitpickFixtureGreeting' }
             $Greeting.Parameters | Should -HaveCount 1
             $Greeting.Parameters[0].Name | Should -Be 'Name'
             $Greeting.Parameters[0].Aliases | Should -Contain 'Who'
             $Greeting.Parameters[0].ValidateSet | Should -Contain 'World'
+            $Greeting.IsAdvancedFunction | Should -BeFalse
+            $Greeting.HasDynamicParameterBlock | Should -BeFalse
             $Status = $Snapshots | Where-Object { $_.Name -eq 'Get-NitpickFixtureStatus' }
             $Status | Should -Not -BeNullOrEmpty
-            @($Status.Parameters) | Should -HaveCount 0
+            $Status.IsAdvancedFunction | Should -BeTrue
+            $Status.HasDynamicParameterBlock | Should -BeFalse
+            $Dynamic = $Snapshots | Where-Object { $_.Name -eq 'Get-NitpickFixtureDynamic' }
+            $Dynamic.IsAdvancedFunction | Should -BeTrue
+            $Dynamic.HasDynamicParameterBlock | Should -BeTrue
+            $Dynamic.Parameters.Name | Should -Not -Contain 'Detail'
         } finally {
             $env:PSModulePath = $OriginalModulePath
+        }
+    }
+
+    It 'provides a bindable dynamic parameter in the fixture module' {
+        $ModulePath = (Resolve-Path (Join-Path $PSScriptRoot `
+            '..\..\Fixtures\NitpickStubFixture\NitpickStubFixture.psm1')).Path
+        $Module = Import-Module -Name $ModulePath -PassThru -ErrorAction Stop
+
+        try {
+            NitpickStubFixture\Get-NitpickFixtureDynamic -Detail 'Example' | Should -BeExactly 'Example'
+        } finally {
+            Remove-Module -ModuleInfo $Module -ErrorAction Stop
+        }
+    }
+
+    It 'recognizes dynamic blocks in generated function scriptblocks' {
+        $ModulePath = Join-Path $TestDrive 'NitpickGeneratedDynamic.psm1'
+        @'
+Set-Item Function:\Get-GeneratedDynamic ([scriptblock]::Create(
+    '[CmdletBinding()] param() dynamicparam { [System.Management.Automation.RuntimeDefinedParameterDictionary]::new() }'
+))
+Export-ModuleMember -Function Get-GeneratedDynamic
+'@ | Set-Content -LiteralPath $ModulePath -Encoding UTF8
+        $Path = Join-Path $TestDrive 'generated-dynamic.json'
+
+        $null = New-NitpickModuleStub -Name $ModulePath -Path $Path -ErrorAction Stop
+        $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
+        $Snapshots | Should -HaveCount 1
+        $Snapshots[0].File | Should -BeNullOrEmpty
+        $Snapshots[0].IsAdvancedFunction | Should -BeTrue
+        $Snapshots[0].HasDynamicParameterBlock | Should -BeTrue
+    }
+
+    It 'rejects malformed <Field> capability metadata' -ForEach @(
+        @{ Field = 'IsAdvancedFunction' }
+        @{ Field = 'HasDynamicParameterBlock' }
+    ) {
+        $Record = @{
+            Name = 'Get-Example'; ModuleName = 'Example'; CommandType = 'Function'
+            Aliases = @(); Parameters = @()
+        }
+        $Record[$Field] = 'true'
+        $Path = Join-Path $TestDrive "$Field-invalid.json"
+        $Json = ConvertTo-Json -InputObject @($Record) -Depth 10
+        [System.IO.File]::WriteAllText($Path, $Json)
+
+        InModuleScope Nitpick -Parameters @{ Path = $Path; Field = $Field } {
+            { Read-NitpickModuleStub -Path $Path } | Should -Throw "*'$Field'*"
         }
     }
 
@@ -58,10 +113,11 @@ Export-ModuleMember -Function Get-NitpickRunspaceFixture
         $null = New-NitpickModuleStub -Name $ModulePath -Path $Path -ErrorAction Stop
         $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
 
-        $Snapshots | Should -HaveCount 2
-        $Snapshots.ModuleName | Should -Be @('NitpickStubFixture', 'NitpickStubFixture')
+        $Snapshots | Should -HaveCount 3
+        @($Snapshots | Where-Object ModuleName -ne 'NitpickStubFixture') | Should -HaveCount 0
         $Snapshots.Name | Should -Contain 'Get-NitpickFixtureGreeting'
         $Snapshots.Name | Should -Contain 'Get-NitpickFixtureStatus'
+        $Snapshots.Name | Should -Contain 'Get-NitpickFixtureDynamic'
     }
 
     It 'resolves a relative manifest path from the caller location' {
@@ -84,7 +140,7 @@ Export-ModuleMember -Function Get-NitpickRunspaceFixture
         }
 
         $Snapshots = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json | ForEach-Object { $_ })
-        $Snapshots | Should -HaveCount 2
+        $Snapshots | Should -HaveCount 3
         $Snapshots[0].ModuleName | Should -Be 'RelativeStubFixture'
         $Snapshots[0].ModuleVersion | Should -Be '1.2.3'
     }
@@ -146,6 +202,8 @@ Export-ModuleMember -Function Get-NestedFixture -Alias gnestedfixture
         $Command | Should -Not -BeNullOrEmpty
         $Command.CommandType | Should -Be 'Cmdlet'
         $Command.ModuleName | Should -Be 'Microsoft.PowerShell.Core'
+        $Command.IsAdvancedFunction | Should -Be $null
+        $Command.HasDynamicParameterBlock | Should -Be $null
         $Command.StartLine | Should -BeNullOrEmpty
         $Command.Aliases | Should -Contain 'gcm'
 
@@ -239,6 +297,8 @@ Export-ModuleMember -Function Write-Foo, Write-Generated, Write-Unparameterized 
             $Generated = $Snapshots | Where-Object { $_.Name -eq 'Write-Generated' }
             $Generated.File | Should -BeNullOrEmpty
             $Generated.StartLine | Should -BeNullOrEmpty
+            $Generated.IsAdvancedFunction | Should -BeFalse
+            $Generated.HasDynamicParameterBlock | Should -BeFalse
 
             $Unparameterized = $Snapshots | Where-Object { $_.Name -eq 'Write-Unparameterized' }
             $Unparameterized.File | Should -Be $ModulePath

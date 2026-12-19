@@ -56,6 +56,15 @@ function Read-NitpickModuleStub {
                 throw "Command '$($Record.ModuleName)\$($Record.Name)' of type '$($Record.CommandType)' occurs more than once."
             }
 
+            foreach ($CapabilityName in 'IsAdvancedFunction', 'HasDynamicParameterBlock') {
+                $Capability = $Record.PSObject.Properties[$CapabilityName]
+                if ($null -ne $Capability -and $null -ne $Capability.Value -and
+                    $Capability.Value -isnot [bool]
+                ) {
+                    throw "Command '$($Record.Name)' has invalid '$CapabilityName' metadata."
+                }
+            }
+
             foreach ($Alias in $Record.Aliases) {
                 if ($Alias -isnot [string] -or [string]::IsNullOrWhiteSpace($Alias)) {
                     throw "Command '$($Record.Name)' has an invalid alias."

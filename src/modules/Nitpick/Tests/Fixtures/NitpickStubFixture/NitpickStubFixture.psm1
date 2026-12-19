@@ -30,7 +30,39 @@ function Get-NitpickFixtureGreeting {
     Returns "Ready".
 #>
 function Get-NitpickFixtureStatus {
+    [CmdletBinding()]
+    param()
+
     return 'Ready'
 }
 
-Export-ModuleMember -Function Get-NitpickFixtureGreeting, Get-NitpickFixtureStatus
+<#
+.SYNOPSIS
+    Returns a dynamically supplied detail for the stub fixture.
+
+.EXAMPLE
+    Get-NitpickFixtureDynamic -Detail Example
+
+    Returns "Example".
+#>
+function Get-NitpickFixtureDynamic {
+    [CmdletBinding()]
+    param()
+
+    dynamicparam {
+        $Attributes = [System.Collections.ObjectModel.Collection[System.Attribute]]::new()
+        $Attributes.Add([System.Management.Automation.ParameterAttribute]::new())
+        $Parameter = [System.Management.Automation.RuntimeDefinedParameter]::new(
+            'Detail', [string], $Attributes
+        )
+        $Parameters = [System.Management.Automation.RuntimeDefinedParameterDictionary]::new()
+        $Parameters.Add('Detail', $Parameter)
+        return $Parameters
+    }
+
+    end {
+        return $PSBoundParameters['Detail']
+    }
+}
+
+Export-ModuleMember -Function Get-NitpickFixtureGreeting, Get-NitpickFixtureStatus, Get-NitpickFixtureDynamic

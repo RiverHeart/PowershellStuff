@@ -306,6 +306,8 @@ class NitpickCommandMetadata {
     [Nullable[int]] $StartLine
     [string[]] $Aliases
     [string] $DefaultParameterSet
+    [Nullable[bool]] $IsAdvancedFunction
+    [Nullable[bool]] $HasDynamicParameterBlock
     [NitpickCommandParameterMetadata[]] $Parameters
 }
 
