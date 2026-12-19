@@ -21,6 +21,7 @@
 * [Feature Comparison](#feature-comparison)
 * [Dependencies](#dependencies)
 * [Installation](#installation)
+* [Similar Projects](#similar-projects)
 
 ## Introduction
 
@@ -122,7 +123,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | Criterion | PSScriptAnalyzer | Nitpick | Explanation |
 | :---      | :------: | :--------: | :--- |
 | **Core Language** | C# | PowerShell |  |
-| **Built-In Ruleset** | 75 Rules | 23 Rules |  |
+| **Built-In Ruleset** | 75 Rules | 24 Rules |  |
 | **VSCode Integration** | Yes | Working on it | Unfortunately, I can't integrate Nitpick directly for squigglies but the [Nitpick.ScriptAnalyzer](../Nitpick.ScriptAnalyzer/) module is intended to act as a bridge between Nitpick and ScriptAnalyzer to support this. Nitpick can use the `PowershellEditorServices` module to drive the editor when run from the Powershell Extension terminal with `-FixMode Guided` provided. A VSCode task and keybinding allows for running Nitpick against the current file. |
 | **VSCode Debuggable** | No | Yes | ScriptAnalyzer isn't available from the VSCode Powershell Extension |
 | **Configuration File** | Yes | Yes | See the [Manual](./Docs/Manual.md) for details. |
@@ -136,10 +137,14 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 
 ## Installation
 
-To install Nitpick, run the following command. Because Nitpick depends on [AstEditor](https://github.com/RiverHeart/PowershellStuff/tree/main/src/modules/AstEditor) that module will be installed automatically.
+To install Nitpick, run the following command. Nitpick depends on AstEditor and Persist.
 
 ```
 Install-Module -Name Nitpick -Scope CurrentUser -Repository PSGallery
 ```
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
+## Similar Projects
+
+* [Specter](https://github.com/rjmholt/Specter)

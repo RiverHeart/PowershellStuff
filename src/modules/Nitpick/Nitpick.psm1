@@ -279,6 +279,38 @@ class NitpickSummary {
 # MARK: NP_RULE
 #================
 
+class NitpickCommandParameterBinding {
+    [string] $ParameterSetName
+    [Nullable[bool]] $IsMandatory
+    [Nullable[int]] $Position
+    [Nullable[bool]] $ValueFromPipeline
+    [Nullable[bool]] $ValueFromPipelineByPropertyName
+    [Nullable[bool]] $ValueFromRemainingArguments
+}
+
+class NitpickCommandParameterMetadata {
+    [string] $Name
+    [string] $TypeName
+    [string[]] $Aliases
+    [string[]] $ValidateSet
+    [Nullable[bool]] $ValidateSetIgnoreCase
+    [NitpickCommandParameterBinding[]] $ParameterSets
+}
+
+class NitpickCommandMetadata {
+    [string] $Name
+    [string] $CommandType
+    [string] $ModuleName
+    [string] $ModuleVersion
+    [string] $File
+    [Nullable[int]] $StartLine
+    [string[]] $Aliases
+    [string] $DefaultParameterSet
+    [Nullable[bool]] $IsAdvancedFunction
+    [Nullable[bool]] $HasDynamicParameterBlock
+    [NitpickCommandParameterMetadata[]] $Parameters
+}
+
 class NitpickRuleInvocationResult {
     [string] $Status
     [object[]] $Results

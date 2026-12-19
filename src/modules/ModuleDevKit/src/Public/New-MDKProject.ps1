@@ -71,7 +71,7 @@ function New-MDKProject {
         [ValidateNotNullOrEmpty()]
         [string] $Directory = $PWD,
 
-        [string] $Author = 'Unknown',
+        [string] $Author,
         [string] $Description = '',
         [version] $ModuleVersion = '0.1.0',
 
@@ -107,7 +107,7 @@ function New-MDKProject {
         return
     }
 
-    New-Directory $ProjectRoot
+    $ProjectRootFull = (New-Directory $ProjectRoot -PassThru).FullName
 
     $IsEmpty = $ProjectRoot |
         Get-ChildItem -Force |
@@ -125,13 +125,79 @@ function New-MDKProject {
         )
     }
 
-    New-ModuleManifest `
-        -Path $Manifest `
-        -ModuleVersion $ModuleVersion `
-        -Author $Author `
-        -Description $Description `
-        -RootModule $ModuleFileName `
-        -FileList @("$Name.psd1", $ModuleFileName)
+    $Git = Get-Command git -ErrorAction SilentlyContinue
+
+    # If Git is available, attempt to determine the PublishUri and author information.
+    # This section is a bit messy admittedly, I'll likely refactor it later.
+    # And yes, these are the lengths I will go to just to avoid copy/pasting a couple strings.
+    if ($Git) {
+        $Origins = git -C $ProjectRootFull remote get-url origin 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Verbose "Failed to get origin URL."
+        }
+
+        if ($Origins.Count -gt 1) {
+            # TODO: Prompt the user to select the correct origin.
+            Write-Warning "Multiple origin URLs found. User selection not implemented."
+        } elseif ($Origins.Count -eq 1) {
+            Write-Verbose "Using origin URL: $Origins"
+            $Origin = $Origins
+        }
+
+        if ($Origin) {
+            $Origin = $Origin -replace '\.git$', ''
+            $RepoRoot = Get-GitRepositoryRoot -Path $ProjectRootFull
+
+            if ($RepoRoot -eq $ProjectRootFull) {
+                $ProjectUri = $Origin
+            } else {
+                $DefaultBranch = (git `
+                    -C $ProjectRootFull `
+                    symbolic-ref `
+                    --quiet `
+                    --short refs/remotes/origin/HEAD 2>$null
+                ) -replace 'origin/', ''
+
+                if (-not $DefaultBranch) {
+                    $DefaultBranch = 'main'
+                }
+
+                # Add plus one to account for the path separator between the
+                # repo and project roots.
+                $ProjectRootRelative =
+                    ($ProjectRootFull.Substring($RepoRoot.Length + 1)) -replace '\\', '/'
+
+                # Right now this assumes Github as the remote host. If different hosts
+                # need supported we would have to add switch cases based on the
+                # hostname.
+                $ProjectUri = "$Origin/tree/$DefaultBranch/$ProjectRootRelative"
+            }
+        }
+
+        if (-not $Author) {
+            $Author = git -C $ProjectRootFull config user.name
+            if ($LASTEXITCODE -ne 0) {
+                Write-Verbose "Failed to get author name."
+            }
+        }
+    }
+
+    # Personally, I don't think we should assume the user wants their
+    # computer username as the author by default.
+    if (-not $Author) { $Author = 'Unknown' }
+
+    $ManifestParams = @{
+        Path = $Manifest
+        ModuleVersion = $ModuleVersion
+        Author = $Author
+        Description = $Description
+        RootModule = $ModuleFileName
+        FileList = @("$Name.psd1", $ModuleFileName)
+        PowerShellVersion = $PSVersionTable.PSVersion
+    }
+    if ($Origin) { $ManifestParams.ProjectUri = $ProjectUri }
+
+    New-ModuleManifest @ManifestParams
 
     Copy-Item $ModuleFileTemplate $ModuleFile
     (Get-Content -Raw -Path $ProjectFileTemplate) -replace '__ModuleName__', $Name |

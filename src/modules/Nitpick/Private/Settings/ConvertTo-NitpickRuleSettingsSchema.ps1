@@ -10,8 +10,8 @@ using namespace System.Management.Automation
 .DESCRIPTION
     A rule declares its settings through Details metadata or the New-Nitpick and
     Register-Nitpick -Settings parameter. Each setting must declare
-    Type = 'Integer' and a Default, and may declare Minimum and Maximum. The
-    Default must fall within the declared bounds.
+    Type = 'Integer' or 'String' and a Default. Integer settings may also
+    declare Minimum and Maximum; their default must fall within those bounds.
 
     The schema belongs to the rule descriptor. NitpickRule runs this conversion
     when a descriptor is constructed, so a malformed declaration fails when the
@@ -104,13 +104,26 @@ function ConvertTo-NitpickRuleSettingsSchema {
 
             if (-not $Definition.Contains('Type') -or
                 $Definition.Type -isnot [string] -or
-                $Definition.Type -ine 'Integer'
+                $Definition.Type -notin 'Integer', 'String'
             ) {
-                throw [ArgumentException]::new("setting '$Name' must declare Type = 'Integer'.")
+                throw [ArgumentException]::new("setting '$Name' must declare Type = 'Integer' or 'String'.")
             }
 
             if (-not $Definition.Contains('Default')) {
                 throw [ArgumentException]::new("setting '$Name' must declare a Default.")
+            }
+
+            if ($Definition.Type -ieq 'String') {
+                if ($Definition.Contains('Minimum') -or $Definition.Contains('Maximum')) {
+                    throw [ArgumentException]::new("string setting '$Name' cannot declare Minimum or Maximum.")
+                }
+
+                if ($Definition.Default -isnot [string]) {
+                    throw [ArgumentException]::new("setting '$Name' Default must be a string.")
+                }
+
+                $Schema[$Name] = @{ Type = 'String'; Default = $Definition.Default }
+                continue
             }
 
             $Normalized = @{

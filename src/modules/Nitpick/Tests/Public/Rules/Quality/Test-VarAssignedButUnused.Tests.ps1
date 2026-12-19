@@ -6,12 +6,17 @@ BeforeAll {
     function Invoke-VarAssignedButUnusedRule {
         param(
             [string] $Source,
-            [bool] $Recurse = $false
+            [bool] $Recurse = $false,
+            [string] $FilePath
         )
 
         $Tokens = $null
         $ParseErrors = $null
-        $Ast = [Parser]::ParseInput($Source, [ref] $Tokens, [ref] $ParseErrors)
+        $Ast = if ($FilePath) {
+            [Parser]::ParseInput($Source, $FilePath, [ref] $Tokens, [ref] $ParseErrors)
+        } else {
+            [Parser]::ParseInput($Source, [ref] $Tokens, [ref] $ParseErrors)
+        }
         $ParseErrors | Should -BeNullOrEmpty
         Test-VarAssignedButUnused -ScriptBlockAst $Ast -Context @{
             RuleBehavior = @{ SearchNestedScriptBlocks = $Recurse }
@@ -98,6 +103,65 @@ function Test-Outer {
 
         $Findings | Should -HaveCount 1
         $Findings[0].ViolationExtent.Text | Should -Be '$Inner'
+    }
+
+    It 'excludes assignments in <Block> in a test file' -ForEach @(
+        @{ Block = 'BeforeAll' }
+        @{ Block = 'AfterAll' }
+        @{ Block = 'BeforeEach' }
+        @{ Block = 'AfterEach' }
+        @{ Block = 'Pester\BeforeAll' }
+    ) {
+        $Source = "$Block { `$Shared = 1; & { `$Nested = 2 } }"
+        @(Invoke-VarAssignedButUnusedRule -Source $Source -FilePath 'Example.TESTS.PS1' -Recurse $true) |
+            Should -BeNullOrEmpty
+    }
+
+    It 'retains lifecycle-block findings in <Label>' -ForEach @(
+        @{ Label = 'ordinary script files'; FilePath = 'Example.ps1' }
+        @{ Label = 'in-memory scripts'; FilePath = '' }
+    ) {
+        $Source = 'BeforeAll { $Shared = 1 }; AfterAll { Write-Output $Shared }'
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source -FilePath $FilePath -Recurse $true)
+        $Findings | Should -HaveCount 1
+        $Findings[0].ViolationExtent.Text | Should -Be '$Shared'
+    }
+
+    It 'continues analyzing test bodies, other commands, and top-level assignments' {
+        $Source = @'
+$Top = 1
+BeforeAll -ScriptBlock:{ $Setup = 1 }
+It 'example' { $TestValue = 2 }
+Other\BeforeAll { $Other = 3 }
+'@
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source -FilePath 'Example.Tests.ps1' -Recurse $true)
+        $Findings.ViolationExtent.Text | Should -Be @('$Top', '$TestValue', '$Other')
+    }
+
+    It 'excludes a lifecycle block when it is itself the analysis target' {
+        $Tokens = $null
+        $ParseErrors = $null
+        $Ast = [Parser]::ParseInput('BeforeAll { $Shared = 1 }', 'Example.Tests.ps1',
+            [ref] $Tokens, [ref] $ParseErrors)
+        $Scope = $Ast.Find({
+            param($Node)
+            $Node -is [ScriptBlockExpressionAst]
+        }, $true).ScriptBlock
+
+        @(Test-VarAssignedButUnused -ScriptBlockAst $Scope) | Should -BeNullOrEmpty
+    }
+
+    It 'suppresses lifecycle assignments through coordinated file analysis' {
+        $Path = Join-Path $TestDrive 'Example.Tests.ps1'
+        @'
+BeforeAll { $Shared = 1 }
+Describe 'example' {
+    It 'uses the setup value' { $Shared | Should -Be 1 }
+}
+'@ | Set-Content -LiteralPath $Path -Encoding UTF8
+
+        @(Start-Nitpicking -Path $Path -IncludeRule Nitpick/VarAssignedButUnused `
+            -Output Object -NoSummary) | Should -BeNullOrEmpty
     }
 
     It 'supports metadata, discovery, coordinated identity, and suppression' {

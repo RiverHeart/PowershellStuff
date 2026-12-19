@@ -14,3 +14,5 @@ gitignore
 
 # Ignore lock files
 *.lock
+
+*.example.json

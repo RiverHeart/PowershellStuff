@@ -106,11 +106,19 @@ function ConvertTo-NitpickEffectiveRuleSettings {
             }
 
             $CanonicalName = $CanonicalName[0]
+            $Definition = $Schema[$CanonicalName]
+            if ($Definition.Type -eq 'String') {
+                if ($Values[$Name] -isnot [string]) {
+                    throw [ArgumentException]::new("setting '$CanonicalName' must be a string.")
+                }
+
+                $Effective[$CanonicalName] = $Values[$Name]
+                continue
+            }
+
             $Value = ConvertTo-NitpickInt32SettingValue `
                 -Value $Values[$Name] `
                 -Name "setting '$CanonicalName'"
-
-            $Definition = $Schema[$CanonicalName]
 
             if ($Definition.ContainsKey('Minimum') -and $Value -lt $Definition.Minimum) {
                 throw [ArgumentException]::new(
