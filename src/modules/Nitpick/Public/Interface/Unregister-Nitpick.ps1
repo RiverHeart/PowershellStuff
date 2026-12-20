@@ -24,7 +24,7 @@ function Unregister-Nitpick {
         [string[]] $Id,
 
         [Parameter(ParameterSetName = 'ById')]
-        [ValidateSet('Style', 'Quality', 'Security', 'Performance', 'Maintainability', 'Other')]
+        [ValidateSet('Style', 'Formatting', 'Quality', 'Security', 'Performance', 'Maintainability', 'Other')]
         [string] $Category,
 
         [Parameter(Mandatory, ParameterSetName = 'All')]

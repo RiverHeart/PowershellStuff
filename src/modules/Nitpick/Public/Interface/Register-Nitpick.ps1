@@ -84,7 +84,7 @@ function Register-Nitpick {
         })]
         [object[]] $Callable,
 
-        [ValidateSet('Style', 'Quality', 'Security', 'Performance', 'Maintainability', 'Other')]
+        [ValidateSet('Style', 'Formatting', 'Quality', 'Security', 'Performance', 'Maintainability', 'Other')]
         [string] $Category,
 
         [bool] $EditorEnabled,

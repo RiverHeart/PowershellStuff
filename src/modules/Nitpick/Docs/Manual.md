@@ -5,6 +5,7 @@ The thing you hoped you've never have to read.
 ## Table of Contents
 
 * [Project syntax policy](#project-syntax-policy)
+* [Formatting](#formatting)
 * [Rule modules in configuration](#rule-modules-in-configuration)
 * [In-memory configuration](#in-memory-configuration)
 * [Rule settings and line length](#rule-settings-and-line-length)
@@ -20,6 +21,42 @@ When a pipeline supplies no paths, `Start-Nitpicking` produces no output.
 Supplied paths must still select at least one file after filtering; invoking
 `Start-Nitpicking` without a pipeline or path analyzes the current directory.
 Rule and configuration validation still occurs for an empty pipeline.
+
+## Formatting
+
+Select rules by category with `-Category`; category patterns are case-insensitive,
+support wildcards, and intersect with rule and editor-mode filters. `Formatting`
+is separate from `Style`, which includes syntax preferences.
+
+```powershell
+# Preview formatting changes without writing files.
+Start-Nitpicking -Path .\src -Category Formatting -FixMode Preview
+
+# Apply safe formatting corrections to file targets.
+Start-Nitpicking -Path .\src -Format
+
+# Check which files would be changed.
+Start-Nitpicking -Path .\src -Format -WhatIf
+```
+
+`-Format` selects the `Formatting` category and sets `-FixMode Apply`; it cannot
+be combined with `-Category` or `-FixMode`. It honors normal `ShouldProcess`
+confirmation and applies corrections to in-memory `-Script` targets without
+writing files. Rule exclusions and suppression directives still apply. The
+default file filter remains `*.ps1`.
+
+Formatting includes trailing whitespace, line-length detection, blank lines
+between neighboring statements when either spans multiple lines, and comment
+spacing. Ordinary line comments receive a space after `#`; inline comments require
+at least two spaces before `#`, with each tab in that separator replaced by two
+spaces. Existing extra spaces are preserved. Shebangs, PowerShell directives,
+block comments, comment-based help, and Nitpick suppression directives are left
+unchanged. Existing blank lines are retained, and comments attached to the
+following statement stay with it. Line length is detection-only; `-Format` cannot
+automatically wrap long lines.
+Use `-Category Formatting -FixMode Off` to report without applying changes.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Project syntax policy
 

@@ -47,7 +47,7 @@ function Measure-LineLengthExceeded {
         $Metadata = @{
             Name = $RuleName
             CommandName = $Command.Name
-            Category = 'Style'
+            Category = 'Formatting'
             Description = 'Detects physical lines that exceed a configured length.'
             Severity = 'Information'
             Explanation = 'Physical line length cannot exceed the configured maximum length.'

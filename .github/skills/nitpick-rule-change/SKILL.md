@@ -83,7 +83,7 @@ Metadata must include:
 - `Severity`
 - `Explanation`
 
-Use only supported categories: `Style`, `Quality`, `Security`, `Performance`,
+Use only supported categories: `Style`, `Formatting`, `Quality`, `Security`, `Performance`,
 `Maintainability`, `Correctness`, `Compatibility`, or `Other`.
 
 ## Rule Naming

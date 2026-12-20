@@ -51,6 +51,26 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
         $Rule.Settings.Threshold.Default | Should -Be 11
     }
 
+    It 'filters on registered category metadata after merging descriptors' {
+        Register-Nitpick -Namespace Nitpick -Name TypeTestWithUnaryNot -Source Personal `
+            -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -Category Formatting
+
+        $Rules = InModuleScope Nitpick {
+            Resolve-NitpickEffectiveRuleSet -Category 'Format*' -IncludeRule 'Nitpick/TypeTestWithUnaryNot'
+        }
+
+        $Rules | Should -HaveCount 1
+        $Rules[0].Category | Should -Be 'Formatting'
+    }
+
+    It 'rejects a category that leaves no selected rules' {
+        {
+            InModuleScope Nitpick {
+                Resolve-NitpickEffectiveRuleSet -Category 'Missing*'
+            }
+        } | Should -Throw '*No eligible Nitpick rules remain*category*'
+    }
+
     It 'throws before returning when a same-Id candidate has a different callable' {
         Register-Nitpick -Namespace Nitpick -Name TypeTestWithUnaryNot -Source Personal `
             -Callable { param ($ScriptBlockAst) }

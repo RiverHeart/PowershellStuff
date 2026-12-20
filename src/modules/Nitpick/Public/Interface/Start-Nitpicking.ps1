@@ -48,6 +48,15 @@ using namespace System.Management.Automation.Language
     editor-mode filtering. Unmatched wildcard selectors are allowed, provided at
     least one eligible rule remains.
 
+.PARAMETER Category
+    Selects rules by category using case-insensitive wildcard patterns. Category
+    selection intersects with IncludeRule, ExcludeRule, and EditorMode.
+
+.PARAMETER Format
+    Selects the Formatting category and applies safe corrections. Cannot be
+    combined with Category or FixMode. Use Category and FixMode explicitly to
+    preview formatting changes.
+
 .PARAMETER Module
     Module names or literal paths to acquire as additive rule packages, alongside the
     built-in package, packages declared by the configuration's Modules key, and any
@@ -175,6 +184,10 @@ function Start-Nitpicking {
         [string[]] $IncludeRule,
         [string[]] $ExcludeRule,
 
+        [ArgumentCompleter({ Complete-NitpickCategory })]
+        [string[]] $Category,
+        [switch] $Format,
+
         [string[]] $IncludePath,
         [string[]] $ExcludePath,
 
@@ -195,6 +208,14 @@ function Start-Nitpicking {
     # MARK: BEGIN BLK
     #==================
     begin {
+        if ($Format) {
+            if ($PSBoundParameters.ContainsKey('Category') -or $PSBoundParameters.ContainsKey('FixMode')) {
+                throw 'Format cannot be combined with Category or FixMode.'
+            }
+            $Category = @('Formatting')
+            $FixMode = 'Apply'
+        }
+
         # A plain `return` here would only exit `begin`; `process` and `end` would still run.
         if ($FixMode -eq 'Guided' -and -not (Test-NitpickInteractiveSession)) {
             $PSCmdlet.ThrowTerminatingError(
@@ -255,6 +276,7 @@ function Start-Nitpicking {
             -Module $RuleModules `
             -IncludeRule $IncludeRule `
             -ExcludeRule $ExcludeRule `
+            -Category $Category `
             -EditorMode:$EditorMode `
             -RuleSettings $ProjectRuleSettings `
             -RuleSettingsSource $RuleSettingsSource

@@ -37,6 +37,67 @@ Describe 'Start-Nitpicking' {
         }
     }
 
+    It 'selects registered and built-in rules by category with wildcard matching' {
+        Register-Nitpick -Name FormattingFixture -Category Formatting -Source Tests -Callable {
+            param ($ScriptBlockAst)
+            New-NitpickFinding -RuleId 'Local/FormattingFixture' -Message 'Selected' `
+                -ViolationExtent $ScriptBlockAst.Extent -Severity Information `
+                -ScriptPath '<ScriptBlock>' -Explanation 'Verifies category selection.'
+        }
+        Register-Nitpick -Name StyleFixture -Category Style -Source Tests -Callable {
+            param ($ScriptBlockAst)
+            New-NitpickFinding -RuleId 'Local/StyleFixture' -Message 'Not selected' `
+                -ViolationExtent $ScriptBlockAst.Extent -Severity Information `
+                -ScriptPath '<ScriptBlock>' -Explanation 'Verifies category selection.'
+        }
+
+        $Results = @(Start-Nitpicking -Script '$Value = 1' -Category 'Format*' `
+            -IncludeRule 'Local/*' -Output Object -ErrorAction Stop)
+        @($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' }).RuleId |
+            Should -Be 'Local/FormattingFixture'
+    }
+
+    It 'rejects Format combined with <Parameter>' -ForEach @(
+        @{ Parameter = 'Category'; Arguments = @{ Category = 'Formatting' } }
+        @{ Parameter = 'FixMode'; Arguments = @{ FixMode = 'Apply' } }
+    ) {
+        { Start-Nitpicking -Script '$x = 1' -Format @Arguments } |
+            Should -Throw 'Format cannot be combined with Category or FixMode.'
+    }
+
+    It 'applies Formatting fixes without applying Style fixes and is idempotent' {
+        $TestDrive = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString())) -ItemType Directory).FullName
+        $SelectionFixture = $TestDrive
+        $Path = Join-Path $TestDrive 'Format.ps1'
+        $Source = 'if (! $true) {' + "`r`n    Write-Output 1 #detail`r`n}" + "`r`n" + '$Value = 1  '
+        $Expected = 'if (! $true) {' + "`r`n    Write-Output 1  # detail`r`n}`r`n`r`n" + '$Value = 1'
+        [System.IO.File]::WriteAllText($Path, $Source)
+
+        $null = @(Start-Nitpicking -Path $Path -Format -Output Object -Confirm:$false -ErrorAction Stop)
+        [System.IO.File]::ReadAllText($Path) | Should -BeExactly $Expected
+        $null = @(Start-Nitpicking -Path $Path -Format -Output Object -Confirm:$false -ErrorAction Stop)
+        [System.IO.File]::ReadAllText($Path) | Should -BeExactly $Expected
+    }
+
+    It 'previews Format corrections under WhatIf without writing' {
+        $TestDrive = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString())) -ItemType Directory).FullName
+        $SelectionFixture = $TestDrive
+        $Path = Join-Path $TestDrive 'Format.ps1'
+        $Source = '$Value = 1  '
+        [System.IO.File]::WriteAllText($Path, $Source)
+
+        $PreviousQuietWhatIf = $env:WHATIF__QUIET
+        try {
+            $env:WHATIF__QUIET = $true
+            $Results = @(Start-Nitpicking -Path $Path -Format -Output Object -WhatIf -ErrorAction Stop)
+        } finally {
+            $env:WHATIF__QUIET = $PreviousQuietWhatIf
+        }
+        $Correction = $Results | Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
+        $Correction.Proposal.AcceptedCorrections | Should -HaveCount 1
+        [System.IO.File]::ReadAllText($Path) | Should -BeExactly $Source
+    }
+
     It 'terminates before reading targets for an unmatched selector: <Selector>, FixMode: <FixMode>' -ForEach @(
         @{ Selector = 'Test-TypeTestWithUnaryNot'; FixMode = 'Off' }
         @{ Selector = 'MissingRule'; FixMode = 'Off' }

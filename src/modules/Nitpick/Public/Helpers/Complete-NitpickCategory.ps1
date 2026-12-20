@@ -26,7 +26,7 @@ function Complete-NitpickCategory {
     )
 
     $Categories = @(
-        'Style', 'Quality', 'Security', 'Performance', 'Maintainability',
+        'Style', 'Formatting', 'Quality', 'Security', 'Performance', 'Maintainability',
         'Correctness', 'Compatibility', 'Other'
     )
 

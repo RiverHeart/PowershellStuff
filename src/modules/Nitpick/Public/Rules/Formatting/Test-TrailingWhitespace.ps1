@@ -44,7 +44,7 @@ function Measure-TrailingWhitespace {
         $Metadata = [pscustomobject]@{
             Name = $RuleName
             CommandName = $Command.Name
-            Category = 'Style'
+            Category = 'Formatting'
             Description = 'Detects instances of trailing whitespace.'
             Severity = 'Information'
             Explanation = 'Trailing whitespace is unnecessary and should be removed.'

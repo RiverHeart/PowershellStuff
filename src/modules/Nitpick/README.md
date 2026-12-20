@@ -81,6 +81,12 @@ Start-Nitpicking -FixMode Apply -Script {
 1 finding (1 information; 1 corrected, 0 unresolved) across 1 target in 488 ms
 ```
 
+Use `Start-Nitpicking -Path .\src -Format` to apply safe Formatting-category
+fixes to files, or `-Category Formatting -FixMode Preview` to preview them.
+Formatting also standardizes ordinary line-comment markers and inline-comment
+separators while preserving directives, block comments, comment-based help, and
+Nitpick suppression comments.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Why Not Use PSScriptAnalyzer?
