@@ -133,6 +133,21 @@ Design AST matching from concrete examples rather than text matching.
 Before editing, inspect ASTs for ambiguous constructs when needed. Probe a small
 set of cases in a fresh PowerShell process instead of relying on assumptions.
 
+### Source text and tokens
+
+For rules that inspect or edit source trivia, check AstEditor before parsing the
+snapshot again:
+
+- Use `Find-AstToken -Document $Document -Kind <kind> -All` to find tokens. The
+  document's token view is source-ordered, restricted to the submitted fragment,
+  and includes tokens nested in expandable-string subexpressions.
+- Use `New-AstScriptExtent` for an exact snapshot-backed range, or
+  `Find-AstScriptExtent` to find ranges by pattern. Both respect fragment bounds.
+- Check candidate whitespace against meaningful token extents before editing:
+  an escaped space or tab can belong to a token and changing it can alter behavior.
+- For comment-formatting rules, reuse `Get-NitpickCommentFormattingData` for
+  comment tokens and its help/directive exclusions.
+
 ## Identity and Findings
 
 Native findings require a qualified `RuleId` in `Namespace/Name` form. Built-in
