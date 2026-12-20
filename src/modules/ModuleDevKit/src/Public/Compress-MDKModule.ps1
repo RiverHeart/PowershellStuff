@@ -60,7 +60,6 @@ function Compress-MDKModule {
 
     $TempDir = $null
 
-    # Where the work is done
     try {
         # Load module manifest
         $ManifestPath = Join-Path $ModulePath (Get-ChildItem $ModulePath -Filter *.psd1).Name
@@ -94,17 +93,16 @@ function Compress-MDKModule {
 
         $Owners = if ($ModuleManifest.CompanyName) {
             $ModuleManifest.CompanyName
-            $Copyright = "(c) $($ModuleManifest.CompanyName). All rights reserved. $(Get-Date -Format 'yyyy')"
         } elseif ($ModuleManifest.Author) {
             $ModuleManifest.Author
-            $Copyright = "(c) $($ModuleManifest.Author). All rights reserved. $(Get-Date -Format 'yyyy')"
         } else {
             'Unknown'
         }
 
-        # Override copyright if specified in manifest
         if ($ModuleManifest.Copyright) {
             $Copyright = $ModuleManifest.Copyright
+        } else {
+            $Copyright = "(c) $(Get-Date -Format 'yyyy') $Owners. All rights reserved."
         }
 
         $Tags = @('PSModule')

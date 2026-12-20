@@ -8,7 +8,7 @@ Describe 'Format-String' {
     }
 
     It 'formats mixed placeholders without duplicating text' {
-        Format-String 'A {{0}} B {{hello}} C {{date:yyyy-MM-dd}}!' 'Foo' -Date ([datetime]::new(2000, 1, 2)) |
+        Format-String 'A {{0}} B {{hello}} C {{datetime:yyyy-MM-dd}}!' 'Foo' -DateTime ([datetime]::new(2000, 1, 2)) |
             Should -Be 'A Foo B {{hello}} C 2000-01-02!'
     }
 
@@ -18,18 +18,18 @@ Describe 'Format-String' {
     }
 
     It 'accepts custom markers and case-insensitive date prefixes' {
-        Format-String -String '[[DATE:yyyy-MM-dd]] [[0]]' -StartMarker '[[' -EndMarker ']]' -PositionalArgs 'value' -Date ([datetime]::new(2000, 1, 2)) |
+        Format-String -String '[[DATETIME:yyyy-MM-dd]] [[0]]' -StartMarker '[[' -EndMarker ']]' -PositionalArgs 'value' -DateTime ([datetime]::new(2000, 1, 2)) |
             Should -Be '2000-01-02 value'
     }
 
     It 'uses the supplied date for every date placeholder without getting the current date' {
-        Format-String -String '{{date:yyyy}}-{{date:MM}}-{{date:dd}}' -Date ([datetime]::new(2001, 2, 3)) |
+        Format-String -String '{{datetime:yyyy}}-{{datetime:MM}}-{{datetime:dd}}' -DateTime ([datetime]::new(2001, 2, 3)) |
             Should -Be '2001-02-03'
         Should -Invoke Get-Date -Times 0 -Exactly
     }
 
     It 'defaults to one current date when none is supplied' {
-        Format-String -String '{{date:yyyy-MM-dd}} {{date:HH:mm}}' |
+        Format-String -String '{{datetime:yyyy-MM-dd}} {{datetime:HH:mm}}' |
             Should -Be '2026-12-19 15:04'
         Should -Invoke Get-Date -Times 1 -Exactly
     }
@@ -47,7 +47,7 @@ Describe 'Format-String' {
     }
 
     It 'reports an empty or invalid date format' {
-        { Format-String -String '{{date:}}' -ErrorAction Stop } | Should -Throw '*Date format cannot be empty*'
-        { Format-String -String '{{date:%}}' -ErrorAction Stop } | Should -Throw
+        { Format-String -String '{{datetime:}}' -ErrorAction Stop } | Should -Throw '*DateTime format cannot be empty*'
+        { Format-String -String '{{datetime:%}}' -ErrorAction Stop } | Should -Throw
     }
 }

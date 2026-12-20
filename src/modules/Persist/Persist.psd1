@@ -24,10 +24,10 @@ GUID = '17634d20-8212-4474-afd6-591e5b333570'
 Author = 'Riverheart'
 
 # Company or vendor of this module
-CompanyName = 'Unknown'
+#CompanyName = 'Unknown'
 
 # Copyright statement for this module
-Copyright = '(c) Riverheart. All rights reserved.'
+Copyright = '(c) {{datetime:yyyy}} Riverheart. All rights reserved.'
 
 # Description of the functionality provided by this module
 Description = 'Persist provides per-user storage contexts and commands for reading, writing, and removing serialized items.'

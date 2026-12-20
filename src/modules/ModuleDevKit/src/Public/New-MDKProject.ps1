@@ -190,6 +190,7 @@ function New-MDKProject {
         Path = $Manifest
         ModuleVersion = $ModuleVersion
         Author = $Author
+        Copyright = "(c) {{date:yyyy}} $Owners. All rights reserved."
         Description = $Description
         RootModule = $ModuleFileName
         FileList = @("$Name.psd1", $ModuleFileName)

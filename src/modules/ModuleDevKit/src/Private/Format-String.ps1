@@ -24,7 +24,7 @@
 .EXAMPLE
     Print 'Today is 2000-01-01'. Mixes positional arguments with date formatting.
 
-    Format-String '{{0}} is {{date:yyyy-MM-dd}}' 'Today' -Date ('2000-01-01')
+    Format-String '{{0}} is {{datetime:yyyy-MM-dd}}' 'Today' -DateTime ('2000-01-01')
 #>
 function Format-String {
     [CmdletBinding()]
@@ -36,7 +36,7 @@ function Format-String {
         [Parameter(Position = 1,ValueFromRemainingArguments)]
         [object[]] $PositionalArgs,
 
-        [datetime] $Date,
+        [datetime] $DateTime,
 
         [ValidateNotNullOrEmpty()]
         [string] $StartMarker = '{{',
@@ -51,8 +51,8 @@ function Format-String {
     $Marker1 = [regex]::Escape($StartMarker)
     $Marker2 = [regex]::Escape($EndMarker)
 
-    if (-not $Date) {
-        $Date = Get-Date
+    if (-not $DateTime) {
+        $DateTime = Get-Date
     }
 
     foreach ($Match in [regex]::Matches($String, "$Marker1(.*?)$Marker2")) {
@@ -68,13 +68,13 @@ function Format-String {
                 return
             }
             [void] $Builder.Append($PositionalArgs[$Index].ToString())
-        } elseif ($Value.StartsWith('date:', [System.StringComparison]::OrdinalIgnoreCase)) {
-            $DateFormat = $Value.Substring(5)
-            if ($DateFormat.Length -eq 0) {
-                Write-Error 'Date format cannot be empty.'
+        } elseif ($Value.StartsWith('datetime:', [System.StringComparison]::OrdinalIgnoreCase)) {
+            $DateTimeFormat = $Value.Substring(9)
+            if ($DateTimeFormat.Length -eq 0) {
+                Write-Error 'DateTime format cannot be empty.'
                 return
             }
-            [void] $Builder.Append($Date.ToString($DateFormat))
+            [void] $Builder.Append($DateTime.ToString($DateTimeFormat))
         } else {
             [void] $Builder.Append($Match.Value)
         }

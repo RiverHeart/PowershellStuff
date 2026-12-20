@@ -226,10 +226,16 @@ function Invoke-MDKModuleBuild {
 
         # MARK: UPDATE MANIFEST
         $StagedManifestPath = Join-Path $StagingModulePath "$($Project.Name).psd1"
-        Update-ModuleManifest `
-            -Path $StagedManifestPath `
-            -FileList $StagedFileList `
-            -ErrorAction Stop
+        $UpdateParams = @{
+            Path = $StagedManifestPath
+            FileList = $StagedFileList
+            ErrorAction = 'Stop'
+        }
+        if ($ModuleManifest.Copyright) {
+            $UpdateParams.Copyright = (Format-String $ModuleManifest.Copyright)
+        }
+
+        Update-ModuleManifest @UpdateParams
 
         foreach ($IgnoredStagedPath in $IgnoredStagedPaths) {
             Remove-Item -LiteralPath $IgnoredStagedPath -Force -ErrorAction Stop

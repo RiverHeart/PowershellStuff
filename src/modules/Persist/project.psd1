@@ -3,4 +3,3 @@
     PackageProvider = "NuGet"
     DevDependencies = @{}
 }
-
