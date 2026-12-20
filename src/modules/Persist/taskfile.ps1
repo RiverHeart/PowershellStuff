@@ -52,4 +52,5 @@ publish: {
         -Repository 'PSGallery' `
         -ApiKey $env:PSGalleryApiKey `
         -Verbose
+    Write-Host "Published $ModuleName ($Version) to PSGallery!" -ForegroundColor Green
 }
