@@ -31,10 +31,10 @@
         // {
         //     "key": "f7",
         //     "command": "workbench.action.tasks.runTask",
-        //     "args": "Nitpick Current File"
+        //     "args": "Nitpick: Lint Current File"
         // }
         {
-            "label": "Nitpick Current File",
+            "label": "Nitpick: Lint Current File",
             "type": "shell",
             "command": "pwsh",
             "args": [
@@ -77,6 +77,35 @@
                         "loop": true
                     }
                 ]
+            }
+        },
+
+        // Update keybindings.json to use F6 for this task
+        // {
+        //     "key": "f6",
+        //     "command": "workbench.action.tasks.runTask",
+        //     "args": "Nitpick: Format Current File"
+        // }
+        {
+            "label": "Nitpick: Format Current File",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                "Start-Nitpicking -Format -Path '${file}'"
+            ],
+            "group": {
+                "kind": "none",
+                "isDefault": false
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
             }
         }
     ]
