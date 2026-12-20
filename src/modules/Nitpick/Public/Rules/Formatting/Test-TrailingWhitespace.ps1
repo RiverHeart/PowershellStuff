@@ -112,10 +112,14 @@ function Measure-TrailingWhitespace {
                 }
 
                 if ($IsProtected) { continue }
-
                 $Corrections = @()
+
                 if ($Document.Root.ParseErrors.Count -eq 0) {
-                    $Edit = New-AstTextEdit -Extent $Extent -ReplacementText '' -Reason 'Remove trailing whitespace.'
+                    $Edit = New-AstTextEdit `
+                        -Extent $Extent `
+                        -ReplacementText '' `
+                        -Reason 'Remove trailing whitespace.'
+
                     $Corrections = @(
                         New-NitpickCorrection `
                             -TextEdit $Edit `
@@ -125,6 +129,7 @@ function Measure-TrailingWhitespace {
                             -Applicability Safe
                     )
                 }
+
                 New-NitpickFinding `
                     -RuleId $RuleId `
                     -Message "Avoid trailing whitespace" `

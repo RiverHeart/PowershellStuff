@@ -13,13 +13,13 @@ using module AstEditor
 .PARAMETER Document
     The source snapshot and parsed metadata to inspect.
 
+.NOTES
+    Examples run in the Nitpick module's scope.
+
 .EXAMPLE
     Get-NitpickCommentFormattingData -Document (New-AstDocument -InputObject '# note')
 
     Returns the comment token with its formatting exclusions.
-
-.NOTES
-    Examples run in the Nitpick module's scope.
 #>
 function Get-NitpickCommentFormattingData {
     [CmdletBinding()]
@@ -33,24 +33,29 @@ function Get-NitpickCommentFormattingData {
     $HelpCommentIndexes = @{}
 
     for ($Index = 0; $Index -lt $Comments.Count; $Index++) {
+        # nitpick disable-next-line Nitpick/LineLengthExceeded
         if ($Comments[$Index].Extent.Text -notmatch '(?i)^#\s*\.(SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|NOTES|LINK|COMPONENT|ROLE|FUNCTIONALITY|REMOTEHELP)\b') {
             continue
         }
 
         $First = $Index
+
         while ($First -gt 0 -and
             $Comments[$First].Extent.StartLineNumber -
                 $Comments[$First - 1].Extent.StartLineNumber -le 1
         ) {
             $First--
         }
+
         $Last = $Index
+
         while ($Last + 1 -lt $Comments.Count -and
             $Comments[$Last + 1].Extent.StartLineNumber -
                 $Comments[$Last].Extent.StartLineNumber -le 1
         ) {
             $Last++
         }
+
         for ($HelpIndex = $First; $HelpIndex -le $Last; $HelpIndex++) {
             $HelpCommentIndexes[[string] $HelpIndex] = $true
         }
@@ -59,6 +64,7 @@ function Get-NitpickCommentFormattingData {
     for ($Index = 0; $Index -lt $Comments.Count; $Index++) {
         $Comment = $Comments[$Index]
         $Text = $Comment.Extent.Text
+
         Write-Output ([pscustomobject]@{
             Token = $Comment
             StartOffset = $Comment.Extent.StartOffset
@@ -66,6 +72,7 @@ function Get-NitpickCommentFormattingData {
             StartLine = $Comment.Extent.StartLineNumber
             Text = $Text
             IsHelp = $HelpCommentIndexes.ContainsKey([string] $Index)
+            # nitpick disable-next-line Nitpick/LineLengthExceeded
             IsSpecialForm = $Text -match '(?i)^#\s*(?:!|(?:requires|region|endregion|pragma|nullable|nitpick|PSScriptAnalyzer)\b)'
         })
     }

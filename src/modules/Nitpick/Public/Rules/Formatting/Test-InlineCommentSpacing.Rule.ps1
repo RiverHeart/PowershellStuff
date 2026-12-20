@@ -61,6 +61,7 @@ function Test-InlineCommentSpacing {
         $Text = $Document.OriginalText
         $FragmentStart = if ($Document.IsFragment) { $Document.Ast.Extent.StartOffset } else { 0 }
         $ShouldRecurse = $Context.RuleBehavior.SearchNestedScriptBlocks -eq $true
+
         $NestedScopes = if ($ShouldRecurse) {
             @()
         } else {
@@ -70,11 +71,13 @@ function Test-InlineCommentSpacing {
                 -not [object]::ReferenceEquals($Node, $Document.Ast)
             }, $true))
         }
+
         $FilePath = if ($Document.Ast.Extent.File) {
             $Document.Ast.Extent.File
         } else {
             '<ScriptBlock>'
         }
+
         $Comments = @(Get-NitpickCommentFormattingData -Document $Document)
 
         for ($Index = 0; $Index -lt $Comments.Count; $Index++) {
@@ -83,6 +86,7 @@ function Test-InlineCommentSpacing {
             if ($Comment.IsSpecialForm -or $Comment.IsHelp) { continue }
 
             $IsNested = $false
+
             foreach ($Scope in $NestedScopes) {
                 if ($Scope.Extent.StartOffset -le $Comment.StartOffset -and
                     $Comment.StartOffset -lt $Scope.Extent.EndOffset
@@ -91,17 +95,19 @@ function Test-InlineCommentSpacing {
                     break
                 }
             }
-            if ($IsNested) { continue }
 
+            if ($IsNested) { continue }
             $LineStart = $Comment.StartOffset
+
             while ($LineStart -gt $FragmentStart -and
                 $Text[$LineStart - 1] -notin [char] 10, [char] 13
             ) {
                 $LineStart--
             }
-            $LineStart = [Math]::Max($LineStart, $FragmentStart)
 
+            $LineStart = [Math]::Max($LineStart, $FragmentStart)
             $SeparatorStart = $Comment.StartOffset
+
             while ($SeparatorStart -gt $LineStart -and
                 $Text[$SeparatorStart - 1] -in [char] 32, [char] 9
             ) {
@@ -117,28 +123,35 @@ function Test-InlineCommentSpacing {
                 $_.Extent.StartOffset -lt $Comment.StartOffset -and
                 $_.Extent.EndOffset -gt $SeparatorStart
             } | Select-Object -First 1
+
             if ($OverlappingToken) { continue }
 
             $Separator = $Text.Substring(
                 $SeparatorStart,
                 $Comment.StartOffset - $SeparatorStart
             )
+
             $NormalizedSeparator = $Separator.Replace("`t", '  ')
+
             if ($NormalizedSeparator.Length -lt 2) {
                 $NormalizedSeparator += ' ' * (2 - $NormalizedSeparator.Length)
             }
+
             if ($Separator -notmatch "`t" -and $Separator.Length -ge 2) { continue }
 
             $Corrections = @()
+
             if ($Document.Root.ParseErrors.Count -eq 0) {
                 $ViolationExtent = New-AstScriptExtent `
                     -Document $Document `
                     -StartOffset $SeparatorStart `
                     -EndOffset $Comment.StartOffset
+
                 $Edit = New-AstTextEdit `
                     -Extent $ViolationExtent `
                     -ReplacementText $NormalizedSeparator `
                     -Reason 'Use at least two spaces before an inline comment and replace separator tabs.'
+
                 $Corrections = @(
                     New-NitpickCorrection `
                         -TextEdit $Edit `
@@ -153,6 +166,7 @@ function Test-InlineCommentSpacing {
                 -Document $Document `
                 -StartOffset $SeparatorStart `
                 -EndOffset $Comment.StartOffset
+
             New-NitpickFinding `
                 -RuleId $RuleId `
                 -Message 'Use at least two spaces before an inline comment; tabs in the separator become two spaces each.' `

@@ -59,6 +59,7 @@ function Test-CommentMarkerSpacing {
 
         $Document = $InputObject
         $ShouldRecurse = $Context.RuleBehavior.SearchNestedScriptBlocks -eq $true
+
         $NestedScopes = if ($ShouldRecurse) {
             @()
         } else {
@@ -68,11 +69,13 @@ function Test-CommentMarkerSpacing {
                 -not [object]::ReferenceEquals($Node, $Document.Ast)
             }, $true))
         }
+
         $FilePath = if ($Document.Ast.Extent.File) {
             $Document.Ast.Extent.File
         } else {
             '<ScriptBlock>'
         }
+
         $Comments = @(Get-NitpickCommentFormattingData -Document $Document)
 
         for ($Index = 0; $Index -lt $Comments.Count; $Index++) {
@@ -81,6 +84,7 @@ function Test-CommentMarkerSpacing {
             if ($Comment.IsSpecialForm -or $Comment.IsHelp) { continue }
 
             $IsNested = $false
+
             foreach ($Scope in $NestedScopes) {
                 if ($Scope.Extent.StartOffset -le $Comment.StartOffset -and
                     $Comment.StartOffset -lt $Scope.Extent.EndOffset
@@ -89,18 +93,21 @@ function Test-CommentMarkerSpacing {
                     break
                 }
             }
-            if ($IsNested) { continue }
 
+            if ($IsNested) { continue }
             $Corrections = @()
+
             if ($Document.Root.ParseErrors.Count -eq 0) {
                 $InsertionExtent = New-AstScriptExtent `
                     -Document $Document `
                     -StartOffset ($Comment.StartOffset + 1) `
                     -EndOffset ($Comment.StartOffset + 1)
+
                 $Edit = New-AstTextEdit `
                     -Extent $InsertionExtent `
                     -ReplacementText ' ' `
                     -Reason 'Insert a space after the line-comment marker.'
+
                 $Corrections = @(
                     New-NitpickCorrection `
                         -TextEdit $Edit `
@@ -115,6 +122,7 @@ function Test-CommentMarkerSpacing {
                 -Document $Document `
                 -StartOffset $Comment.StartOffset `
                 -EndOffset $Comment.EndOffset
+
             New-NitpickFinding `
                 -RuleId $RuleId `
                 -Message 'Add a space after the line-comment marker.' `
