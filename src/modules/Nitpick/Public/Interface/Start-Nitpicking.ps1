@@ -77,7 +77,8 @@ using namespace System.Management.Automation.Language
 .PARAMETER Path
     A file, directory, or wildcard path. Literal paths must exist. File targets are
     resolved across all piped paths before analysis or fixing. Empty wildcard matches
-    are allowed, but the complete invocation must select at least one file.
+    are allowed, but the complete invocation must select at least one file. A pipeline
+    that supplies no paths produces no output.
 
 .PARAMETER IncludePath
     Filters resolved file targets by full path, before ExcludePath is applied.
@@ -270,12 +271,14 @@ function Start-Nitpicking {
         $ThresholdFindingCount = 0
         $ResolvedTargets = [List[object]]::new()
         $CandidatePaths = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $ProcessedInput = $false
     }
 
     #====================
     # MARK: PROCESS BLK
     #====================
     process {
+        $ProcessedInput = $true
         $Targets = if ($PSCmdlet.ParameterSetName -eq 'Path') {
             $Roots = if ([WildcardPattern]::ContainsWildcardCharacters($Path)) {
                 Get-Item -Path $Path -ErrorAction Stop
@@ -322,6 +325,10 @@ function Start-Nitpicking {
     #================
     end {
         if ($PSCmdlet.ParameterSetName -eq 'Path') {
+            if (-not $ProcessedInput) {
+                return
+            }
+
             $UnmatchedPaths = @(
                 foreach ($Selector in $IncludePath) {
                     if (-not [WildcardPattern]::ContainsWildcardCharacters($Selector) -and

@@ -16,6 +16,11 @@ The thing you hoped you've never have to read.
 * [Command metadata snapshots](#command-metadata-snapshots)
 * [Built-in Rules](#built-in-rules)
 
+When a pipeline supplies no paths, `Start-Nitpicking` produces no output.
+Supplied paths must still select at least one file after filtering; invoking
+`Start-Nitpicking` without a pipeline or path analyzes the current directory.
+Rule and configuration validation still occurs for an empty pipeline.
+
 ## Project syntax policy
 
 Pass an explicit PSD1 configuration path to apply one policy to all file and

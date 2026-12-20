@@ -170,6 +170,42 @@ Describe 'Start-Nitpicking' {
         $Results[0].TargetCount | Should -Be 1
     }
 
+    It 'does nothing when the pipeline supplies no paths' {
+        Mock New-AstDocument -ModuleName Nitpick { throw 'Analysis must not start.' }
+        $Output = [System.Collections.Generic.List[object]]::new()
+
+        {
+            @() | Start-Nitpicking -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -ErrorAction Stop |
+                ForEach-Object { $Output.Add($_) }
+        } | Should -Not -Throw
+
+        $Output | Should -HaveCount 0
+        Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
+    }
+
+    It 'still rejects a piped path that resolves to no files' {
+        {
+            (Join-Path $TestDrive 'Missing*.ps1') |
+                Start-Nitpicking -IncludeRule Nitpick/TypeTestWithUnaryNot -ErrorAction Stop
+        } | Should -Throw 'No file targets remain*'
+    }
+
+    It 'analyzes the current directory when invoked without a path' {
+        $TestDrive = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString())) -ItemType Directory).FullName
+        $SelectionFixture = $TestDrive
+        Set-Content -LiteralPath (Join-Path $TestDrive 'Valid.ps1') -Value '$Value = 1'
+
+        Push-Location $TestDrive
+        try {
+            $Results = @(Start-Nitpicking -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object -ErrorAction Stop)
+        } finally {
+            Pop-Location
+        }
+
+        $Results | Should -HaveCount 1
+        $Results[0].TargetCount | Should -Be 1
+    }
+
     It 'terminates without a summary when no files remain: <Mode>' -ForEach @(
         @{ Mode = 'empty directory' }
         @{ Mode = 'unmatched wildcard' }
