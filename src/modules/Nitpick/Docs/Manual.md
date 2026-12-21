@@ -632,26 +632,36 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   Configure the explicit stub path:
 
   ```powershell
-  Start-Nitpicking -Script 'Test-ModuleManifest' `
-      -IncludeRule Nitpick/InvalidCommandInvocation `
-      -ConfigData @{
-          Rules = @{
-              'Nitpick/InvalidCommandInvocation' = @{ StubPath = 'C:\stubs\Core.json' }
-          }
+  Start-Nitpicking `
+    -Script 'Test-ModuleManifest' `
+    -IncludeRule Nitpick/InvalidCommandInvocation `
+    -ConfigData @{
+      Rules = @{
+        'Nitpick/InvalidCommandInvocation' = @{
+          StubPath = 'C:\stubs\Core.json'
+        }
       }
+    }
   ```
 
   Relative paths resolve from the current PowerShell location. Without a stub
   path, configure a cached stub instead:
 
   ```powershell
-  $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = @{
-      ModuleName = 'Microsoft.PowerShell.Core'
-      # ModuleVersion = '7.0.0.0' # required when multiple versions match
-      # CacheDirectory = 'C:\stubs\cache'
-  } } }
-  Start-Nitpicking -Script 'Test-ModuleManifest' -ConfigData $Config `
-      -IncludeRule Nitpick/InvalidCommandInvocation
+  $Config = @{
+    Rules = @{
+      'Nitpick/InvalidCommandInvocation' = @{
+        ModuleName = 'Microsoft.PowerShell.Core'
+        # ModuleVersion = '7.0.0.0' # required when multiple versions match
+        # CacheDirectory = 'C:\stubs\cache'
+      }
+    }
+  }
+
+  Start-Nitpicking `
+    -Script 'Test-ModuleManifest' `
+    -ConfigData $Config `
+    -IncludeRule Nitpick/InvalidCommandInvocation
   ```
 
   `StubPath` takes precedence over cache settings. Without either `StubPath` or
@@ -719,6 +729,7 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   Boolean and string-literal defaults for `[bool]` parameters. PowerShell treats
   every nonempty string, including `'false'`, as `$true`; parse textual Boolean
   values when that is the intended meaning.
+
 - **PossibleNullItemFromIndexedLookup** is an Information-level intent warning
   for all direct `@(indexed lookup)` captures, including `$Items = @($Map['Key'])`
   and parenthesized lookups. If the lookup returns explicit null, the capture
@@ -728,6 +739,7 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   Destination/expression `[array]` or `[object]` casts do not exempt the capture:
   typing does not specify whether null items are intended. No automatic fix is
   offered; use native suppression when null capture is intentional.
+
 - **PossibleTypeResolutionFailure** reports shortened type names in code
   evaluated outside its original parse context when their resolution depends
   on an outer `using namespace` statement. It recognizes dynamic parameter
@@ -738,22 +750,26 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   two APIs. Reparsed script text does not retain the original file's using
   context. Dynamic script construction, interprocedural assignment tracking,
   and automatic correction are outside the MVP's scope.
+
 - **CollectionComparisonUsedAsAPredicate** reports equality comparisons against
   array expressions or explicitly collection-typed parameters when used as
   `if`, `while`, `do`, or `for` conditions. Collection comparisons filter and
   return matching elements; use `-contains` or `-notcontains` for membership
   tests. Variables whose collection type cannot be established are not reported.
+
 - **IdenticalComparisonOperands** reports comparison operators whose two operands
   are structurally identical, accounting for parentheses, variable/member-name
   casing, and trivial formatting. Repeated command calls, method invocations,
   increment/decrement expressions, and other directly executable subexpressions
   are excluded because separate evaluations can produce different values.
   Findings are diagnostic-only because author intent cannot be proven.
+
 - **EmptyCatchBlock** reports catch blocks containing no executable statements,
   including blocks that contain only comments or whitespace. Handle, log, or
   rethrow the error, or use native suppression when intentionally discarding it.
   No automatic correction is offered because the appropriate recovery depends
   on the surrounding operation.
+
 - **MisleadingBreakContinueContext** reports `break` and `continue` in
   `ForEach-Object` callbacks when the callback has no language loop or switch
   that consumes the statement. `ForEach-Object` is a command rather than a
@@ -761,6 +777,7 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   structure or terminate surrounding execution. Callback-local and explicitly
   labeled local loops are accepted; deferred scriptblocks and `-Parallel`
   execution are excluded.
+
 - **SuccessStreamLeakage** reports directly emitted return values from a bounded
   set of mutation methods when the receiver's type and non-void return are
   statically known. For example, `ArrayList.Add` returns an index and
@@ -771,6 +788,7 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
   pipelines, and redirections consume the value and are excluded. Unknown
   receiver types and void methods are not reported; no automatic correction is
   offered because returning status can be intentional.
+
 - **StringArgToSwitchParameter** reports Boolean-like string literals such as
   `'false'` immediately following a switch parameter when the command's
   parameter metadata is available. The switch is enabled by its presence, and
