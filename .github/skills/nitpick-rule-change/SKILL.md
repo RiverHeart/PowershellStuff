@@ -274,7 +274,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Invoke-Test.ps1 
 
 After focused tests pass:
 
-1. Lint changed PowerShell files with the repository settings.
+1. Load `nitpick-lint` and lint changed PowerShell files with Nitpick.
 2. Run `git diff --check`.
 3. Run the full Nitpick suite:
 

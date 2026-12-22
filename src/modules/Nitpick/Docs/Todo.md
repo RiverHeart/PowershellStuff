@@ -2,7 +2,7 @@
 
 ## High Priority
 
-- [ ] Add `PSUseProcessBlockForPipelineCommand` equivalent rule.
+- [x] Add `PSUseProcessBlockForPipelineCommand` equivalent rule.
 - [ ] Ensure that `VarAssignedButUnused` does not trigger for `{}.GetNewClosure` since we can't confidently state that a variable isn't being stored for later use.
 
 ## Low Priority
