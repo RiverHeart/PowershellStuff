@@ -280,7 +280,7 @@ FileList = @(
     'Public/Rules/Formatting/Test-InlineCommentSpacing.Rule.ps1'
     'Public/Rules/Formatting/Test-MultilineStatementSpacing.Rule.ps1'
     'Public/Rules/Style/Test-ParameterAttributeBooleanLiteral.Rule.ps1'
-    'Public/Rules/Formatting/Test-TrailingWhitespace.ps1'
+    'Public/Rules/Formatting/Measure-TrailingWhitespace.ps1'
     'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
     'Public/Rules/Style/Test-TypeTestWithUnaryNot.Rule.ps1'
     'Public/Rules/Style/Test-UnnecessaryBacktick.Rule.ps1'
