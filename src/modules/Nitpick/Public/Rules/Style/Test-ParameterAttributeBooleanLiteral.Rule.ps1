@@ -57,10 +57,16 @@ function Test-ParameterAttributeBooleanLiteral {
             Category = 'Style'
             Description = 'Detects instances of the `[Parameter(<Attribute>=<Bool>)]` pattern.'
             Severity = 'Information'
+            IncludePath = @('*.ps1', '*.psm1', '*.psd1')
+            # nitpick disable-next-line Nitpick/LineLengthExceeded
             Explanation = 'Assigning Boolean values to Parameter attribute arguments is unnecessary and makes them harder to read.'
         }
+
         $Behavior = $Context.RuleBehavior
-        $ShouldRecurse = if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false } else { $Behavior.SearchNestedScriptBlocks }
+
+        $ShouldRecurse =
+            if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
+            else { $Behavior.SearchNestedScriptBlocks }
     }
 
     process {
@@ -73,7 +79,7 @@ function Test-ParameterAttributeBooleanLiteral {
                 $Ast -is [AttributeAst] -and
                 $Ast.TypeName.Name -eq 'Parameter' -and
                 $Ast.Parent -is [ParameterAst]
-            }, $ShouldRecurse <# ScriptAnalyzer analyzes nested scopes separately; native callers opt into recursion. #>)
+            }, $ShouldRecurse)
 
             $MatchingArguments = foreach ($AttributeAst in $ParameterAttributes) {
                 $AttributeAst.NamedArguments | Where-Object {

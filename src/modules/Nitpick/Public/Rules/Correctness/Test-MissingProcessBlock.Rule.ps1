@@ -57,6 +57,7 @@ function Test-MissingProcessBlock {
         Category = 'Correctness'
         Description = 'Detects pipeline-bound parameters without a process block.'
         Severity = 'Warning'
+        IncludePath = @('*.ps1', '*.psm1', '*.psd1')
         Explanation = 'Without a process block, the body does not execute once for each pipeline input object, ' +
             'and the bound parameter may only reflect the final input. Move per-object work into a process block, ' +
             'or suppress the finding if processing input another way is intentional.'

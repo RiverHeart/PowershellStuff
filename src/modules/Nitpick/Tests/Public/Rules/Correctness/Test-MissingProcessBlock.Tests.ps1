@@ -166,6 +166,32 @@ $Callback = { param([Parameter(ValueFromPipeline)] $Four) $Four }
         $Findings[0].RuleId | Should -Be 'Nitpick/MissingProcessBlock'
     }
 
+    It 'applies to <Extension> file targets according to its path metadata' -ForEach @(
+        @{ Extension = '.ps1'; FindingCount = 1 }
+        @{ Extension = '.psm1'; FindingCount = 1 }
+        @{ Extension = '.psd1'; FindingCount = 1 }
+        @{ Extension = '.PS1'; FindingCount = 1 }
+        @{ Extension = '.txt'; FindingCount = 0 }
+    ) {
+        $Path = Join-Path $TestDrive "Input$Extension"
+        Set-Content -LiteralPath $Path -Value 'param([Parameter(ValueFromPipeline)] $Item) $Item'
+
+        $Results = @(
+            Start-Nitpicking `
+                -Path $Path `
+                -Filter '*' `
+                -IncludeRule Nitpick/MissingProcessBlock `
+                -Output Object `
+                -ErrorAction Stop
+        )
+
+        $Findings = @($Results | Where-Object { $_.RuleId -eq 'Nitpick/MissingProcessBlock' })
+        $Summary = $Results[-1]
+        $Summary.TargetCount | Should -Be 1
+        $Summary.FindingCount | Should -Be $FindingCount
+        $Findings | Should -HaveCount $FindingCount
+    }
+
     It 'supports exact qualified suppression' {
         $Source = 'param([Parameter(ValueFromPipeline)] $Item) # nitpick disable-line Nitpick/MissingProcessBlock'
 
