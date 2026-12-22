@@ -24,10 +24,10 @@ GUID = '91cdf1a1-1dc0-421f-8e08-8c076229941f'
 Author = 'Riverheart'
 
 # Company or vendor of this module
-CompanyName = 'Unknown'
+#CompanyName = 'Unknown'
 
 # Copyright statement for this module
-Copyright = '2026'
+Copyright = '(c) {{datetime:yyyy}} Riverheart. All rights reserved.'
 
 # Description of the functionality provided by this module
 Description = 'A module for performing static code analysis and linting in PowerShell.'
@@ -52,7 +52,7 @@ PowerShellHostVersion = '5.1'
 
 # Modules that must be imported into the global environment prior to importing this module
 RequiredModules = @(
-    'AstEditor',
+    @{ ModuleName = 'AstEditor'; ModuleVersion = '0.1.0' },
     @{ ModuleName = 'Persist'; ModuleVersion = '0.2.0' }
 )
 
