@@ -50,12 +50,17 @@ using namespace System.Management.Automation.Language
 
 .PARAMETER Category
     Selects rules by category using case-insensitive wildcard patterns. Category
-    selection intersects with IncludeRule, ExcludeRule, and EditorMode.
+    selection intersects with IncludeRule, ExcludeRule, ExcludeCategory, and EditorMode.
+
+.PARAMETER ExcludeCategory
+    Excludes categories using case-insensitive wildcard patterns after category
+    inclusion. Unmatched patterns are allowed, but at least one rule must remain.
+    Cannot be combined with Format.
 
 .PARAMETER Format
     Selects the Formatting category and applies safe corrections. Cannot be
-    combined with Category or FixMode. Use Category and FixMode explicitly to
-    preview formatting changes.
+    combined with Category, ExcludeCategory, or FixMode. Use Category and FixMode
+    explicitly to preview formatting changes.
 
 .PARAMETER Module
     Module names or literal paths to acquire as additive rule packages, alongside the
@@ -186,6 +191,10 @@ function Start-Nitpicking {
 
         [ArgumentCompleter({ Complete-NitpickCategory })]
         [string[]] $Category,
+
+        [ArgumentCompleter({ Complete-NitpickCategory })]
+        [string[]] $ExcludeCategory,
+
         [switch] $Format,
 
         [string[]] $IncludePath,
@@ -209,9 +218,12 @@ function Start-Nitpicking {
     #==================
     begin {
         if ($Format) {
-            if ($PSBoundParameters.ContainsKey('Category') -or $PSBoundParameters.ContainsKey('FixMode')) {
-                throw 'Format cannot be combined with Category or FixMode.'
+            if ($PSBoundParameters.ContainsKey('Category') -or
+                $PSBoundParameters.ContainsKey('ExcludeCategory') -or
+                $PSBoundParameters.ContainsKey('FixMode')) {
+                throw 'Format cannot be combined with Category, ExcludeCategory, or FixMode.'
             }
+
             $Category = @('Formatting')
             $FixMode = 'Apply'
         }
@@ -277,6 +289,7 @@ function Start-Nitpicking {
             -IncludeRule $IncludeRule `
             -ExcludeRule $ExcludeRule `
             -Category $Category `
+            -ExcludeCategory $ExcludeCategory `
             -EditorMode:$EditorMode `
             -RuleSettings $ProjectRuleSettings `
             -RuleSettingsSource $RuleSettingsSource

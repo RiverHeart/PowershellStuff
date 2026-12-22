@@ -30,6 +30,9 @@ using namespace System.Management.Automation
 .PARAMETER Category
     Selects categories using wildcard patterns after rule identity resolution.
 
+.PARAMETER ExcludeCategory
+    Excludes categories using wildcard patterns after rule identity resolution.
+
 .PARAMETER EditorMode
     Keeps only rules whose EditorEnabled metadata is true.
 
@@ -52,9 +55,12 @@ function Resolve-NitpickEffectiveRuleSet {
         [string[]] $IncludeRule,
         [string[]] $ExcludeRule,
         [string[]] $Category,
+        [string[]] $ExcludeCategory,
         [switch] $EditorMode,
+
         [AllowNull()]
         [IDictionary] $RuleSettings,
+
         [string] $RuleSettingsSource = 'RuleSettings'
     )
 
@@ -138,7 +144,11 @@ function Resolve-NitpickEffectiveRuleSet {
 
     [object[]] $Rules = @(
         $EffectiveRules.Values |
-            Where-NitpickIncluded -PropertyPath Category -Include $Category -Wildcard |
+            Where-NitpickIncluded `
+                -PropertyPath Category `
+                -Include $Category `
+                -Exclude $ExcludeCategory `
+                -Wildcard |
             Where-Object { -not $EditorMode -or $_.EditorEnabled }
     )
 
@@ -154,9 +164,10 @@ function Resolve-NitpickEffectiveRuleSet {
             ) -f ($IncludeRule -join ', '))
         }
 
-        if ($Category) {
+        if ($Category -or $ExcludeCategory) {
             throw 'No eligible Nitpick rules remain after applying rule exclusions, category, and editor-mode filtering.'
         }
+
         throw 'No eligible Nitpick rules remain after applying rule exclusions and editor-mode filtering.'
     }
 

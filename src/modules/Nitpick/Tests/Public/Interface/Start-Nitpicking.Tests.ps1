@@ -57,12 +57,37 @@ Describe 'Start-Nitpicking' {
             Should -Be 'Local/FormattingFixture'
     }
 
+    It 'excludes matching categories and retains other selected rules: <Case>' -ForEach @(
+        @{ Case = 'exclusion alone'; Category = $null; Exclude = @('fOrMaT*'); Expected = 'Nitpick/TypeTestWithUnaryNot' }
+        @{ Case = 'exclusion after inclusion'; Category = @('Style', 'Formatting'); Exclude = @('ST*', 'Missing*'); Expected = 'Nitpick/TrailingWhitespace' }
+        @{ Case = 'unmatched exclusion'; Category = @('Formatting'); Exclude = @('Missing*'); Expected = 'Nitpick/TrailingWhitespace' }
+    ) {
+        $Results = @(Start-Nitpicking -Script ("-not (`$Value -is [int])`n" + '$Value = 1  ') `
+            -IncludeRule Nitpick/TypeTestWithUnaryNot,Nitpick/TrailingWhitespace `
+            -Category $Category -ExcludeCategory $Exclude -Output Object -NoSummary -ErrorAction Stop)
+
+        $Findings = @($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' })
+        $Findings | Should -HaveCount 1
+        $Findings[0].RuleId | Should -Be $Expected
+    }
+
+    It 'terminates before reading targets when category exclusions remove every rule' {
+        Mock New-AstDocument -ModuleName Nitpick { throw 'Targets must not be parsed.' }
+
+        {
+            Start-Nitpicking -Script '$Value = 1' -ExcludeCategory '*' -ErrorAction Stop
+        } | Should -Throw '*No eligible Nitpick rules remain*category*'
+
+        Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
+    }
+
     It 'rejects Format combined with <Parameter>' -ForEach @(
         @{ Parameter = 'Category'; Arguments = @{ Category = 'Formatting' } }
+        @{ Parameter = 'ExcludeCategory'; Arguments = @{ ExcludeCategory = 'Style' } }
         @{ Parameter = 'FixMode'; Arguments = @{ FixMode = 'Apply' } }
     ) {
         { Start-Nitpicking -Script '$x = 1' -Format @Arguments } |
-            Should -Throw 'Format cannot be combined with Category or FixMode.'
+            Should -Throw 'Format cannot be combined with Category, ExcludeCategory, or FixMode.'
     }
 
     It 'applies Formatting fixes without applying Style fixes and is idempotent' {

@@ -77,6 +77,8 @@ enforcement of syntax policy when accepting corrections is deferred.
 Select rules by category with `-Category`; category patterns are case-insensitive,
 support wildcards, and intersect with rule and editor-mode filters. `Formatting`
 is separate from `Style`, which includes syntax preferences.
+Use `-ExcludeCategory` to exclude matching categories after inclusion.
+Unmatched exclusions are allowed; at least one rule must remain.
 
 ```powershell
 # Preview formatting changes without writing files.
@@ -90,7 +92,7 @@ Start-Nitpicking -Path .\src -Format -WhatIf
 ```
 
 `-Format` selects the `Formatting` category and sets `-FixMode Apply`; it cannot
-be combined with `-Category` or `-FixMode`. It honors normal `ShouldProcess`
+be combined with `-Category`, `-ExcludeCategory`, or `-FixMode`. It honors normal `ShouldProcess`
 confirmation and applies corrections to in-memory `-Script` targets without
 writing files. Rule exclusions and suppression directives still apply. The
 default file filter remains `*.ps1`.
