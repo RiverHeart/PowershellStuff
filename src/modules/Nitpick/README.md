@@ -81,6 +81,12 @@ Start-Nitpicking -FixMode Apply -Script {
 1 finding (1 information; 1 corrected, 0 unresolved) across 1 target in 488 ms
 ```
 
+Use `Start-Nitpicking -Path .\src -Format` to apply safe Formatting-category
+fixes to files, or `-Category Formatting -FixMode Preview` to preview them.
+Formatting also standardizes ordinary line-comment markers and inline-comment
+separators while preserving directives, block comments, comment-based help, and
+Nitpick suppression comments.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Why Not Use PSScriptAnalyzer?
@@ -127,7 +133,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | **VSCode Integration** | Yes | Working on it | Unfortunately, I can't integrate Nitpick directly for squigglies but the [Nitpick.ScriptAnalyzer](../Nitpick.ScriptAnalyzer/) module is intended to act as a bridge between Nitpick and ScriptAnalyzer to support this. Nitpick can use the `PowershellEditorServices` module to drive the editor when run from the Powershell Extension terminal with `-FixMode Guided` provided. A VSCode task and keybinding allows for running Nitpick against the current file. |
 | **VSCode Debuggable** | No | Yes | ScriptAnalyzer isn't available from the VSCode Powershell Extension |
 | **Configuration File** | Yes | Yes | See the [Manual](./Docs/Manual.md) for details. |
-| **Rule Categories** | No | Working on it | Rules are being categorized but there isn't support for filtering rules by category. Once they can, Nitpick can act as a code formatter by scoping rules to the `Style` category. |
+| **Rule Categories** | No | Yes | |
 | **Rule Scoping** | No | Working on it |  |
 | **Nested Module Support** | No | Yes | See the [Manual](./Docs/Manual.md#rule-modules-in-configuration) for details. |
 | **Errors On Failures** | No | Yes | ScriptAnalyzer doesn't throw for failures so Powershell task runners have to call it from a subprocess with `-EnableExit` or sort through the objects and throw itself. |

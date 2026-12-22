@@ -24,10 +24,10 @@ GUID = '91cdf1a1-1dc0-421f-8e08-8c076229941f'
 Author = 'Riverheart'
 
 # Company or vendor of this module
-CompanyName = 'Unknown'
+#CompanyName = 'Unknown'
 
 # Copyright statement for this module
-Copyright = '2026'
+Copyright = '(c) {{datetime:yyyy}} Riverheart. All rights reserved.'
 
 # Description of the functionality provided by this module
 Description = 'A module for performing static code analysis and linting in PowerShell.'
@@ -52,7 +52,7 @@ PowerShellHostVersion = '5.1'
 
 # Modules that must be imported into the global environment prior to importing this module
 RequiredModules = @(
-    'AstEditor',
+    @{ ModuleName = 'AstEditor'; ModuleVersion = '0.1.0' },
     @{ ModuleName = 'Persist'; ModuleVersion = '0.2.0' }
 )
 
@@ -107,12 +107,15 @@ FunctionsToExport = @(
     'Measure-TrailingWhitespace'
     'Test-CollectionComparisonUsedAsAPredicate'
     'Test-CollectionMutationDuringEnumeration'
+    'Test-CommentMarkerSpacing'
     'Test-EmptyCatchBlock'
     'Test-EmptyCollectionMemberAccess'
     'Test-IdenticalComparisonOperands'
+    'Test-InlineCommentSpacing'
     'Test-InvalidCommandInvocation'
     'Test-MisleadingBreakContinueContext'
     'Test-MisleadingBooleanConversion'
+    'Test-MultilineStatementSpacing'
     'Test-PossibleNullItemFromIndexedLookup'
     'Test-PossibleTypeResolutionFailure'
     'Test-NegationWithExclaimOperator'
@@ -188,6 +191,7 @@ FileList = @(
     'Private/Formatting/Format-NitpickCorrection.ps1'
     'Private/Formatting/Format-NitpickHyperlink.ps1'
     'Private/Formatting/Format-NitpickText.ps1'
+    'Private/Formatting/Get-NitpickCommentFormattingData.ps1'
 
     # Private/Helpers
     'Private/Helpers/Copy-NitpickPlainData.ps1'
@@ -258,9 +262,12 @@ FileList = @(
     'Public/Rules/Quality/Test-EmptyCatchBlock.Rule.ps1'
     'Public/Rules/Quality/Test-VarAssignedButUnused.Rule.ps1'
     'Public/Rules/Style/Test-AmbiguousPipelineContinuation.Rule.ps1'
-    'Public/Rules/Style/Measure-LineLengthExceeded.Rule.ps1'
+    'Public/Rules/Formatting/Measure-LineLengthExceeded.Rule.ps1'
+    'Public/Rules/Formatting/Test-CommentMarkerSpacing.Rule.ps1'
+    'Public/Rules/Formatting/Test-InlineCommentSpacing.Rule.ps1'
+    'Public/Rules/Formatting/Test-MultilineStatementSpacing.Rule.ps1'
     'Public/Rules/Style/Test-ParameterAttributeBooleanLiteral.Rule.ps1'
-    'Public/Rules/Style/Test-TrailingWhitespace.ps1'
+    'Public/Rules/Formatting/Test-TrailingWhitespace.ps1'
     'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
     'Public/Rules/Style/Test-TypeTestWithUnaryNot.Rule.ps1'
 )
@@ -280,12 +287,15 @@ PrivateData = @{
             'Test-AvoidUnsupportedTernarySyntax'
             'Test-CollectionComparisonUsedAsAPredicate'
             'Test-CollectionMutationDuringEnumeration'
+            'Test-CommentMarkerSpacing'
             'Test-EmptyCatchBlock'
             'Test-EmptyCollectionMemberAccess'
             'Test-IdenticalComparisonOperands'
+            'Test-InlineCommentSpacing'
             'Test-InvalidCommandInvocation'
             'Test-MisleadingBreakContinueContext'
             'Test-MisleadingBooleanConversion'
+            'Test-MultilineStatementSpacing'
             'Test-PossibleNullItemFromIndexedLookup'
             'Test-PossibleTypeResolutionFailure'
             'Test-NegationWithExclaimOperator'

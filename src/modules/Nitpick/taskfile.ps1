@@ -44,12 +44,45 @@ publish: {
     $ModuleName = Split-Path -Path $TaskFileRoot -Leaf
     $Manifest = Import-PowerShellDataFile -LiteralPath "$TaskFileRoot/$ModuleName.psd1" -ErrorAction Stop
     $Version = $Manifest.ModuleVersion
+    $Tag = "$ModuleName/v$Version"
+
     if ([string]::IsNullOrWhiteSpace($env:PSGalleryApiKey)) {
         throw 'The PSGalleryApiKey environment variable is required to publish.'
     }
-    Publish-PSResource `
-        -NupkgPath "$TaskFileRoot/artifacts/packages/$ModuleName.$Version.nupkg" `
-        -Repository 'PSGallery' `
-        -ApiKey $env:PSGalleryApiKey `
-        -Verbose
+
+    git show-ref --verify --quiet "refs/tags/$Tag"
+    $LocalTagExists = $LASTEXITCODE -eq 0
+
+    if (-not $LocalTagExists) {
+        Write-Host "Local tag '$Tag' does not exist. Creating it..."
+        git tag "$Tag"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to create local tag $Tag."
+        }
+    }
+
+    git ls-remote --exit-code --tags origin "refs/tags/$Tag" --quiet | Out-Null
+    $RemoteExitCode = $LASTEXITCODE
+
+    if ($RemoteExitCode -ne 0) {
+        Write-Host "Remote tag '$Tag' does not exist. Pushing it..."
+        git push origin "refs/tags/$Tag"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to push tag $Tag to remote."
+        }
+    }
+
+    $ExistingResource = Find-PSResource -Name $ModuleName -RequiredVersion $Version
+
+    if ($ExistingResource) {
+        Write-Host "Resource $ModuleName ($Version) already exists in PSGallery." -ForegroundColor Yellow
+    } else {
+        Publish-PSResource `
+            -NupkgPath "$TaskFileRoot/artifacts/packages/$ModuleName.$Version.nupkg" `
+            -Repository 'PSGallery' `
+            -ApiKey $env:PSGalleryApiKey `
+            -Verbose
+
+        Write-Host "Published $ModuleName ($Version) to PSGallery!" -ForegroundColor Green
+    }
 }

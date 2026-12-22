@@ -37,6 +37,7 @@ function Measure-LineLengthExceeded {
         $Command = $PSCmdlet.MyInvocation.MyCommand
         $RuleName = if ($Command.Noun) { $Command.Noun } else { $Command.Name }
         $RuleId = "Nitpick/$RuleName"
+
         $SettingsSchema = @{
             MaximumLength = @{
                 Type = 'Integer'
@@ -44,10 +45,11 @@ function Measure-LineLengthExceeded {
                 Minimum = 1
             }
         }
+
         $Metadata = @{
             Name = $RuleName
             CommandName = $Command.Name
-            Category = 'Style'
+            Category = 'Formatting'
             Description = 'Detects physical lines that exceed a configured length.'
             Severity = 'Information'
             Explanation = 'Physical line length cannot exceed the configured maximum length.'
@@ -75,6 +77,7 @@ function Measure-LineLengthExceeded {
         $Text = $Document.OriginalText
         $FragmentStart = if ($Document.IsFragment) { $Document.Ast.Extent.StartOffset } else { 0 }
         $FragmentEnd = if ($Document.IsFragment) { $Document.Ast.Extent.EndOffset } else { $Text.Length }
+
         $FilePath = if ($Document.Ast.Extent.File) {
             $Document.Ast.Extent.File
         } else {
@@ -83,6 +86,7 @@ function Measure-LineLengthExceeded {
 
         $LineStart = 0
         $Offset = 0
+
         while ($Offset -lt $Text.Length) {
             if ($Text[$Offset] -notin [char] 13, [char] 10) {
                 $Offset++
@@ -91,6 +95,7 @@ function Measure-LineLengthExceeded {
 
             $LineEnd = $Offset
             $LineBreakEnd = $Offset + 1
+
             if ($Text[$Offset] -eq [char] 13 -and
                 $LineBreakEnd -lt $Text.Length -and
                 $Text[$LineBreakEnd] -eq [char] 10
@@ -132,6 +137,15 @@ function Measure-LineLengthExceeded {
     }
 }
 
+
+<#
+.SYNOPSIS
+    Creates a finding for lines that exceed the configured maximum length.
+
+.DESCRIPTION
+    This function is used internally by the Measure-LineLengthExceeded rule to report
+    lines that are longer than the allowed maximum length.
+#>
 function New-LineLengthExceededFinding {
     [CmdletBinding()]
     param(
@@ -175,6 +189,7 @@ function New-LineLengthExceededFinding {
 
     $ExtentStart = $LineStart
     $ExtentEnd = $LineEnd
+
     if ($Document.IsFragment) {
         $ExtentStart = [Math]::Max($LineStart, $FragmentStart)
         $ExtentEnd = [Math]::Min($LineEnd, $FragmentEnd)

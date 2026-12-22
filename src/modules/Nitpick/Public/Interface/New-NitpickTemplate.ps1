@@ -10,7 +10,7 @@ function New-NitpickTemplate {
         [string] $Name,
 
         [Parameter(Mandatory,ParameterSetName='Default')]
-        [ValidateSet('Style', 'Quality', 'Security', 'Performance', 'Maintainability', 'Other')]
+        [ValidateSet('Style', 'Formatting', 'Quality', 'Security', 'Performance', 'Maintainability', 'Other')]
         [string] $Category,
 
         [ValidateNotNullOrEmpty()]
