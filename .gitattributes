@@ -1,0 +1,5 @@
+# VS Code configuration files
+.vscode/extensions.json linguist-language=JSONC linguist-detectable
+.vscode/launch.json linguist-language=JSONC linguist-detectable
+.vscode/settings.json linguist-language=JSONC linguist-detectable
+.vscode/tasks.json linguist-language=JSONC linguist-detectable
