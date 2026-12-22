@@ -627,7 +627,10 @@ Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
 - **VarAssignedButUnused** excludes assignments within Pester `BeforeAll`,
   `BeforeEach`, `AfterAll`, and `AfterEach` blocks in files whose names end in
-  `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks.
+  `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks. It
+  also excludes ordinary locals in a scope that creates a closure from a
+  scriptblock literal: `GetNewClosure()` can capture locals without an explicit
+  reference. Private variables and assignments in other scopes remain eligible.
 
 - **InvalidCommandInvocation** checks a generated command stub for calls that
   appear to omit mandatory parameters or use unknown named parameters.
