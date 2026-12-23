@@ -25,7 +25,7 @@
 
 ## Introduction
 
-Nitpick is a Powershell based linter that seeks to replace ScriptAnalyzer (if for no one but myself). It focuses on rule authoring in Powershell and improving the developer experience.
+Nitpick is a linter and formatter for PowerShell code, written in PowerShell itself, which cares first and foremost about the correctness and maintainability of your code, not trivia like which verbs you use. For the developer experience, Nitpick seeks to be easy and intuitive to use, to reduce false positives, and to make fixing real issues simple and convenient.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
@@ -143,6 +143,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | **Nested Module Support** | No | Yes | See the [Manual](./Docs/Manual.md#rule-modules-in-configuration) for details. |
 | **Errors On Failures** | No | Yes | ScriptAnalyzer doesn't throw for failures so Powershell task runners have to call it from a subprocess with `-EnableExit` or sort through the objects and throw itself. |
 | **Text Mode** | No | Yes | Text mode returns text instead of objects, formatted like regular linter output. This is the default for Nitpick. |
+| **Comment based suppression** | No | Yes | Nitpick doesn't support attribute based suppression like ScriptAnalyzer but attributes have little practical benefit over comments for code suppression. |
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 

@@ -51,6 +51,7 @@ function Test-InvalidCommandInvocation {
         [switch] $Details
     )
 
+    #region Rule metadata and settings
     $Command = $PSCmdlet.MyInvocation.MyCommand
     $RuleName = $Command.Noun
     $RuleId = "Nitpick/$RuleName"
@@ -100,6 +101,13 @@ function Test-InvalidCommandInvocation {
         -RuleId $RuleId `
         -ErrorAction Stop
 
+    $Behavior = $Context.RuleBehavior
+    $ShouldRecurse =
+        if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
+        else { $Behavior.SearchNestedScriptBlocks }
+    #endregion
+
+    #region Resolve and index command metadata
     if ($Effective.StubPath -ne '') {
         $StubPath = $Effective.StubPath
     } else {
@@ -141,7 +149,9 @@ function Test-InvalidCommandInvocation {
             $Index[$Name].Add($Record)
         }
     }
+    #endregion
 
+    #region Collect possible command shadowing
     $Shadowed = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $Definitions = $ScriptBlockAst.FindAll({
         param($Node)
@@ -203,18 +213,17 @@ function Test-InvalidCommandInvocation {
             }
         }
     }
+    #endregion
 
-    $Behavior = $Context.RuleBehavior
-    $ShouldRecurse =
-        if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
-        else { $Behavior.SearchNestedScriptBlocks }
-
+    #region Find invocations in the requested scope
     $Invocations = $ScriptBlockAst.FindAll({
         param($Node)
         $Node -is [CommandAst]
     }, $ShouldRecurse)
+    #endregion
 
     foreach ($Invocation in $Invocations) {
+        #region Exclude invocations with uncertain command resolution or binding
         $Name = $Invocation.GetCommandName()
 
         if (-not $Name -or $Invocation.InvocationOperator -ne [TokenKind]::Unknown -or
@@ -241,7 +250,9 @@ function Test-InvalidCommandInvocation {
         }).Count -gt 0) {
             continue
         }
+        #endregion
 
+        #region Determine whether unknown parameters can be reported
         $Record = $Index[$Name][0]
         $CanReportUnknown = $Record.CommandType -eq 'Function' -and
             $null -ne $Record.PSObject.Properties['IsAdvancedFunction'] -and
@@ -276,7 +287,9 @@ function Test-InvalidCommandInvocation {
         }, $false)).Count -gt 0) {
             $CanReportUnknown = $false
         }
+        #endregion
 
+        #region Match supplied arguments to stub parameters
         $Supplied = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         $PositionalCount = 0
         $Uncertain = $false
@@ -345,7 +358,9 @@ function Test-InvalidCommandInvocation {
                 }
             }
         }
+        #endregion
 
+        #region Report unknown parameters or skip uncertain binding
         if ($Uncertain) {
             if ($null -ne $UnknownParameter) {
                 $FilePath = if ($Invocation.Extent.File) { $Invocation.Extent.File } else { '<ScriptBlock>' }
@@ -364,7 +379,9 @@ function Test-InvalidCommandInvocation {
 
             continue
         }
+        #endregion
 
+        #region Check viable parameter sets for missing mandatory parameters
         $SetNames = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 
         foreach ($Parameter in $Record.Parameters) {
@@ -405,7 +422,9 @@ function Test-InvalidCommandInvocation {
         }
 
         if ($ViableSets -eq 0 -or $PossiblyComplete) { continue }
+        #endregion
 
+        #region Report missing mandatory parameters
         $FilePath = if ($Invocation.Extent.File) { $Invocation.Extent.File } else { '<ScriptBlock>' }
         $Message = "Command '$Name' appears to be missing mandatory parameters; " +
             'verify the call and runtime parameter defaults.'
@@ -419,5 +438,6 @@ function Test-InvalidCommandInvocation {
             -Severity $Metadata.Severity `
             -ScriptPath $FilePath `
             -Explanation $Explanation
+        #endregion
     }
 }
