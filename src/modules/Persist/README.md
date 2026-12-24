@@ -18,3 +18,22 @@ By default, contexts are created beneath
 to store items directly in an exact filesystem directory instead.
 
 `Remove-StoredItem` supports `-WhatIf` and `-Confirm`.
+
+## Discovering and loading data files
+
+`Find-DataFile` searches from a directory upward for a literal file name and
+returns the nearest file. `-BoundaryPath` stops the search at an ancestor
+directory, inclusive; without it, the search includes the filesystem root.
+A missing file produces no output.
+
+```powershell
+$File = Find-DataFile -Name 'project.psd1' -StartPath $PWD.Path -BoundaryPath $RepositoryRoot
+if ($File) {
+    $Data = Import-DataFile -LiteralPath $File.FullName
+}
+```
+
+`Import-DataFile` loads an explicit `.psd1` or `.json` file as a hashtable.
+JSON objects become nested hashtables, and arrays retain their shape. The JSON
+root must be an object. Missing, unreadable, malformed, and unsupported files
+produce errors. Discovery does not select or validate a consumer's data format.
