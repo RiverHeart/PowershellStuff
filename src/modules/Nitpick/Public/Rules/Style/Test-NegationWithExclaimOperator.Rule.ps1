@@ -39,10 +39,12 @@ function Test-NegationWithExclaimOperator {
         $Command = $PSCmdlet.MyInvocation.MyCommand
         $RuleName = if ($Command.Noun) { $Command.Noun } else { $Command.Name }
         $RuleId = "Nitpick/$RuleName"
+
         $Metadata = [pscustomobject]@{
             Name = $RuleName
             CommandName = $Command.Name
             Category = 'Style'
+            IncludePath = @('*.ps1', '*.psm1', '*.psd1')
             Description = 'Detects negation expressed with the exclaim operator (`!`).'
             Severity = 'Information'
             Explanation = 'The `-not` operator is preferred over `!` for readability.'
@@ -61,9 +63,9 @@ function Test-NegationWithExclaimOperator {
         if ($Details) { return $Metadata }
 
         try {
-            #-----------------
+            # -----------------
             # MARK: DETECTION
-            #-----------------
+            # -----------------
 
             $MatchingExpressions = $ScriptBlockAst.FindAll({
                 param($AstNode)
@@ -74,17 +76,19 @@ function Test-NegationWithExclaimOperator {
             }, $ShouldRecurse)
 
             $Document = $null
+
             if ($MatchingExpressions.Count -gt 0) {
                 $Document = New-AstDocument -InputObject $ScriptBlockAst
             }
 
-            #-----------------
+            # -----------------
             # MARK: REPORTING
-            #-----------------
+            # -----------------
 
             $MatchingExpressions | ForEach-Object {
                 $BadNode = $_
                 $FilePath = if ($BadNode.Extent.File) { $BadNode.Extent.File } else { '<ScriptBlock>' }
+
                 $Operator = Find-AstToken `
                     -Document $Document `
                     -Kind Exclaim `
@@ -106,6 +110,7 @@ function Test-NegationWithExclaimOperator {
                 } else {
                     '-not '
                 }
+
                 $ChangeReason = "Replace '!' with '-not'."
 
                 New-NitpickFinding `

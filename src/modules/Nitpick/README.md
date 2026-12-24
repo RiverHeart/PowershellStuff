@@ -25,7 +25,7 @@
 
 ## Introduction
 
-Nitpick is a Powershell based linter that seeks to replace ScriptAnalyzer (if for no one but myself). It focuses on rule authoring in Powershell and improving the developer experience.
+Nitpick is a linter and formatter for PowerShell code, written in PowerShell itself, which cares first and foremost about the correctness and maintainability of your code, not trivia like which verbs you use. For the developer experience, Nitpick seeks to be easy and intuitive to use, to reduce false positives, and to make fixing real issues simple and convenient.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
@@ -87,6 +87,11 @@ Formatting also standardizes ordinary line-comment markers and inline-comment
 separators while preserving directives, block comments, comment-based help, and
 Nitpick suppression comments.
 
+`Nitpick/MissingProcessBlock` warns when a pipeline-bound parameter has no
+process block. It recognizes bare pipeline-binding arguments, `$true`, and nonzero numeric
+literals; other constant expressions are not evaluated. Intentional alternative
+input processing can be suppressed with the qualified rule ID.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Why Not Use PSScriptAnalyzer?
@@ -129,7 +134,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | Criterion | PSScriptAnalyzer | Nitpick | Explanation |
 | :---      | :------: | :--------: | :--- |
 | **Core Language** | C# | PowerShell |  |
-| **Built-In Ruleset** | 75 Rules | 24 Rules |  |
+| **Built-In Ruleset** | 75 Rules | 30 Rules |  |
 | **VSCode Integration** | Yes | Working on it | Unfortunately, I can't tightly integrate Nitpick with VSCode for squigglies but there are a few options available. 1) Use [tasks.json](../../../.vscode/tasks.json) to define linting and formatting to shortcuts so you can map them in your `keybindings.json`. 2) Use the [Nitpick.ScriptAnalyzer](../Nitpick.ScriptAnalyzer/) module to bridge the gap between Nitpick and PSSA. 3) Run Nitpick from the Powershell Extension terminal with `-FixMode Guided` to drive the editor. |
 | **VSCode Debuggable** | No | Yes | ScriptAnalyzer isn't available from the VSCode Powershell Extension |
 | **Configuration File** | Yes | Yes | See the [Manual](./Docs/Manual.md) for details. |
@@ -138,6 +143,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | **Nested Module Support** | No | Yes | See the [Manual](./Docs/Manual.md#rule-modules-in-configuration) for details. |
 | **Errors On Failures** | No | Yes | ScriptAnalyzer doesn't throw for failures so Powershell task runners have to call it from a subprocess with `-EnableExit` or sort through the objects and throw itself. |
 | **Text Mode** | No | Yes | Text mode returns text instead of objects, formatted like regular linter output. This is the default for Nitpick. |
+| **Comment based suppression** | No | Yes | Nitpick doesn't support attribute based suppression like ScriptAnalyzer but attributes have little practical benefit over comments for code suppression. |
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 

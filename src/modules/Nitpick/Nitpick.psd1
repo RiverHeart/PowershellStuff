@@ -97,34 +97,47 @@ FunctionsToExport = @(
     'Unregister-Nitpick'
     'Update-NitpickModuleStub'
 
-    # Rules
+    # Rules/Compatibility
+    'Test-AvoidUnsupportedTernarySyntax'
+
+    # Rules/Correctness
     'Test-ArrayShapeLostThroughControlFlow'
     'Test-AssignmentWithoutSuccessOutput'
-    'Test-AvoidGlobalVars'
-    'Test-ParameterAttributeBooleanLiteral'
-    'Test-AmbiguousPipelineContinuation'
-    'Test-AvoidUnsupportedTernarySyntax'
-    'Measure-TrailingWhitespace'
     'Test-CollectionComparisonUsedAsAPredicate'
     'Test-CollectionMutationDuringEnumeration'
-    'Test-CommentMarkerSpacing'
-    'Test-EmptyCatchBlock'
     'Test-EmptyCollectionMemberAccess'
     'Test-IdenticalComparisonOperands'
-    'Test-InlineCommentSpacing'
     'Test-InvalidCommandInvocation'
     'Test-MisleadingBreakContinueContext'
     'Test-MisleadingBooleanConversion'
-    'Test-MultilineStatementSpacing'
+    'Test-MissingProcessBlock'
     'Test-PossibleNullItemFromIndexedLookup'
     'Test-PossibleTypeResolutionFailure'
-    'Test-NegationWithExclaimOperator'
     'Test-StringArgToSwitchParameter'
     'Test-SuccessStreamLeakage'
-    'Test-ActionStreamRedirectedToNull'
-    'Test-VarAssignedButUnused'
-    'Test-TypeTestWithUnaryNot'
+
+    # Rules/Formatting
     'Measure-LineLengthExceeded'
+    'Measure-TrailingWhitespace'
+    'Test-CommentMarkerSpacing'
+    'Test-InlineCommentSpacing'
+    'Test-MultilineStatementSpacing'
+
+    # Rules/Maintainability
+    'Test-AvoidGlobalVars'
+
+    # Rules/Quality
+    'Test-ActionStreamRedirectedToNull'
+    'Test-EmptyCatchBlock'
+    'Test-VarAssignedButUnused'
+
+    # Rules/Style
+    'Test-AmbiguousPipelineContinuation'
+    'Test-NegationWithExclaimOperator'
+    'Test-PascalCaseVariableName'
+    'Test-ParameterAttributeBooleanLiteral'
+    'Test-TypeTestWithUnaryNot'
+    'Test-UnnecessaryBacktick'
 )
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
@@ -253,6 +266,7 @@ FileList = @(
     'Public/Rules/Correctness/Test-InvalidCommandInvocation.Rule.ps1'
     'Public/Rules/Correctness/Test-MisleadingBreakContinueContext.Rule.ps1'
     'Public/Rules/Correctness/Test-MisleadingBooleanConversion.Rule.ps1'
+    'Public/Rules/Correctness/Test-MissingProcessBlock.Rule.ps1'
     'Public/Rules/Correctness/Test-PossibleNullItemFromIndexedLookup.Rule.ps1'
     'Public/Rules/Correctness/Test-PossibleTypeResolutionFailure.Rule.ps1'
     'Public/Rules/Correctness/Test-StringArgToSwitchParameter.Rule.ps1'
@@ -267,9 +281,11 @@ FileList = @(
     'Public/Rules/Formatting/Test-InlineCommentSpacing.Rule.ps1'
     'Public/Rules/Formatting/Test-MultilineStatementSpacing.Rule.ps1'
     'Public/Rules/Style/Test-ParameterAttributeBooleanLiteral.Rule.ps1'
-    'Public/Rules/Formatting/Test-TrailingWhitespace.ps1'
+    'Public/Rules/Formatting/Measure-TrailingWhitespace.ps1'
     'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
+    'Public/Rules/Style/Test-PascalCaseVariableName.Rule.ps1'
     'Public/Rules/Style/Test-TypeTestWithUnaryNot.Rule.ps1'
+    'Public/Rules/Style/Test-UnnecessaryBacktick.Rule.ps1'
 )
 
 # Private data to pass to the module specified in RootModule/ModuleToProcess.
@@ -295,14 +311,17 @@ PrivateData = @{
             'Test-InvalidCommandInvocation'
             'Test-MisleadingBreakContinueContext'
             'Test-MisleadingBooleanConversion'
+            'Test-MissingProcessBlock'
             'Test-MultilineStatementSpacing'
             'Test-PossibleNullItemFromIndexedLookup'
             'Test-PossibleTypeResolutionFailure'
             'Test-NegationWithExclaimOperator'
+            'Test-PascalCaseVariableName'
             'Measure-TrailingWhitespace'
             'Test-StringArgToSwitchParameter'
             'Test-SuccessStreamLeakage'
             'Test-ActionStreamRedirectedToNull'
+            'Test-UnnecessaryBacktick'
             'Test-VarAssignedButUnused'
             'Test-TypeTestWithUnaryNot'
         )
@@ -311,7 +330,7 @@ PrivateData = @{
     PSData = @{
 
         # Tags applied to this module. These help with module discovery in online galleries.
-        Tags = @('Lint', 'Linter', 'Linting', 'StaticAnalysis')
+        Tags = @('Lint', 'Linter', 'Linting', 'Formatting', 'Formatter', 'StaticAnalysis')
 
         # A URL to the license for this module.
         LicenseUri = 'https://github.com/RiverHeart/PowershellStuff/blob/main/LICENSE'

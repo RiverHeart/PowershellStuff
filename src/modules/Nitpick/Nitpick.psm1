@@ -330,6 +330,7 @@ class NitpickRule {
     [string] $Id
     [string] $Category
     [bool] $EditorEnabled
+    [bool] $Enabled
     [string] $CallableType
     [type] $DispatchType
     [string] $DispatchParameterName
@@ -364,6 +365,7 @@ class NitpickRule {
         $this.DispatchParameterName = $DispatchSignature.DispatchParameterName
         $this.Category = 'Other'
         $this.EditorEnabled = $true
+        $this.Enabled = $true
 
         if ($TargetCallable -is [scriptblock]) {
             $this.CallableType = 'ScriptBlock'
@@ -397,7 +399,21 @@ class NitpickRule {
 
         if ($HasDetails) {
             $Details = & $TargetCallable -Details
-            foreach ($Property in 'Name', 'Category', 'EditorEnabled', 'Source', 'Description', 'Severity', 'Explanation', 'IncludePath', 'ExcludePath') {
+
+            $MetadataProperties = @(
+                'Name'
+                'Category'
+                'EditorEnabled'
+                'Enabled'
+                'Source'
+                'Description'
+                'Severity'
+                'Explanation'
+                'IncludePath'
+                'ExcludePath'
+            )
+
+            foreach ($Property in $MetadataProperties) {
                 if ($null -ne $Details.$Property) {
                     $this.$Property = $Details.$Property
                 }
@@ -408,7 +424,19 @@ class NitpickRule {
             }
         }
 
-        foreach ($Property in 'Name', 'Namespace', 'Category', 'EditorEnabled', 'Source', 'Description', 'Severity', 'Explanation') {
+        $OverrideProperties = @(
+            'Name'
+            'Namespace'
+            'Category'
+            'EditorEnabled'
+            'Enabled'
+            'Source'
+            'Description'
+            'Severity'
+            'Explanation'
+        )
+
+        foreach ($Property in $OverrideProperties) {
             if ($Overrides.ContainsKey($Property)) {
                 $this.$Property = $Overrides[$Property]
             }

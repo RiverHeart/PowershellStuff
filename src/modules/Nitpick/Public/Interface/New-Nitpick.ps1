@@ -25,6 +25,10 @@ using namespace System.Management.Automation
     Optional integer settings schema. Each setting declares Type, Default, and
     optional Minimum and Maximum values. Explicit null clears a declaration from Details.
 
+.PARAMETER Enabled
+    Whether the rule runs when no explicit IncludeRule selector is supplied.
+    Defaults to true; explicit selectors can select disabled rules.
+
 .EXAMPLE
     Create rule from a scriptblock
 
@@ -76,6 +80,9 @@ function New-Nitpick {
 
         [bool] $EditorEnabled = $true,
 
+        [Parameter(HelpMessage='Whether enabled; an IncludeRule selector can select a disabled rule.')]
+        [bool] $Enabled,
+
         [Parameter(HelpMessage='Optional scriptblock receiving one isolated IDictionary context argument. Must emit exactly one Boolean. False skips execution; errors terminate. Explicit null clears a declaration from Details.')]
         [AllowNull()]
         [object] $Applicability,
@@ -103,13 +110,14 @@ function New-Nitpick {
 
     begin {
         $Properties = @(
-            'Name', 'Namespace', 'Category', 'EditorEnabled', 'Source',
+            'Name', 'Namespace', 'Category', 'EditorEnabled', 'Enabled', 'Source',
             'Applicability', 'MinimumAnalysisHostVersion', 'Settings'
         )
     }
 
     process {
         $Overrides = @{}
+
         foreach ($Property in $Properties) {
             if ($PSBoundParameters.ContainsKey($Property)) {
                 $Overrides[$Property] = $PSBoundParameters[$Property]

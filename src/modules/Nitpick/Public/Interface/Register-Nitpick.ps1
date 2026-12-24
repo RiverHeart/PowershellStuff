@@ -27,6 +27,10 @@
     Optional integer settings schema. Each setting declares Type, Default, and
     optional Minimum and Maximum values. Explicit null clears it; omission preserves metadata.
 
+.PARAMETER Enabled
+    Whether the rule is enabled.
+    Omission preserves the existing descriptor or Details declaration.
+
 .EXAMPLE
     Register all discoverable Nitpick rules.
 
@@ -89,6 +93,9 @@ function Register-Nitpick {
 
         [bool] $EditorEnabled,
 
+        [Parameter(HelpMessage='Whether the rule is enabled. Omission preserves metadata.')]
+        [bool] $Enabled,
+
         [Parameter(HelpMessage='Optional scriptblock receiving one isolated IDictionary context argument. Must emit exactly one Boolean. False skips execution; errors terminate. Explicit null clears a declaration from Details.')]
         [AllowNull()]
         [object] $Applicability,
@@ -126,7 +133,7 @@ function Register-Nitpick {
 
     begin {
         $Properties = @(
-            'Name', 'Namespace', 'Category', 'EditorEnabled', 'Source',
+            'Name', 'Namespace', 'Category', 'EditorEnabled', 'Enabled', 'Source',
             'Applicability', 'MinimumAnalysisHostVersion', 'Settings'
         )
     }
@@ -151,8 +158,8 @@ function Register-Nitpick {
                 $Nitpick = $CallableEntry
             } else {
                 # An already-constructed NitpickRule (for example piped from Find-Nitpick) can
-                # still have its descriptive Category/Source/EditorEnabled metadata overridden
-                # here; its own Name/Namespace/Category/EditorEnabled/Source are the defaults
+                # still have its descriptive metadata overridden here; its own Name/Namespace/
+                # Category/EditorEnabled/Enabled/Source values are defaults
                 # for any override not explicitly bound, so its ID is preserved unless the
                 # caller explicitly requests a different Name or Namespace.
                 $BaseNitpick = if ($CallableEntry -is [NitpickRule]) { $CallableEntry } else { $null }
@@ -201,9 +208,9 @@ function Register-Nitpick {
 
                 if ($IsSame -and -not $HasOverrides) {
                     Write-Verbose "Nitpick '$($Nitpick.Id)' is already registered."
-                    if ($PassThru) {
-                        Write-Output $Existing
-                    }
+
+                    if ($PassThru) { Write-Output $Existing }
+
                     continue
                 }
 
@@ -218,6 +225,7 @@ function Register-Nitpick {
             } else {
                 Write-Verbose "Registering '$($Nitpick.Category)' rule '$($Nitpick.Id)'."
             }
+
             $Registry.Nitpicks[$Nitpick.Id] = $Nitpick
 
             if ($PassThru) {

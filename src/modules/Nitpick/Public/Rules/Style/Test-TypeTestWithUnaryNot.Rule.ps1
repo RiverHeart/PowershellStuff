@@ -55,27 +55,34 @@ function Test-TypeTestWithUnaryNot {
         $Command = $PSCmdlet.MyInvocation.MyCommand
         $RuleName = if ($Command.Noun) { $Command.Noun } else { $Command.Name }
         $RuleId = "Nitpick/$RuleName"
+
         $Metadata = [pscustomobject]@{
             Name = $RuleName
             CommandName = $Command.Name
             Category = 'Style'
-            Description = 'Detects instances of the `-not (<expression> -is <type>)` pattern and suggests using the `-isnot` operator instead.'
+            IncludePath = @('*.ps1', '*.psm1', '*.psd1')
             Severity = 'Information'
+            # nitpick disable-next-line Nitpick/LineLengthExceeded
+            Description = 'Detects instances of the `-not (<expression> -is <type>)` pattern and suggests using the `-isnot` operator instead.'
+            # nitpick disable-next-line Nitpick/LineLengthExceeded
             Explanation = 'Using the `-isnot` operator is preferred over the `-not (<expression> -is <type>)` pattern for readability.'
         }
 
         # Rule Behavior
         $Behavior = $Context.RuleBehavior
-        $ShouldRecurse = if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false } else { $Behavior.SearchNestedScriptBlocks }
+
+        $ShouldRecurse =
+            if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
+            else { $Behavior.SearchNestedScriptBlocks }
     }
 
     process {
         if ($Details) { return $Metadata }
 
         try {
-            #-----------------
+            # -----------------
             # MARK: DETECTION
-            #-----------------
+            # -----------------
 
             $MatchingExpressions = $ScriptBlockAst.FindAll({
                 param($AstNode)
@@ -90,17 +97,18 @@ function Test-TypeTestWithUnaryNot {
                     $AstNode.Child.Pipeline.PipelineElements[0].Expression -is [BinaryExpressionAst] -and
                     $AstNode.Child.Pipeline.PipelineElements[0].Expression.Operator -eq 'Is'
                 )
-            }, $ShouldRecurse <# ScriptAnalyzer analyzes nested scopes separately; native callers opt into recursion. #>)
+            }, $ShouldRecurse)
 
             $Tokens = $null
+
             if ($MatchingExpressions.Count -gt 0) {
                 $Document = New-AstDocument -InputObject $ScriptBlockAst
                 $Tokens = $Document.Tokens
             }
 
-            #-----------------
+            # -----------------
             # MARK: REPORTING
-            #-----------------
+            # -----------------
 
             $MatchingExpressions | ForEach-Object {
                 $BadNode = $_
@@ -128,10 +136,12 @@ function Test-TypeTestWithUnaryNot {
                     })
 
                     if ($Negation.Count -ne 1 -or $Operator.Count -ne 1) {
+                        # nitpick disable-next-line Nitpick/LineLengthExceeded
                         throw "Rule '$($Metadata.Name)' could not uniquely locate the negation and type-test tokens at offsets [$($BadNode.Extent.StartOffset), $($BadNode.Extent.EndOffset))."
                     }
 
                     $ChangeReason = "Replace '-not (<expr> -is <type>)' with '<expr> -isnot <type>'."
+
                     $Edits = @(
                         New-AstTextEdit `
                             -Extent $Negation[0].Extent `

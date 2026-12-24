@@ -1,5 +1,7 @@
 BeforeAll {
     Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1" -Force
+    $NoEligibleRuleMessage = 'No eligible Nitpick rules remain after exclusions, enablement, ' +
+        'and editor-mode filtering.'
 }
 
 BeforeDiscovery {
@@ -388,7 +390,7 @@ Describe 'Start-Nitpicking' {
 
         {
             Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -ExcludeRule '*' -ErrorAction Continue
-        } | Should -Throw 'No eligible Nitpick rules remain after applying rule exclusions and editor-mode filtering.'
+        } | Should -Throw $NoEligibleRuleMessage
 
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It
     }
@@ -675,7 +677,7 @@ Describe 'Start-Nitpicking' {
                 -EditorMode `
                 -Output Object `
                 -ErrorAction Continue
-        } | Should -Throw 'No eligible Nitpick rules remain after applying rule exclusions and editor-mode filtering.'
+        } | Should -Throw $NoEligibleRuleMessage
     }
 
     It 'returns finding and summary text by default' {

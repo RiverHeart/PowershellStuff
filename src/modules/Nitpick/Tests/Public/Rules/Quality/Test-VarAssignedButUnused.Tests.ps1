@@ -105,6 +105,68 @@ function Test-Outer {
         $Findings[0].ViolationExtent.Text | Should -Be '$Inner'
     }
 
+    It 'does not report locals captured by a <Label> closure' -ForEach @(
+        @{ Label = 'literal'; Source = '$State = 1; { ''value'' }.GetNewClosure()' }
+        @{ Label = 'parenthesized'; Source = '$State = 1; ({ ''value'' }).GetNewClosure()' }
+        @{ Label = 'quoted method'; Source = '$State = 1; { ''value'' }.''GetNewClosure''()' }
+        @{ Label = 'conditional'; Source = '$State = 1; if ($Enabled) { { ''value'' }.GetNewClosure() }' }
+    ) {
+        @(Invoke-VarAssignedButUnusedRule -Source $Source -Recurse $true) | Should -BeNullOrEmpty
+    }
+
+    It 'continues reporting assignments outside the closure creation scope' {
+        $Source = '$Outer = 1; & { $Captured = 2; { $Inner = 3 }.GetNewClosure() }'
+
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source -Recurse $true)
+
+        $Findings.ViolationExtent.Text | Should -Be @('$Outer', '$Inner')
+    }
+
+    It 'distinguishes a closure body from a parent scope starting at the same offset' {
+        $Source = '{ $Inner = 1 }.GetNewClosure(); $Outer = 2'
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source -Recurse $true)
+
+        $Findings | Should -HaveCount 1
+        $Findings[0].ViolationExtent.Text | Should -Be '$Inner'
+    }
+
+    It 'reports private assignments even when a closure is created' {
+        $Source = '$private:Hidden = 1; { ''value'' }.GetNewClosure()'
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source)
+
+        $Findings | Should -HaveCount 1
+        $Findings[0].ViolationExtent.Text | Should -Be '$private:Hidden'
+    }
+
+    It 'does not treat <Label> as a proven closure creation' -ForEach @(
+        @{ Label = 'an uncalled scriptblock'; Source = '$State = 1; { ''value'' }' }
+        @{ Label = 'another method'; Source = '$State = 1; { ''value'' }.ToString()' }
+        @{ Label = 'an unknown receiver'; Source = '$State = 1; $Object.GetNewClosure()' }
+        @{ Label = 'a call with arguments'; Source = '$State = 1; { ''value'' }.GetNewClosure(1)' }
+    ) {
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source -Recurse $true)
+
+        $Findings | Should -HaveCount 1
+        $Findings[0].ViolationExtent.Text | Should -Be '$State'
+    }
+
+    It 'preserves captured locals through coordinated analysis' {
+        $Source = '$Foo = ''Foo''; $Bar = ''Bar''; $Actions = @{}; ' +
+            '$Actions[''Foo''] = { $Foo }.GetNewClosure(); ' +
+            '$Actions[''Bar''] = { $Bar }.GetNewClosure(); $Actions'
+
+        @(
+            Start-Nitpicking -Script $Source -IncludeRule Nitpick/VarAssignedButUnused -Output Object -NoSummary
+        ) | Should -BeNullOrEmpty
+
+        $ImplicitCapture = '$State = 1; { ''value'' }.GetNewClosure()'
+
+        @(
+            Start-Nitpicking -Script $ImplicitCapture -IncludeRule Nitpick/VarAssignedButUnused `
+                -Output Object -NoSummary
+        ) | Should -BeNullOrEmpty
+    }
+
     It 'excludes assignments in <Block> in a test file' -ForEach @(
         @{ Block = 'BeforeAll' }
         @{ Block = 'AfterAll' }

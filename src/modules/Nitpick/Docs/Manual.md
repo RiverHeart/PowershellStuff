@@ -6,6 +6,7 @@ The thing you hoped you've never have to read.
 
 * [Project syntax policy](#project-syntax-policy)
 * [Formatting](#formatting)
+* [Rule enablement](#rule-enablement)
 * [Rule modules in configuration](#rule-modules-in-configuration)
 * [In-memory configuration](#in-memory-configuration)
 * [Rule settings and line length](#rule-settings-and-line-length)
@@ -108,6 +109,24 @@ following statement stay with it. Line length is detection-only; `-Format` canno
 automatically wrap long lines.
 
 Use `-Category Formatting -FixMode Off` to report without applying changes.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
+## Rule enablement
+
+Rules are enabled unless their metadata declares `Enabled = $false`.
+Disabled rules remain discoverable through `Find-Nitpick`, but do not run by
+default or through category selection alone. Select one explicitly with
+`-IncludeRule` to opt in:
+
+```powershell
+Start-Nitpicking `
+    -Path .\src `
+    -IncludeRule Nitpick/PascalCaseVariableName
+```
+
+`New-Nitpick` and `Register-Nitpick` also accept `-Enabled` to override a
+descriptor's metadata. Existing rules without this metadata remain enabled.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
@@ -501,7 +520,7 @@ extents suitable for both findings and detached edits. Use tokens, not enclosing
 nodes, to distinguish meaningful token content from ordinary whitespace.
 
 `Measure-TrailingWhitespace` is the native document rule;
-`Test-TrailingWhitespace` is its PSScriptAnalyzer adapter.
+`Measure-TrailingWhitespace` is its PSScriptAnalyzer adapter.
 `Nitpick/TrailingWhitespace` reports trailing spaces and tabs, including blank
 lines and an unterminated final line, without changing line terminators. It preserves
 whitespace inside meaningful tokens, including strings, here-strings, and escaped
@@ -625,9 +644,18 @@ stubs; neither case proves that dynamic parameters cannot occur.
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
+- **PascalCaseVariableName** is disabled by default and must be selected with
+  `-IncludeRule`. It ignores single-character and automatic variables, accepts
+  uppercase acronym forms such as `$APIKey` and `$URL`, and offers safe fixes
+  for alphanumeric names. Fixes involving non-alphanumeric characters require
+  review because removing hyphens or underscores can change variable identity.
+
 - **VarAssignedButUnused** excludes assignments within Pester `BeforeAll`,
   `BeforeEach`, `AfterAll`, and `AfterEach` blocks in files whose names end in
-  `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks.
+  `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks. It
+  also excludes ordinary locals in a scope that creates a closure from a
+  scriptblock literal: `GetNewClosure()` can capture locals without an explicit
+  reference. Private variables and assignments in other scopes remain eligible.
 
 - **InvalidCommandInvocation** checks a generated command stub for calls that
   appear to omit mandatory parameters or use unknown named parameters.

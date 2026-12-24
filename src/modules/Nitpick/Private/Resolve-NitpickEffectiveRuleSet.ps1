@@ -11,6 +11,8 @@ using namespace System.Management.Automation
     (via Get-Nitpick) into one Id-keyed effective rule set. Configured settings are
     validated against known descriptors before selection. Literal IncludeRule
     selectors must match a known rule Id before exclusions and editor-mode filtering.
+    Rules whose Enabled metadata is false are available only through explicit
+    IncludeRule selectors.
     A registered rule's metadata wins over a same-Id discovered candidate, provided
     both share the same underlying callable; a same-Id, different-callable candidate
     terminates resolution before any target is read. At least one eligible rule must
@@ -21,8 +23,9 @@ using namespace System.Management.Automation
     built-in package.
 
 .PARAMETER IncludeRule
-    Selects qualified rule IDs. Supports wildcards. Every literal selector must match
-    a discovered or registered rule before exclusions and editor-mode filtering.
+    Selects qualified rule IDs, including rules with Enabled metadata set to false.
+    Supports wildcards. Every literal selector must match a discovered or registered
+    rule before exclusions and editor-mode filtering.
 
 .PARAMETER ExcludeRule
     Excludes matching rule IDs. Supports wildcards.
@@ -67,13 +70,21 @@ function Resolve-NitpickEffectiveRuleSet {
     $DiscoveredRules = [List[object]]::new()
 
     $FindParam = @{ IncludeDefaults = $true }
+
     if ($Module) {
         $FindParam.Module = $Module
     }
+
     Find-Nitpick @FindParam -ErrorAction Stop |
         ForEach-Object { $DiscoveredRules.Add($_) }
 
     $RegisteredRules = Get-Nitpick
+
+    $RegisteredRulesById = @{}
+
+    foreach ($RegisteredRule in $RegisteredRules) {
+        $RegisteredRulesById[$RegisteredRule.Id] = $RegisteredRule
+    }
 
     $KnownRuleIds = [List[string]]::new()
     $DiscoveredRules | ForEach-Object { $KnownRuleIds.Add($_.Id) }
@@ -102,7 +113,8 @@ function Resolve-NitpickEffectiveRuleSet {
 
     $UnmatchedSelectors = foreach ($Selector in $IncludeRule) {
         if (-not [WildcardPattern]::ContainsWildcardCharacters($Selector) -and
-            -not ($KnownRuleIds | Where-Object { $_ -like $Selector })) {
+            -not ($KnownRuleIds | Where-Object { $_ -like $Selector })
+        ) {
             $Selector
         }
     }
@@ -123,6 +135,7 @@ function Resolve-NitpickEffectiveRuleSet {
             -Include $IncludeRule `
             -Exclude $ExcludeRule `
             -Wildcard |
+        Where-Object { $IncludeRule -or $_.Enabled } |
             ForEach-Object { $EffectiveRules[$_.Id] = $_ }
 
     $DiscoveredRules |
@@ -131,12 +144,22 @@ function Resolve-NitpickEffectiveRuleSet {
             -Include $IncludeRule `
             -Exclude $ExcludeRule `
             -Wildcard |
+        Where-Object {
+            $SelectionRule = if ($RegisteredRulesById.ContainsKey($_.Id)) {
+                $RegisteredRulesById[$_.Id]
+            } else {
+                $_
+            }
+
+            $IncludeRule -or $SelectionRule.Enabled
+        } |
             ForEach-Object {
                 $Existing = $EffectiveRules[$_.Id]
                 if ($Existing) {
                     if (-not (Test-NitpickCallableIdentity -Left $Existing.Callable -Right $_.Callable)) {
                         throw "Different Nitpick callables share the rule ID '$($_.Id)'. Exclude the rule or remove the conflicting registration/module."
                     }
+
                     return
                 }
                 $EffectiveRules[$_.Id] = $_
@@ -165,10 +188,10 @@ function Resolve-NitpickEffectiveRuleSet {
         }
 
         if ($Category -or $ExcludeCategory) {
-            throw 'No eligible Nitpick rules remain after applying rule exclusions, category, and editor-mode filtering.'
+            throw 'No eligible Nitpick rules remain after exclusions, enablement, category, and editor-mode filtering.'
         }
 
-        throw 'No eligible Nitpick rules remain after applying rule exclusions and editor-mode filtering.'
+        throw 'No eligible Nitpick rules remain after exclusions, enablement, and editor-mode filtering.'
     }
 
     return $Rules

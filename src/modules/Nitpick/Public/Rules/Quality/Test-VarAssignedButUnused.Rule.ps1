@@ -1,4 +1,5 @@
 using namespace System.Collections
+using namespace System.Collections.Generic
 using namespace System.Management.Automation.Language
 
 <#
@@ -14,6 +15,10 @@ using namespace System.Management.Automation.Language
 
     In files ending in Tests.ps1, assignments inside
     Pester lifecycle blocks are excluded because the blocks share test state.
+
+    Ordinary locals in a scope that creates a closure from a scriptblock
+    literal are also excluded: GetNewClosure captures local variables even
+    when the scriptblock does not reference them explicitly.
 
 .NOTES
     So named because a broader name like `UnusedVar` could also imply:
@@ -54,12 +59,14 @@ function Test-VarAssignedButUnused {
     $Command = $PSCmdlet.MyInvocation.MyCommand
     $RuleName = $Command.Noun
     $RuleId = "Nitpick/$RuleName"
+
     $Metadata = [pscustomobject]@{
         Name = $RuleName
         CommandName = $Command.Name
         Category = 'Quality'
         Description = 'Detects local variables that are assigned but never used.'
         Severity = 'Warning'
+        # nitpick disable-next-line Nitpick/LineLengthExceeded
         Explanation = 'A variable assigned without a use can indicate dead state, a misspelled reference, or a partially completed change.'
     }
 
@@ -69,6 +76,7 @@ function Test-VarAssignedButUnused {
     }
 
     $Behavior = $Context.RuleBehavior
+
     $ShouldRecurse =
         if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
         else { $Behavior.SearchNestedScriptBlocks }
@@ -119,6 +127,7 @@ function Test-VarAssignedButUnused {
         param($Variable)
 
         $Name = [string] $Variable.VariablePath.UserPath
+
         if ($Variable.VariablePath.IsLocal -or
             $Variable.VariablePath.IsPrivate
         ) {
@@ -137,10 +146,12 @@ function Test-VarAssignedButUnused {
     }, $ShouldRecurse)
 
     $ReportedAssignments = @{}
+    $ClosureCaptureScopes = [Dictionary[ScriptBlockAst, bool]]::new()
 
     foreach ($Assignment in $Assignments) {
         $Variable = $Assignment.Left
         $VariablePath = $Variable.VariablePath
+
         if (-not $VariablePath.IsVariable -or
             $VariablePath.IsGlobal -or
             $VariablePath.IsScript
@@ -166,6 +177,7 @@ function Test-VarAssignedButUnused {
                     }
 
                     if ($Invocation -is [CommandAst] -and
+                        # nitpick disable-next-line Nitpick/LineLengthExceeded
                         $Invocation.GetCommandName() -match '^(?:Pester\\)?(?:BeforeAll|BeforeEach|AfterAll|AfterEach)$'
                     ) {
                         $InPesterLifecycle = $true
@@ -183,19 +195,46 @@ function Test-VarAssignedButUnused {
         if ($AutomaticVariableNames.ContainsKey($VariableName)) { continue }
 
         $Scope = & $GetScope $Variable
+
         $Parameters = @(
             if ($null -ne $Scope.ParamBlock) {
                 $Scope.ParamBlock.Parameters |
                     ForEach-Object { & $GetVariableName $_.Name }
             }
         )
+
         if ($VariableName -iin $Parameters) { continue }
+
+        if (-not $VariablePath.IsPrivate) {
+            if (-not $ClosureCaptureScopes.ContainsKey($Scope)) {
+                $Closure = $Scope.Find({
+                    param($Node)
+
+                    if ($Node -isnot [InvokeMemberExpressionAst] -or
+                        $Node.Static -or
+                        $Node.Member -isnot [StringConstantExpressionAst] -or
+                        $Node.Member.Value -ine 'GetNewClosure' -or
+                        $Node.Arguments.Count -ne 0
+                    ) {
+                        return $false
+                    }
+
+                    $Receiver = Resolve-NitpickExpressionAst -InputObject $Node.Expression
+                    return $Receiver -is [ScriptBlockExpressionAst]
+                }, $false)
+
+                $ClosureCaptureScopes[$Scope] = $null -ne $Closure
+            }
+
+            if ($ClosureCaptureScopes[$Scope]) { continue }
+        }
 
         $AssignmentKey = "$($Scope.Extent.StartOffset):$VariableName"
         if ($ReportedAssignments.ContainsKey($AssignmentKey)) { continue }
         $ReportedAssignments[$AssignmentKey] = $true
 
         $HasUse = $false
+
         $Occurrences = $Scope.FindAll({
             param($Node)
 
@@ -206,6 +245,7 @@ function Test-VarAssignedButUnused {
 
         foreach ($Occurrence in $Occurrences) {
             $Parent = $Occurrence.Parent
+
             $IsSimpleAssignmentTarget =
                 $Parent -is [AssignmentStatementAst] -and
                 $Parent.Operator -eq [TokenKind]::Equals -and

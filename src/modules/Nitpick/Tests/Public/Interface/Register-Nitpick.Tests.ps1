@@ -47,6 +47,20 @@ Describe 'Register-Nitpick' {
         $Cleared.Settings.Count | Should -Be 0
     }
 
+    It 'preserves and overrides enabled metadata during descriptor reconstruction' {
+        $Original = New-Nitpick `
+            -Name OptInRule `
+            -Source Tests `
+            -Enabled $false `
+            -Callable { param($ScriptBlockAst) }
+
+        $Registered = $Original | Register-Nitpick -Category Quality -PassThru
+        $Registered.Enabled | Should -BeFalse
+
+        $Enabled = $Registered | Register-Nitpick -Enabled $true -PassThru
+        $Enabled.Enabled | Should -BeTrue
+    }
+
     It 'accepts a settings schema declared directly during registration' {
         $Registered = Register-Nitpick `
             -Name DirectSettings `
