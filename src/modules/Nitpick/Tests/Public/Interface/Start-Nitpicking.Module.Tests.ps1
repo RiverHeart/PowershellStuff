@@ -94,7 +94,7 @@ Export-ModuleMember -Function Test-PathRule, Test-InvalidPathRule
     }
 
     It 'discovers only exported valid rules and retains additive built-in discovery' {
-        $BuiltInRuleCount = (Find-Nitpick).Count
+        $BuiltInRuleCount = @(Find-Nitpick | Where-Object Enabled).Count
         $Results = @(Start-Nitpicking -Script {} -Module $ManifestPath -Output Object)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be ($BuiltInRuleCount + 1)
@@ -233,7 +233,7 @@ function Measure-OtherPathRule { param ($ScriptBlockAst) }
 Export-ModuleMember -Function Measure-OtherPathRule
 '@
             $ConfigData = @{ Modules = @($ManifestPath) }
-            $BuiltInRuleCount = (Find-Nitpick).Count
+            $BuiltInRuleCount = @(Find-Nitpick | Where-Object Enabled).Count
 
             $Results = @(Start-Nitpicking `
                 -Script {} `

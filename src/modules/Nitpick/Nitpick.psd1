@@ -134,6 +134,7 @@ FunctionsToExport = @(
     # Rules/Style
     'Test-AmbiguousPipelineContinuation'
     'Test-NegationWithExclaimOperator'
+    'Test-PascalCaseVariableName'
     'Test-ParameterAttributeBooleanLiteral'
     'Test-TypeTestWithUnaryNot'
     'Test-UnnecessaryBacktick'
@@ -282,6 +283,7 @@ FileList = @(
     'Public/Rules/Style/Test-ParameterAttributeBooleanLiteral.Rule.ps1'
     'Public/Rules/Formatting/Measure-TrailingWhitespace.ps1'
     'Public/Rules/Style/Test-NegationWithExclaimOperator.Rule.ps1'
+    'Public/Rules/Style/Test-PascalCaseVariableName.Rule.ps1'
     'Public/Rules/Style/Test-TypeTestWithUnaryNot.Rule.ps1'
     'Public/Rules/Style/Test-UnnecessaryBacktick.Rule.ps1'
 )
@@ -314,6 +316,7 @@ PrivateData = @{
             'Test-PossibleNullItemFromIndexedLookup'
             'Test-PossibleTypeResolutionFailure'
             'Test-NegationWithExclaimOperator'
+            'Test-PascalCaseVariableName'
             'Measure-TrailingWhitespace'
             'Test-StringArgToSwitchParameter'
             'Test-SuccessStreamLeakage'

@@ -29,6 +29,29 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
         $Rules.Id | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
     }
 
+    It 'excludes disabled rules by default and lets explicit selectors include them' {
+        Register-Nitpick `
+            -Name OptInRule `
+            -Source Tests `
+            -Enabled $false `
+            -Category Style `
+            -Callable { param($ScriptBlockAst) }
+
+        $DefaultRules = InModuleScope Nitpick { Resolve-NitpickEffectiveRuleSet }
+
+        $CategoryRules = InModuleScope Nitpick {
+            Resolve-NitpickEffectiveRuleSet -Category Style
+        }
+
+        $ExplicitRules = InModuleScope Nitpick {
+            Resolve-NitpickEffectiveRuleSet -IncludeRule Local/OptInRule
+        }
+
+        $DefaultRules.Id | Should -Not -Contain 'Local/OptInRule'
+        $CategoryRules.Id | Should -Not -Contain 'Local/OptInRule'
+        $ExplicitRules.Id | Should -Contain 'Local/OptInRule'
+    }
+
     It 'prefers registered metadata for a same-Id, same-callable discovered candidate' {
         $Predicate = { throw 'selection must not evaluate applicability' }
         $Registered = Register-Nitpick `

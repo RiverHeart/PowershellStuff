@@ -112,6 +112,38 @@ Describe 'New-Nitpick' {
         $Cleared.Settings.Count | Should -Be 0
     }
 
+    It 'preserves and overrides the enabled metadata from Details' {
+        $Producer = {
+            [CmdletBinding(DefaultParameterSetName='Rule')]
+            param(
+                [Parameter(Mandatory,ParameterSetName='Rule')]
+                $ScriptBlockAst,
+
+                [Parameter(Mandatory,ParameterSetName='Details')]
+                [switch] $Details
+            )
+
+            if ($Details) {
+                return @{ Enabled = $false }
+            }
+        }
+
+        $Disabled = New-Nitpick -Callable $Producer -Name OptInRule -Source Tests
+        $Disabled.Enabled | Should -BeFalse
+
+        $Enabled = New-Nitpick -Callable $Producer -Name OptInRule -Source Tests -Enabled $true
+        $Enabled.Enabled | Should -BeTrue
+    }
+
+    It 'treats missing Enabled metadata as enabled' {
+        $Rule = New-Nitpick `
+            -Callable { param($ScriptBlockAst) } `
+            -Name DefaultEnabled `
+            -Source Tests
+
+        $Rule.Enabled | Should -BeTrue
+    }
+
     It 'rejects invalid integer schemas and unknown schema keys' -ForEach @(
         @{ Settings = @{ Value = @{ Type = 'String'; Default = 1 } } }
         @{ Settings = @{ Value = @{ Type = 'String'; Default = ''; Minimum = 1 } } }
