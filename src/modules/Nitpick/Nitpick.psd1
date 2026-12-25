@@ -53,7 +53,7 @@ PowerShellHostVersion = '5.1'
 # Modules that must be imported into the global environment prior to importing this module
 RequiredModules = @(
     @{ ModuleName = 'AstEditor'; ModuleVersion = '0.1.0' },
-    @{ ModuleName = 'Persist'; ModuleVersion = '0.2.0' }
+    @{ ModuleName = 'Persist'; ModuleVersion = '0.3.0' }
 )
 
 # Assemblies that must be loaded prior to importing this module
@@ -198,6 +198,7 @@ FileList = @(
     'Private/Context/New-NitpickCoordinatorDispatch.ps1'
     'Private/Context/New-NitpickInvocationContext.ps1'
     'Private/Context/Read-NitpickConfiguration.ps1'
+    'Private/Context/Find-NitpickConfiguration.ps1'
     'Private/Context/Test-NitpickCoordinatorDispatch.ps1'
     'Private/Context/Test-NitpickRuleApplicability.ps1'
 

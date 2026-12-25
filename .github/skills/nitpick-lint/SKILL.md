@@ -70,8 +70,9 @@ existing findings.
 Use `Find-Nitpick` to discover rules and `-IncludeRule` or `-Category` to narrow
 an intentional focused run. Select native rules by qualified ID, for example
 `-IncludeRule Nitpick/MissingProcessBlock`. A focused run is not a full lint.
-Nitpick does not automatically discover project configuration: pass an
-applicable configuration explicitly with `-ConfigFile` or `-ConfigData`.
+Nitpick discovers the nearest project configuration from the current directory.
+Use `-ConfigFile` or `-ConfigData` to override discovery; `-ConfigData @{}`
+disables project configuration for that invocation.
 
 ## Preview and apply formatting
 

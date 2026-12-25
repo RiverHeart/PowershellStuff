@@ -73,12 +73,12 @@ using namespace System.Management.Automation.Language
 
 .PARAMETER ConfigFile
     An explicit PSD1 project-configuration file containing compatibility policy,
-    rule packages (Modules), and/or rule settings (Rules). Configuration is validated
+    rule packages (Modules), and rule settings and enablement (Rules). It is validated
     before target processing and applies uniformly to every target in this invocation.
     Relative paths resolve from the caller's current PowerShell location; omitting
-    both ConfigFile and ConfigData supplies no project configuration. Packages it
-    declares are imported, so only use configuration files you trust. Cannot be
-    combined with ConfigData.
+    both ConfigFile and ConfigData discovers the nearest configuration from the
+    current filesystem directory. Packages it declares are imported, so only use
+    configuration files you trust. Cannot be combined with ConfigData.
 
 .PARAMETER ConfigData
     Project configuration as in-memory data, either the raw dictionary a
@@ -262,6 +262,14 @@ function Start-Nitpicking {
         } elseif ($PSBoundParameters.ContainsKey('ConfigData')) {
             $ProjectConfiguration = New-NitpickConfiguration -Data $ConfigData
             $RuleSettingsSource = 'configuration data'
+        } elseif ((Get-Location).Provider.Name -eq 'FileSystem') {
+            $DiscoveredConfig = Find-NitpickConfiguration -StartPath (Get-Location).ProviderPath
+
+            if ($null -ne $DiscoveredConfig) {
+                $ConfigPath = $DiscoveredConfig.File.FullName
+                $ProjectConfiguration = Read-NitpickConfiguration -LiteralPath $ConfigPath -Data $DiscoveredConfig.Data
+                $RuleSettingsSource = "configuration '$ConfigPath'"
+            }
         }
 
         if ($null -ne $ProjectConfiguration) {
@@ -280,6 +288,7 @@ function Start-Nitpicking {
                 $ProjectRuleSettings = $ProjectConfiguration.Rules
             }
         }
+
         if ($Module) {
             $RuleModules += $Module
         }
@@ -293,6 +302,10 @@ function Start-Nitpicking {
             -EditorMode:$EditorMode `
             -RuleSettings $ProjectRuleSettings `
             -RuleSettingsSource $RuleSettingsSource
+
+        foreach ($RuleId in $ProjectRuleSettings.Keys) {
+            $ProjectRuleSettings[$RuleId].Remove('Enabled')
+        }
 
         $Summary = [NitpickSummary]::new()
         $Summary.RuleCount = $Rules.Count

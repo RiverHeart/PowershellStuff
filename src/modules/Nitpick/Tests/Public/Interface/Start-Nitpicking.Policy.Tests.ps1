@@ -204,6 +204,54 @@ Describe 'Start-Nitpicking project policy' {
         )
     }
 
+    It 'applies rule enablement in configuration without changing the caller data' {
+        $ConfigData = @{
+            Rules = @{
+                'Nitpick/PascalCaseVariableName' = @{ enabled = $true }
+                'Nitpick/VarAssignedButUnused' = @{ Enabled = $false }
+            }
+        }
+
+        $Results = @(Start-Nitpicking -Script '$badName = 1' -ConfigData $ConfigData `
+            -Output Object -NoSummary -ErrorAction Stop)
+
+        $Results.RuleId | Should -Contain 'Nitpick/PascalCaseVariableName'
+        $Results.RuleId | Should -Not -Contain 'Nitpick/VarAssignedButUnused'
+        $ConfigData.Rules['Nitpick/PascalCaseVariableName'].enabled | Should -BeTrue
+        $ConfigData.Rules['Nitpick/VarAssignedButUnused'].Enabled | Should -BeFalse
+    }
+
+    It 'allows explicit selection to override a configured disablement' {
+        $ConfigData = @{
+            Rules = @{ 'Nitpick/PascalCaseVariableName' = @{ Enabled = $false } }
+        }
+
+        $Findings = @(Start-Nitpicking -Script '$badName = 1' -ConfigData $ConfigData `
+            -IncludeRule 'Nitpick/PascalCaseVariableName' -Output Object -NoSummary -ErrorAction Stop)
+
+        $Findings.RuleId | Should -Contain 'Nitpick/PascalCaseVariableName'
+    }
+
+    It 'rejects a configured rule with a setting named Enabled before reading targets: <Case>' -ForEach @(
+        @{ Case = 'with an enablement override'; RuleOptions = @{ Enabled = $true } }
+        @{ Case = 'without an enablement override'; RuleOptions = @{} }
+    ) {
+        Register-Nitpick -Name ConflictingSetting -Source Tests `
+            -Callable { param($ScriptBlockAst) } `
+            -Settings @{ eNaBlEd = @{ Type = 'String'; Default = 'yes' } }
+
+        $ConfigData = @{
+            Rules = @{ 'Local/ConflictingSetting' = $RuleOptions }
+        }
+
+        $MissingTarget = Join-Path $TestDrive 'not-read.ps1'
+
+        {
+            Start-Nitpicking -Path $MissingTarget -ConfigData $ConfigData `
+                -ExcludeRule 'Local/ConflictingSetting' -ErrorAction Stop
+        } | Should -Throw "*'Enabled' is reserved for rule enablement*"
+    }
+
     It 'names the configuration file in rule settings errors' {
         $ConfigFile = Join-Path $TestDrive 'invalid-rule-settings.psd1'
         Set-Content -LiteralPath $ConfigFile -Value "@{ Rules = @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLenght = 100 } } }"

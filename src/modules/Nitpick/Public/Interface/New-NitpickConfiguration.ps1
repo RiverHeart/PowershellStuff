@@ -29,9 +29,9 @@ using namespace System.Management.Automation
     names and are returned unchanged. Packages are not acquired here, so no module
     code runs.
 
-    Rules is checked only for shape, because which rule IDs exist depends on the
-    packages loaded for a run. Start-Nitpicking checks the IDs and values against
-    the discovered rules.
+    Rules is checked for shape and a boolean Enabled property, because which rule
+    IDs and other settings exist depends on the packages loaded for a run.
+    Start-Nitpicking checks the IDs and values against the discovered rules.
 
     Data that looks like a PowerShell module manifest (it contains ModuleVersion,
     RootModule, or GUID) is rejected with a specific message, so a module's own
@@ -58,8 +58,8 @@ using namespace System.Management.Automation
     The rule packages to declare, as module names or paths.
 
 .PARAMETER Rules
-    Rule settings keyed by qualified rule ID, for example
-    @{ 'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 } }.
+    Rule settings and optional Enabled overrides keyed by qualified rule ID, for
+    example @{ 'Nitpick/LineLengthExceeded' = @{ Enabled = $true; MaximumLength = 100 } }.
 
 .PARAMETER BaseDirectory
     The directory that relative module paths resolve from. A relative
@@ -203,6 +203,16 @@ function New-NitpickConfiguration {
                 -RuleSettings $Data.Rules `
                 -Source 'Configuration.Rules' `
                 -ErrorAction Stop
+
+            foreach ($RuleId in $RuleSettings.Keys) {
+                if ($RuleSettings[$RuleId].Contains('Enabled') -and
+                    $RuleSettings[$RuleId].Enabled -isnot [bool]
+                ) {
+                    throw [ArgumentException]::new(
+                        "'Configuration.Rules.$RuleId.Enabled' must be a boolean."
+                    )
+                }
+            }
 
             if ($RuleSettings.Count -gt 0) {
                 $Configuration.Rules = $RuleSettings

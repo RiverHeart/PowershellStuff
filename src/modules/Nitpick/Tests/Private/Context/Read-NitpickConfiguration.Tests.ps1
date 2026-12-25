@@ -16,7 +16,10 @@ Describe 'Read-NitpickConfiguration' {
 @{
     Compatibility = @{ PowerShell = @{ MinimumVersion = '5.1' } }
     Rules = @{
-        'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 }
+        'Nitpick/LineLengthExceeded' = @{
+            Enabled = $true
+            MaximumLength = 100
+        }
     }
 }
 '@
@@ -24,6 +27,7 @@ Describe 'Read-NitpickConfiguration' {
             $Configuration = Read-NitpickConfiguration -LiteralPath $Path
 
             $Configuration.Compatibility.PowerShell.MinimumVersion | Should -Be ([version] '5.1')
+            $Configuration.Rules['Nitpick/LineLengthExceeded'].Enabled | Should -BeTrue
             $Configuration.Rules['Nitpick/LineLengthExceeded'].MaximumLength | Should -Be 100
         }
     }

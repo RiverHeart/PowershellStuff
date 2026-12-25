@@ -11,8 +11,8 @@ using namespace System.Management.Automation
     (via Get-Nitpick) into one Id-keyed effective rule set. Configured settings are
     validated against known descriptors before selection. Literal IncludeRule
     selectors must match a known rule Id before exclusions and editor-mode filtering.
-    Rules whose Enabled metadata is false are available only through explicit
-    IncludeRule selectors.
+    A configured Enabled property overrides descriptor metadata for default
+    selection. Explicit IncludeRule selectors may select disabled rules.
     A registered rule's metadata wins over a same-Id discovered candidate, provided
     both share the same underlying callable; a same-Id, different-callable candidate
     terminates resolution before any target is read. At least one eligible rule must
@@ -40,8 +40,9 @@ using namespace System.Management.Automation
     Keeps only rules whose EditorEnabled metadata is true.
 
 .PARAMETER RuleSettings
-    Project settings keyed by qualified rule ID. Configured settings are validated
-    against known descriptors before selection, including descriptors later excluded.
+    Project settings and optional Enabled properties keyed by qualified rule ID.
+    Configured settings are validated against known descriptors before selection,
+    including descriptors later excluded.
 
 .PARAMETER RuleSettingsSource
     Describes where RuleSettings came from in error messages, such as
@@ -80,15 +81,19 @@ function Resolve-NitpickEffectiveRuleSet {
 
     $RegisteredRules = Get-Nitpick
 
-    $RegisteredRulesById = @{}
-
-    foreach ($RegisteredRule in $RegisteredRules) {
-        $RegisteredRulesById[$RegisteredRule.Id] = $RegisteredRule
-    }
-
     $KnownRuleIds = [List[string]]::new()
     $DiscoveredRules | ForEach-Object { $KnownRuleIds.Add($_.Id) }
     $RegisteredRules | ForEach-Object { $KnownRuleIds.Add($_.Id) }
+
+    $EnabledById = @{}
+
+    foreach ($Rule in $DiscoveredRules) {
+        $EnabledById[$Rule.Id] = $Rule.Enabled
+    }
+
+    foreach ($Rule in $RegisteredRules) {
+        $EnabledById[$Rule.Id] = $Rule.Enabled
+    }
 
     $HasKnownRuleMatch = @(
         @($RegisteredRules) + @($DiscoveredRules) |
@@ -96,6 +101,22 @@ function Resolve-NitpickEffectiveRuleSet {
     ).Count -gt 0
 
     if ($null -ne $RuleSettings) {
+        $SettingsOnly = ConvertTo-NitpickRuleSettingsMap `
+            -RuleSettings $RuleSettings `
+            -Source $RuleSettingsSource `
+            -ErrorAction Stop
+
+        foreach ($RuleId in $SettingsOnly.Keys) {
+            if ($SettingsOnly[$RuleId].Contains('Enabled')) {
+                if ($SettingsOnly[$RuleId].Enabled -isnot [bool]) {
+                    throw "Enabled for Nitpick rule '$RuleId' in $RuleSettingsSource must be a boolean."
+                }
+
+                $EnabledById[$RuleId] = $SettingsOnly[$RuleId].Enabled
+                $SettingsOnly[$RuleId].Remove('Enabled')
+            }
+        }
+
         # A registered descriptor is the schema authority; discovered descriptors
         # only supply schemas for IDs that are not registered.
         $RegisteredIds = @($RegisteredRules | ForEach-Object { $_.Id })
@@ -104,8 +125,17 @@ function Resolve-NitpickEffectiveRuleSet {
             $DiscoveredRules | Where-Object { $_.Id -notin $RegisteredIds }
         )
 
+        foreach ($Descriptor in $SettingsDescriptors) {
+            if ($RuleSettings.Contains($Descriptor.Id) -and $Descriptor.Settings.ContainsKey('Enabled')) {
+                throw (
+                    "Invalid configuration for Nitpick rule '$($Descriptor.Id)' in $($RuleSettingsSource): " +
+                    "'Enabled' is reserved for rule enablement; rename the rule's setting."
+                )
+            }
+        }
+
         $null = ConvertTo-NitpickRuleSettingsMap `
-            -RuleSettings $RuleSettings `
+            -RuleSettings $SettingsOnly `
             -Rule $SettingsDescriptors `
             -Source $RuleSettingsSource `
             -ErrorAction Stop
@@ -135,7 +165,7 @@ function Resolve-NitpickEffectiveRuleSet {
             -Include $IncludeRule `
             -Exclude $ExcludeRule `
             -Wildcard |
-        Where-Object { $IncludeRule -or $_.Enabled } |
+        Where-Object { $IncludeRule -or $EnabledById[$_.Id] } |
             ForEach-Object { $EffectiveRules[$_.Id] = $_ }
 
     $DiscoveredRules |
@@ -144,15 +174,7 @@ function Resolve-NitpickEffectiveRuleSet {
             -Include $IncludeRule `
             -Exclude $ExcludeRule `
             -Wildcard |
-        Where-Object {
-            $SelectionRule = if ($RegisteredRulesById.ContainsKey($_.Id)) {
-                $RegisteredRulesById[$_.Id]
-            } else {
-                $_
-            }
-
-            $IncludeRule -or $SelectionRule.Enabled
-        } |
+        Where-Object { $IncludeRule -or $EnabledById[$_.Id] } |
             ForEach-Object {
                 $Existing = $EffectiveRules[$_.Id]
                 if ($Existing) {

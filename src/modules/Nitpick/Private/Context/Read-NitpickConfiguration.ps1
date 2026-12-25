@@ -8,8 +8,8 @@ using namespace System.Management.Automation
 
 .DESCRIPTION
     Resolves the configuration path against the caller's current location, reads
-    the file as data, and passes it to New-NitpickConfiguration with the file's
-    directory as the base directory. This function owns only the file handling;
+    the file as data, and normally passes it to New-NitpickConfiguration with the
+    file's directory as the base directory. This function owns only the file handling;
     New-NitpickConfiguration owns every check on the contents, so the same rules
     apply to configuration built in memory.
 
@@ -25,6 +25,13 @@ using namespace System.Management.Automation
 
 .PARAMETER LiteralPath
     The explicit configuration path, used exactly as written without wildcard expansion.
+
+.PARAMETER Data
+    Already imported data from discovery, avoiding a second read of the file.
+
+.PARAMETER Raw
+    Return imported data without validating it, so discovery can recognize a
+    module manifest before treating a file as configuration.
 
 .EXAMPLE
     Loads the specified PSD1 file as a Nitpick configuration.
@@ -60,7 +67,11 @@ function Read-NitpickConfiguration {
         [Parameter(Mandatory,ParameterSetName='LiteralPath')]
         [AllowNull()]
         [AllowEmptyString()]
-        [string] $LiteralPath
+        [string] $LiteralPath,
+
+        [IDictionary] $Data,
+
+        [switch] $Raw
     )
 
     $DisplayPath = if ($PSCmdlet.ParameterSetName -eq 'LiteralPath') { $LiteralPath } else { $Path }
@@ -84,9 +95,21 @@ function Read-NitpickConfiguration {
             throw [ArgumentException]::new("Configuration '$DisplayPath' must be a file, not a directory.")
         }
 
-        $Data = Import-PowerShellDataFile -LiteralPath $Resolved.ProviderPath -ErrorAction Stop
+        if ($File.Extension -ine '.psd1') {
+            throw [ArgumentException]::new("Configuration '$DisplayPath' must be a PSD1 file.")
+        }
+
+        if (-not $PSBoundParameters.ContainsKey('Data')) {
+            $Data = Import-DataFile -LiteralPath $Resolved.ProviderPath -ErrorAction Stop
+        }
+
         $ConfigurationDirectory = Split-Path -Path $File.FullName -Parent
-        $Configuration = New-NitpickConfiguration -Data $Data -BaseDirectory $ConfigurationDirectory
+
+        $Configuration = if ($Raw) {
+            $Data
+        } else {
+            New-NitpickConfiguration -Data $Data -BaseDirectory $ConfigurationDirectory
+        }
     } catch {
         # New-NitpickConfiguration already says the configuration is invalid; add the path instead.
         $Cause = $_.Exception
