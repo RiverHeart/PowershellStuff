@@ -83,6 +83,23 @@ Describe 'New-NitpickConfiguration' {
             Should -Throw -ErrorId 'NitpickInvalidConfiguration*'
     }
 
+    It 'validates and copies enablement alongside rule settings' {
+        $InputMap = @{
+            'Nitpick/LineLengthExceeded' = @{ Enabled = $true; MaximumLength = 100 }
+            'Nitpick/TrailingWhitespace' = @{ Enabled = $false }
+        }
+
+        $Configuration = New-NitpickConfiguration -Rules $InputMap
+        $InputMap['Nitpick/LineLengthExceeded'].Enabled = $false
+
+        $Configuration.Rules['Nitpick/LineLengthExceeded'].Enabled | Should -BeTrue
+        $Configuration.Rules['Nitpick/LineLengthExceeded'].MaximumLength | Should -Be 100
+        $Configuration.Rules['Nitpick/TrailingWhitespace'].Enabled | Should -BeFalse
+
+        (New-NitpickConfiguration -Data $Configuration).Rules['Nitpick/LineLengthExceeded'].Enabled |
+            Should -BeTrue
+    }
+
     It 'rejects malformed or unknown schema <Text>' -ForEach @(
         '@{ Compatibility = $null }',
         '@{ Compatibility = 1 }',
@@ -100,6 +117,10 @@ Describe 'New-NitpickConfiguration' {
         '@{ Rules = $null }',
         '@{ Rules = @{ UnknownRule = @{} } }',
         '@{ Rules = @{ "Nitpick/LineLengthExceeded" = 1 } }',
+        '@{ RuleEnablement = @{ "Nitpick/Example" = $true } }',
+        '@{ Rules = @{ "Nitpick/Example" = @{ Enabled = "true" } } }',
+        '@{ Rules = @{ "Nitpick/Example" = @{ enabled = $null } } }',
+        '@{ Rules = @{ "Nitpick/Example" = @{ Enabled = 1 } } }',
         '@{ 1 = @{} }',
         '@{ Modules = $null }',
         '@{ Modules = "" }',

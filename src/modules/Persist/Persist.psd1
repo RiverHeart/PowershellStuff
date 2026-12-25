@@ -12,7 +12,7 @@
 RootModule = 'Persist.psm1'
 
 # Version number of this module.
-ModuleVersion = '0.2.0'
+ModuleVersion = '0.3.0'
 
 # Supported PSEditions
 CompatiblePSEditions = @('Desktop', 'Core')
@@ -74,6 +74,9 @@ FunctionsToExport = @(
     'Get-StoredItem'
     'Set-StoredItem'
     'Remove-StoredItem'
+    'Find-Item'
+    'Find-DataFile'
+    'Import-DataFile'
 )
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
@@ -99,7 +102,11 @@ FileList = @(
     'src/Public/Storage/Get-StoredItem.ps1',
     'src/Public/Storage/Set-StoredItem.ps1',
     'src/Public/Storage/Remove-StoredItem.ps1',
-    'src/Public/Storage/New-StorageContext.ps1'
+    'src/Public/Storage/New-StorageContext.ps1',
+    'src/Public/Helper/Find-Item.ps1',
+    'src/Private/Data/ConvertTo-DataHashtable.ps1',
+    'src/Public/Data/Find-DataFile.ps1',
+    'src/Public/Data/Import-DataFile.ps1'
 )
 
 # Private data to pass to the module specified in RootModule/ModuleToProcess. This may also contain a PSData hashtable with additional module metadata used by PowerShell.

@@ -95,7 +95,7 @@ Export-ModuleMember -Function Test-PathRule, Test-InvalidPathRule
 
     It 'discovers only exported valid rules and retains additive built-in discovery' {
         $BuiltInRuleCount = @(Find-Nitpick | Where-Object Enabled).Count
-        $Results = @(Start-Nitpicking -Script {} -Module $ManifestPath -Output Object)
+        $Results = @(Start-Nitpicking -Script {} -Module $ManifestPath -ConfigData @{} -Output Object)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be ($BuiltInRuleCount + 1)
         @(Get-Nitpick) | Should -HaveCount 0

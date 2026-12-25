@@ -89,11 +89,12 @@ Describe 'Test-PascalCaseVariableName' {
 
         @(Find-Nitpick -IncludeRule 'Nitpick/PascalCaseVariableName') | Should -HaveCount 1
         $Source = '$myValue = 1; Write-Output $myValue'
-        $DefaultFindings = @(Start-Nitpicking -Script $Source -Output Object -NoSummary)
+        $DefaultFindings = @(Start-Nitpicking -Script $Source -ConfigData @{} -Output Object -NoSummary)
         $DefaultFindings.RuleId | Should -Not -Contain 'Nitpick/PascalCaseVariableName'
 
         $ExplicitFindings = @(Start-Nitpicking `
             -Script $Source `
+            -ConfigData @{} `
             -IncludeRule 'Nitpick/PascalCaseVariableName' `
             -Output Object `
             -NoSummary)

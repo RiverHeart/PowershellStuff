@@ -52,6 +52,39 @@ Describe 'Resolve-NitpickEffectiveRuleSet' {
         $ExplicitRules.Id | Should -Contain 'Local/OptInRule'
     }
 
+    It 'applies configuration enablement without mutating rule metadata' {
+        $Rules = InModuleScope Nitpick {
+            Resolve-NitpickEffectiveRuleSet -RuleSettings @{
+                'Nitpick/PascalCaseVariableName' = @{ Enabled = $true }
+                'Nitpick/TrailingWhitespace' = @{ Enabled = $false }
+            }
+        }
+
+        $Rules.Id | Should -Contain 'Nitpick/PascalCaseVariableName'
+        $Rules.Id | Should -Not -Contain 'Nitpick/TrailingWhitespace'
+        (Find-Nitpick -IncludeRule 'Nitpick/PascalCaseVariableName').Enabled | Should -BeFalse
+    }
+
+    It 'lets explicit selection override configured disablement and exclusions still win' {
+        $Rules = InModuleScope Nitpick {
+            Resolve-NitpickEffectiveRuleSet `
+                -RuleSettings @{ 'Nitpick/PascalCaseVariableName' = @{ Enabled = $false } } `
+                -IncludeRule 'Nitpick/PascalCaseVariableName', 'Nitpick/TrailingWhitespace' `
+                -ExcludeRule 'Nitpick/TrailingWhitespace'
+        }
+
+        $Rules.Id | Should -Be 'Nitpick/PascalCaseVariableName'
+    }
+
+    It 'rejects unknown configured rule IDs even if excluded' {
+        {
+            InModuleScope Nitpick {
+                Resolve-NitpickEffectiveRuleSet `
+                    -RuleSettings @{ 'Local/Missing' = @{ Enabled = $false } } -ExcludeRule 'Local/Missing'
+            }
+        } | Should -Throw "*Unknown Nitpick rule ID 'Local/Missing'*"
+    }
+
     It 'prefers registered metadata for a same-Id, same-callable discovered candidate' {
         $Predicate = { throw 'selection must not evaluate applicability' }
         $Registered = Register-Nitpick `

@@ -25,9 +25,14 @@ Rule and configuration validation still occurs for an empty pipeline.
 
 ## Project syntax policy
 
-Pass an explicit PSD1 configuration path to apply one policy to all file and
-fragment targets in an invocation. `nitpick.psd1` is a convention, not a
-required filename:
+Nitpick searches upward from the current filesystem directory for the nearest
+`nitpick.psd1` or `nitpick.config.psd1`, including the filesystem root. One
+configuration applies to every file and fragment target in an invocation;
+target paths do not change discovery. Configurations are not merged. In the
+same directory, `nitpick.config.psd1` takes precedence. A recognized PowerShell
+module manifest named `nitpick.psd1` is skipped, and discovery continues upward.
+
+The file may specify syntax policy, rule packages, settings and enablement:
 
 ```powershell
 # nitpick.psd1
@@ -44,11 +49,14 @@ required filename:
 Start-Nitpicking -Path .\src -ConfigFile .\nitpick.psd1
 ```
 
-Relative configuration paths resolve against the caller's current PowerShell
-location. Paths are literal, configuration is loaded once per invocation, and
-missing, unreadable, malformed, or unsupported configuration terminates before
-target processing. Omit the parameter to supply no policy; Nitpick does not
-automatically discover configuration files.
+`-ConfigFile` explicitly selects a PSD1 file of any name instead of discovering
+one; relative paths resolve against the caller's current PowerShell location.
+`-ConfigData` likewise bypasses discovery, and `-ConfigData @{}` requests no
+project configuration. With neither parameter, no configuration is applied
+when no file is found or the current location is not a filesystem directory.
+The selected configuration is loaded once per invocation. Missing explicit,
+unreadable, malformed, or unsupported files terminate before target processing.
+Only use trusted configurations: they can request rule packages that import code.
 
 `MinimumVersion` is the oldest supported PowerShell **syntax** version, not a
 list of runtimes or a guarantee about commands, .NET APIs, editions, or platforms.
@@ -128,6 +136,27 @@ Start-Nitpicking `
 `New-Nitpick` and `Register-Nitpick` also accept `-Enabled` to override a
 descriptor's metadata. Existing rules without this metadata remain enabled.
 
+Configuration can override enablement without changing a rule's metadata:
+
+```powershell
+@{
+    Rules = @{
+        'Nitpick/PascalCaseVariableName' = @{ Enabled = $true }
+        'Nitpick/TrailingWhitespace' = @{ Enabled = $false }
+    }
+}
+```
+
+Entries are exact qualified rule IDs. `Enabled` must be a boolean; unknown IDs
+and non-boolean values are errors. It overrides descriptor metadata for default
+selection; `-IncludeRule` can still explicitly select a disabled rule.
+`-ExcludeRule`, category filters and editor mode continue to apply.
+
+`Enabled` is reserved for selection and is not passed to the rule as a setting.
+If a configured rule declares its own setting named `Enabled`, Nitpick reports an
+error; rename that setting to avoid ambiguity. Other settings can appear beside
+`Enabled` in the same rule entry.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Rule modules in configuration
@@ -196,7 +225,7 @@ than resolved from the current location.
 ## Rule settings and line length
 
 Rule-specific settings live beside, but separately from, project compatibility
-policy in the same explicitly selected PSD1 file:
+policy in the same PSD1 file:
 
 ```powershell
 @{
@@ -204,7 +233,7 @@ policy in the same explicitly selected PSD1 file:
         PowerShell = @{ MinimumVersion = '5.1' }
     }
     Rules = @{
-        'Nitpick/LineLengthExceeded' = @{ MaximumLength = 100 }
+        'Nitpick/LineLengthExceeded' = @{ Enabled = $true; MaximumLength = 100 }
     }
 }
 ```
@@ -212,8 +241,7 @@ policy in the same explicitly selected PSD1 file:
 `Start-Nitpicking -ConfigFile .\nitpick.psd1` validates configured rule
 IDs and values before reading targets, including settings for known rules that
 are excluded from the run. Unknown rules, misspelled setting names, malformed
-schemas, and invalid or out-of-range values are errors. No second configuration
-file or automatic discovery is used.
+schemas, and invalid or out-of-range values are errors.
 
 Rule authors declare integer or string settings through command `-Details` metadata or
 `New-Nitpick`/`Register-Nitpick -Settings`. A declaration requires `Type` and
@@ -644,8 +672,8 @@ stubs; neither case proves that dynamic parameters cannot occur.
 
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
-- **PascalCaseVariableName** is disabled by default and must be selected with
-  `-IncludeRule`. It ignores single-character and automatic variables, accepts
+- **PascalCaseVariableName** is disabled by default and may be enabled in
+  configuration or selected with `-IncludeRule`. It ignores single-character and automatic variables, accepts
   uppercase acronym forms such as `$APIKey` and `$URL`, and offers safe fixes
   for alphanumeric names. Fixes involving non-alphanumeric characters require
   review because removing hyphens or underscores can change variable identity.

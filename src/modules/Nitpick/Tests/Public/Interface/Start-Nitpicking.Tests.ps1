@@ -158,7 +158,7 @@ Describe 'Start-Nitpicking' {
         $Output = [System.Collections.Generic.List[object]]::new()
 
         {
-            Start-Nitpicking -Script {} `
+            Start-Nitpicking -Script {} -ConfigData @{} `
                 -IncludeRule 'Local/SelectionMatch',MissingRule,AnotherMissingRule,'Local/Missing*' -Output Object |
                 ForEach-Object { $Output.Add($_) }
         } | Should -Throw '*No Nitpick rules match the IncludeRule selector(s): MissingRule, AnotherMissingRule.*'
@@ -184,6 +184,7 @@ Describe 'Start-Nitpicking' {
         foreach ($SelectorSet in $SelectorSets) {
             $Summary = Start-Nitpicking `
                 -Script '$Value = 1' `
+                -ConfigData @{} `
                 -IncludeRule $SelectorSet.Selectors `
                 -Output Object `
                 -ErrorAction Stop |
@@ -210,7 +211,7 @@ Describe 'Start-Nitpicking' {
         Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
 
         {
-            Start-Nitpicking -Script {} -IncludeRule 'Local/Missing*' -ErrorAction Continue
+            Start-Nitpicking -Script {} -ConfigData @{} -IncludeRule 'Local/Missing*' -ErrorAction Continue
         } | Should -Throw "No Nitpick rules match the IncludeRule selector(s): Local/Missing*.*"
     }
 
@@ -218,7 +219,8 @@ Describe 'Start-Nitpicking' {
         Mock Find-Nitpick -ModuleName Nitpick {}
         Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
 
-        $Results = @(Start-Nitpicking -Script {} -IncludeRule 'Local/Selection*','Local/Missing*' -Output Object)
+        $Results = @(Start-Nitpicking -Script {} -ConfigData @{} `
+            -IncludeRule 'Local/Selection*','Local/Missing*' -Output Object)
         $Results | Should -HaveCount 1
         $Results[0].RuleCount | Should -Be 1
     }
@@ -374,7 +376,7 @@ Describe 'Start-Nitpicking' {
                 -ScriptPath '<ScriptBlock>' -Explanation 'Verifies selection.'
         }
 
-        $Results = @(Start-Nitpicking -Script '$Value = 1' `
+        $Results = @(Start-Nitpicking -Script '$Value = 1' -ConfigData @{} `
             -IncludeRule Local/ExcludedRule,Local/IncludedRule `
             -ExcludeRule 'Local/Excluded*','Local/Missing*' -Output Object -ErrorAction Stop)
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
@@ -400,7 +402,7 @@ Describe 'Start-Nitpicking' {
         Mock New-AstDocument -ModuleName Nitpick { throw 'Targets must not be parsed.' }
 
         {
-            Start-Nitpicking -Script {} -ErrorAction Continue
+            Start-Nitpicking -Script {} -ConfigData @{} -ErrorAction Continue
         } | Should -Throw 'No Nitpick rules were discovered or registered.*'
 
         Should -Invoke New-AstDocument -ModuleName Nitpick -Times 0 -Exactly -Scope It

@@ -7,6 +7,20 @@
 
 ## Low Priority
 
+- [ ] Add Powershell v5 compat rule. `@{ foo = 'foo' } | select-object -ExpandProperty foo` fails to expand hashtable keys. Must cast to object via `([pscustomobject] @{ foo = 'foo'})` or use `(@{ foo = 'foo'}).foo` construct.
+- [ ] Add optional `Maintainability` rule `ImplicitFunctionOutput` which directs users to use `Return` and `Write-Output` instead of relying on implicit output.
+  - For advanced cmdlets, `Write-Output` would be expected in `Process` blocks.
+  - For regular and advanced cmdlets, `Return` would be expected for the last object which would be implicitly returned unless it occurs within a loop control such as `do/while`, `while`, `for`, `foreach`, `foreach-object`, `@().ForEach()`.
+- [ ] Check if a parameter supports wildcards via the 
+- [ ] Add rules for improving path and wildcard parameter support.
+  - [ ] Parameters named `LiteralPath` should use `[Alias('PSPath')]` and `ValueFromPipelineByPropertyName` if they use `ValueFromPipeline`.
+  - [ ] Parameters named `-Name`, `Path`, `Filter`, `Include`, `Exclude*` should support wildcards and use `[SupportsWildcards]` to indicate wildcard support.
+    - There are exceptions:
+      - `New-Item -Name` so `New` verb cmdlets might be excluded.
+      - Parameters with types such as `System.Uri`, `System.FileInfo`, and `System.DirectoryInfo` or coerced at bind time and do not expand globs.
+      - Parameters decorated with `ValidatePattern()` validate literal strings.
+  - Usage signals include calls to core cmdlets with parameters that support wildcards such as `Resolve-Path -Path` and `Get-ChildItem -Path` or operators such as `-like` and `-notlike` as well as parameters called by `[WildcardPattern]` methods.
+  - Anything that supports `Path` should probably support a `LiteralPath` counterpart.
 - [ ] Implement `AvoidObviousParameters` which discourages the use of path parameters for cmdlets like `Join-Path` and `Copy-Item` where the arguments are obvious and only contribute noise. Exceptions include commands that span multiple lines or use `-LiteralPath`.
 - [ ] Investigate if there's a way to detect a leaked `$LASTEXITCODE` or an enforceable convention that protects against leaks.
   - For reference, PleaseWork had an issue where `Test-GitIgnoredPath` called `git check-ignore` which correctly returned exit code 1 meaning “not ignored” but caused the task to fail because nothing else set the exit code before the task finished.

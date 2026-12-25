@@ -53,7 +53,7 @@ PowerShellHostVersion = '5.1'
 # Modules that must be imported into the global environment prior to importing this module
 RequiredModules = @(
     @{ ModuleName = 'AstEditor'; ModuleVersion = '0.1.0' },
-    @{ ModuleName = 'Persist'; ModuleVersion = '0.2.0' }
+    @{ ModuleName = 'Persist'; ModuleVersion = '0.3.0' }
 )
 
 # Assemblies that must be loaded prior to importing this module
@@ -115,6 +115,7 @@ FunctionsToExport = @(
     'Test-PossibleTypeResolutionFailure'
     'Test-StringArgToSwitchParameter'
     'Test-SuccessStreamLeakage'
+    'Test-UnreachableBooleanCondition'
 
     # Rules/Formatting
     'Measure-LineLengthExceeded'
@@ -197,6 +198,7 @@ FileList = @(
     'Private/Context/New-NitpickCoordinatorDispatch.ps1'
     'Private/Context/New-NitpickInvocationContext.ps1'
     'Private/Context/Read-NitpickConfiguration.ps1'
+    'Private/Context/Find-NitpickConfiguration.ps1'
     'Private/Context/Test-NitpickCoordinatorDispatch.ps1'
     'Private/Context/Test-NitpickRuleApplicability.ps1'
 
@@ -271,6 +273,7 @@ FileList = @(
     'Public/Rules/Correctness/Test-PossibleTypeResolutionFailure.Rule.ps1'
     'Public/Rules/Correctness/Test-StringArgToSwitchParameter.Rule.ps1'
     'Public/Rules/Correctness/Test-SuccessStreamLeakage.Rule.ps1'
+    'Public/Rules/Correctness/Test-UnreachableBooleanCondition.Rule.ps1'
     'Public/Rules/Maintainability/Test-AvoidGlobalVars.Rule.ps1'
     'Public/Rules/Quality/Test-ActionStreamRedirectedToNull.Rule.ps1'
     'Public/Rules/Quality/Test-EmptyCatchBlock.Rule.ps1'
@@ -320,6 +323,7 @@ PrivateData = @{
             'Measure-TrailingWhitespace'
             'Test-StringArgToSwitchParameter'
             'Test-SuccessStreamLeakage'
+            'Test-UnreachableBooleanCondition'
             'Test-ActionStreamRedirectedToNull'
             'Test-UnnecessaryBacktick'
             'Test-VarAssignedButUnused'

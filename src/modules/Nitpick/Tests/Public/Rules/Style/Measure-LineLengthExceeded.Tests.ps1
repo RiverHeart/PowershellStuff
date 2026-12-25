@@ -181,7 +181,7 @@ Describe 'Measure-LineLengthExceeded' {
     It 'propagates project settings through original and candidate analysis' {
         $ConfigData = @{
             Rules = @{
-                'Nitpick/LineLengthExceeded' = @{ MaximumLength = 3 }
+                'Nitpick/LineLengthExceeded' = @{ Enabled = $true; MaximumLength = 3 }
             }
         }
 
