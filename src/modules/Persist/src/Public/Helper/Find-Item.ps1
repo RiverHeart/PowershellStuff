@@ -35,6 +35,9 @@ using namespace System.Collections.Generic
 .PARAMETER SearchMode
     Directory traversal order for downward searches: Depth (default) or Breadth.
 
+.PARAMETER UseNamePrecedence
+    Use name precedence when sorting items in the same directory.
+
 .PARAMETER File
     Return files only.
 
@@ -52,10 +55,11 @@ using namespace System.Collections.Generic
     Find-Item -Name '*.txt' -File
 
 .EXAMPLE
-    Return the first file matching `foobar.json` searching upwards from
-    the current directory.
+    Find all `*.psd1` files that are valid module manifests.
 
-    Find-Item -Name 'foobar.json' -File -Direction Up | Select-Object -First 1
+    Find-Item -Name '*.psd1' -File -Predicate {
+        Test-ModuleManifest -Path $_.FullName -ErrorAction SilentlyContinue
+    }
 #>
 function Find-Item {
     [CmdletBinding(DefaultParameterSetName='Path')]
@@ -66,7 +70,7 @@ function Find-Item {
         [ValidateNotNullOrEmpty()]
         [string[]] $Name,
 
-        [Parameter(Position=1)]
+        [Parameter(Position=1, HelpMessage='Optional scriptblock called with each item as its argument.')]
         [Scriptblock] $Predicate,
 
         [Parameter(ValueFromPipeline, ParameterSetName='Path')]
@@ -77,19 +81,28 @@ function Find-Item {
         [Alias('PSPath')]
         [string] $LiteralPath = $PWD,
 
+        [Parameter(HelpMessage='Search direction: Up for ancestors, Down for descendants.')]
         [ValidateSet('Up', 'Down')]
         [string] $Direction = 'Down',
 
+        [Parameter(HelpMessage='Maximum number of directory levels to move from the starting directory. Zero searches its immediate children only; -1 means unlimited.')]
         [ValidateRange(-1, [uint32]::MaxValue)]
         [int] $MaxDepth = -1,
 
         [Parameter(DontShow)]
         [uint32] $CurrentDepth,
 
+        [Parameter(HelpMessage='Directory traversal order for downward searches: Depth (default) or Breadth.')]
         [ValidateSet('Depth', 'Breadth')]
         [string] $SearchMode = 'Depth',
 
+        [Parameter(HelpMessage='Use name precedence when sorting items in the same directory.')]
+        [switch] $UseNamePrecedence,
+
+        [Parameter(HelpMessage='Return files only.')]
         [switch] $File,
+
+        [Parameter(HelpMessage='Return directories only.')]
         [switch] $Directory
     )
 
@@ -133,34 +146,50 @@ function Find-Item {
             $Hits = 0
             $ItemsProcessed = 0
 
-            foreach ($Item in (Get-ChildItem -LiteralPath $Current.Path -Force)) {
-                $ItemsProcessed++
+            Get-ChildItem -LiteralPath $Current.Path -Force |
+                Foreach-Object {
+                    $ItemsProcessed++
 
-                if ($Direction -eq 'Down' -and $Item.PSIsContainer) {
-                    $ChildDirectories.Add($Item.PSPath)
-                }
-
-                $IsValidType =
-                    (-not $File -and -not $Directory) -or
-                    ($File -and -not $Item.PSIsContainer) -or
-                    ($Directory -and $Item.PSIsContainer)
-
-                $NameMatches = $false
-
-                foreach ($Pattern in $Name) {
-                    if ($Item.Name -like $Pattern) {
-                        $NameMatches = $true
-                        break
+                    if ($Direction -eq 'Down' -and $_.PSIsContainer) {
+                        $ChildDirectories.Add($_.PSPath)
                     }
-                }
 
-                $PassesPredicate = -not $Predicate -or $Predicate.Invoke($Item)
+                    $IsValidType =
+                        (-not $File -and -not $Directory) -or
+                        ($File -and -not $_.PSIsContainer) -or
+                        ($Directory -and $_.PSIsContainer)
 
-                if ($NameMatches -and $IsValidType -and $PassesPredicate) {
-                    $Hits++
-                    Write-Output $Item
-                }
-            }
+                    # Check if the item's name matches any of the specified patterns.
+                    # If it does, store the index of the matching pattern in $MatchIndex
+                    # so it can be used for same directory sorting precedence.
+                    $NameMatches = $false
+                    $MatchIndex = -1
+                    foreach ($Pattern in $Name) {
+                        if ($_.Name -like $Pattern) {
+                            $NameMatches = $true
+                            $MatchIndex = $Name.IndexOf($Pattern)
+                            break
+                        }
+                    }
+
+                    $PSVars = [List[psvariable]]::new()
+                    $PSVars.Add([PSVariable]::new('_', $_)) | Out-Null
+                    $PSVars.Add([PSVariable]::new('PSItem', $_)) | Out-Null
+
+                    $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
+
+                    if ($NameMatches -and $IsValidType -and $PassesPredicate) {
+                        $Hits++
+                        Write-Output ([pscustomobject] @{
+                            Item = $_
+                            MatchIndex = $MatchIndex
+                        })
+                    }
+                } |
+                Sort-Object -Property @{
+                    Expression = { if ($UseNamePrecedence) { $_.MatchIndex } else { -1 } }
+                } |
+                Select-Object -ExpandProperty Item
 
             Write-Debug "Items processed: $ItemsProcessed | Hits: $Hits"
 

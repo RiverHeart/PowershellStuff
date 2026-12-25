@@ -60,7 +60,7 @@ Describe 'Find-Item' -Tag 'Helper' {
 
     It 'filters files, directories, multiple wildcard names, and predicates without pruning descent' {
         $Results = @(Find-Item -Path $Root -File -Name 'deep*', 'shallow*' -Predicate {
-            $args[0].Name -like 'deep*'
+            $_.Name -like 'deep*'
         })
 
         $Directories = @(Find-Item -Path $Root -Directory -Name 'nest*')
