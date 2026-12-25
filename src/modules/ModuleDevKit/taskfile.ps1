@@ -23,6 +23,17 @@ lint: {
     }
 }
 
+# Formats the code using Nitpick
+format: {
+    param([switch] $All)
+
+    if ($All) {
+        Start-Nitpicking -Format
+    } else {
+        git diff --name-only --diff-filter=d --relative $TaskFileRoot | Start-Nitpicking -Format
+    }
+}
+
 # Cleans the build artifact directory
 clean: {
     if ([string]::IsNullOrEmpty($TaskFileRoot)) {

@@ -2,6 +2,7 @@ $PleaseConfig = @{
     BaseRef = 'origin/main'
 }
 
+# Runs Pester tests
 test: {
     [TaskOptions(ApartmentState = 'STA')]
     param(
@@ -16,6 +17,7 @@ test: {
     Invoke-MDKTest @PSBoundParameters
 }
 
+# Runs the Nitpick linter against changed files or all when `-All` is given.
 lint: {
     param([switch] $All)
 
@@ -23,6 +25,17 @@ lint: {
         Start-Nitpicking
     } else {
         git diff --name-only --diff-filter=d --relative $TaskFileRoot | Start-Nitpicking
+    }
+}
+
+# Formats the code using Nitpick
+format: {
+    param([switch] $All)
+
+    if ($All) {
+        Start-Nitpicking -Format
+    } else {
+        git diff --name-only --diff-filter=d --relative $TaskFileRoot | Start-Nitpicking -Format
     }
 }
 
