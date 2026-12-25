@@ -74,6 +74,7 @@ FunctionsToExport = @(
     'Get-StoredItem'
     'Set-StoredItem'
     'Remove-StoredItem'
+    'Find-Item'
     'Find-DataFile'
     'Import-DataFile'
 )
@@ -102,6 +103,7 @@ FileList = @(
     'src/Public/Storage/Set-StoredItem.ps1',
     'src/Public/Storage/Remove-StoredItem.ps1',
     'src/Public/Storage/New-StorageContext.ps1',
+    'src/Public/Helper/Find-Item.ps1',
     'src/Private/Data/ConvertTo-DataHashtable.ps1',
     'src/Public/Data/Find-DataFile.ps1',
     'src/Public/Data/Import-DataFile.ps1'

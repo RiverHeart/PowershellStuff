@@ -19,6 +19,22 @@ to store items directly in an exact filesystem directory instead.
 
 `Remove-StoredItem` supports `-WhatIf` and `-Confirm`.
 
+## Finding filesystem items
+
+`Find-Item` searches the children of a starting directory and, by default,
+its descendants in depth-first directory order. Use `-SearchMode Breadth`
+to search each directory level before the next, or `-Direction Up` to search
+ancestor directories. `-MaxDepth 0` searches only the starting directory;
+`-1` (the default) is unlimited. Name patterns and predicates filter results,
+not the directories searched.
+
+```powershell
+Find-Item -Name '*.json' -Path $PWD -File -SearchMode Breadth |
+    Select-Object -First 1
+```
+
+Use `-LiteralPath` for a starting path containing wildcard characters.
+
 ## Discovering and loading data files
 
 `Find-DataFile` searches from a directory upward for a literal file name and
