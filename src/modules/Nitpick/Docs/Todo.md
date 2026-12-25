@@ -7,6 +7,7 @@
 
 ## Low Priority
 
+- [ ] Add Powershell v5 compat rule. `@{ foo = 'foo' } | select-object -ExpandProperty foo` fails to expand hashtable keys. Must cast to object via `([pscustomobject] @{ foo = 'foo'})` or use `(@{ foo = 'foo'}).foo` construct.
 - [ ] Add optional `Maintainability` rule `ImplicitFunctionOutput` which directs users to use `Return` and `Write-Output` instead of relying on implicit output.
   - For advanced cmdlets, `Write-Output` would be expected in `Process` blocks.
   - For regular and advanced cmdlets, `Return` would be expected for the last object which would be implicitly returned unless it occurs within a loop control such as `do/while`, `while`, `for`, `foreach`, `foreach-object`, `@().ForEach()`.
