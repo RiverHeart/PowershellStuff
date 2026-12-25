@@ -1,4 +1,5 @@
 using namespace System.Collections
+using namespace System.Collections.Generic
 using namespace System.Management.Automation.Language
 
 <#
@@ -70,7 +71,7 @@ function Test-UnreachableBooleanCondition {
     $GetVariables = $null
 
     $GetVariables = {
-        param([Ast] $Node, [System.Collections.Generic.HashSet[string]] $Names)
+        param([Ast] $Node, [HashSet[string]] $Names)
 
         $Node = Resolve-NitpickExpressionAst -InputObject $Node
 
@@ -78,7 +79,9 @@ function Test-UnreachableBooleanCondition {
             $Name = $Node.VariablePath.UserPath
             if ($Name -in @('true', 'false')) { return $true }
 
-            if (-not $Node.VariablePath.IsUnqualified -or $Name -in @('?', '_', 'args', 'input', 'this')) {
+            if (-not $Node.VariablePath.IsUnqualified -or
+                $Name -in @('?', '_', 'args', 'input', 'this')
+            ) {
                 return $false
             }
 
@@ -125,6 +128,7 @@ function Test-UnreachableBooleanCondition {
 
     $IfStatements = $ScriptBlockAst.FindAll({
         param($Node)
+
         $Node -is [IfStatementAst]
     }, $ShouldRecurse)
 
@@ -140,7 +144,7 @@ function Test-UnreachableBooleanCondition {
             # Earlier elseif clauses could have side effects we do not model.
             if ($Clause -ne $IfStatement.Clauses[0]) { break }
             $Condition = $Clause.Item1
-            $ConditionNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $ConditionNames = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             if (-not (& $GetVariables $Condition $ConditionNames)) { continue }
 
             # Look backward for an assignment to a variable used by the condition.
@@ -155,13 +159,13 @@ function Test-UnreachableBooleanCondition {
 
                 $DerivedName = $Assignment.Left.VariablePath.UserPath
                 if (-not $ConditionNames.Contains($DerivedName)) { continue }
-                $InputNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+                $InputNames = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 
                 if (-not (& $GetVariables $Assignment.Right $InputNames) -or
                     $InputNames.Contains($DerivedName)
                 ) { continue }
 
-                $TrackedNames = [System.Collections.Generic.HashSet[string]]::new(
+                $TrackedNames = [HashSet[string]]::new(
                     $ConditionNames, [StringComparer]::OrdinalIgnoreCase
                 )
 
@@ -206,14 +210,17 @@ function Test-UnreachableBooleanCondition {
                             return $true
                         }
 
-                        if ($Node -is [ConvertExpressionAst] -and $Node.Type.TypeName.FullName -eq 'ref') {
+                        if ($Node -is [ConvertExpressionAst] -and
+                            $Node.Type.TypeName.FullName -eq 'ref'
+                        ) {
                             return $true
                         }
 
                         if ($Node -is [CommandAst]) {
                             $Name = $Node.GetCommandName()
 
-                            return $Node.InvocationOperator -eq 'Dot' -or -not $Name -or
+                            return $Node.InvocationOperator -eq 'Dot' -or
+                                -not $Name -or
                                 $Name -match '(^|\\)(Set|New|Clear|Remove)-Variable$|(^|\\)Invoke-Expression$' -or
                                 $Name -in @('sv', 'nv', 'clv', 'rv', 'iex')
                         }
