@@ -92,6 +92,12 @@ process block. It recognizes bare pipeline-binding arguments, `$true`, and nonze
 literals; other constant expressions are not evaluated. Intentional alternative
 input processing can be suppressed with the qualified rule ID.
 
+`Nitpick/UnreachableBooleanCondition` reports contradictory `if` conditions
+involving a Boolean variable assigned earlier in the same statement block. It
+checks the first `if` clause using variable references, `-not`, `-and`, and
+`-or`; it does not attempt general control-flow analysis or infer indirect
+runtime variable changes.
+
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Why Not Use PSScriptAnalyzer?
@@ -134,7 +140,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | Criterion | PSScriptAnalyzer | Nitpick | Explanation |
 | :---      | :------: | :--------: | :--- |
 | **Core Language** | C# | PowerShell |  |
-| **Built-In Ruleset** | 75 Rules | 30 Rules |  |
+| **Built-In Ruleset** | 75 Rules | 31 Rules |  |
 | **VSCode Integration** | Yes | Working on it | Unfortunately, I can't tightly integrate Nitpick with VSCode for squigglies but there are a few options available. 1) Use [tasks.json](../../../.vscode/tasks.json) to define linting and formatting to shortcuts so you can map them in your `keybindings.json`. 2) Use the [Nitpick.ScriptAnalyzer](../Nitpick.ScriptAnalyzer/) module to bridge the gap between Nitpick and PSSA. 3) Run Nitpick from the Powershell Extension terminal with `-FixMode Guided` to drive the editor. |
 | **VSCode Debuggable** | No | Yes | ScriptAnalyzer isn't available from the VSCode Powershell Extension |
 | **Configuration File** | Yes | Yes | See the [Manual](./Docs/Manual.md) for details. |

@@ -115,6 +115,7 @@ FunctionsToExport = @(
     'Test-PossibleTypeResolutionFailure'
     'Test-StringArgToSwitchParameter'
     'Test-SuccessStreamLeakage'
+    'Test-UnreachableBooleanCondition'
 
     # Rules/Formatting
     'Measure-LineLengthExceeded'
@@ -271,6 +272,7 @@ FileList = @(
     'Public/Rules/Correctness/Test-PossibleTypeResolutionFailure.Rule.ps1'
     'Public/Rules/Correctness/Test-StringArgToSwitchParameter.Rule.ps1'
     'Public/Rules/Correctness/Test-SuccessStreamLeakage.Rule.ps1'
+    'Public/Rules/Correctness/Test-UnreachableBooleanCondition.Rule.ps1'
     'Public/Rules/Maintainability/Test-AvoidGlobalVars.Rule.ps1'
     'Public/Rules/Quality/Test-ActionStreamRedirectedToNull.Rule.ps1'
     'Public/Rules/Quality/Test-EmptyCatchBlock.Rule.ps1'
@@ -320,6 +322,7 @@ PrivateData = @{
             'Measure-TrailingWhitespace'
             'Test-StringArgToSwitchParameter'
             'Test-SuccessStreamLeakage'
+            'Test-UnreachableBooleanCondition'
             'Test-ActionStreamRedirectedToNull'
             'Test-UnnecessaryBacktick'
             'Test-VarAssignedButUnused'
