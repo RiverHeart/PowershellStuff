@@ -12,6 +12,7 @@
         @{ ModuleName = 'Nitpick'; ModuleVersion = '0.0.1' }
         @{ ModuleName = 'Pester'; ModuleVersion = '5.7.1' }
         @{ ModuleName = 'PleaseWork'; ModuleVersion = '0.1.0' }
+        @{ ModuleName = 'Profiler'; ModuleVersion = '4.3.0' }
     )
     FunctionsToExport = @(
         # Testing
