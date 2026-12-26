@@ -16,7 +16,7 @@ Describe 'Test-CommentMarkerSpacing' {
 
         $Findings = @($Rule.Invoke($Document))
 
-        $Findings | Should -HaveCount 3
+        $Findings | Should -HaveCount 2
         $Findings[0].RuleId | Should -BeExactly 'Nitpick/CommentMarkerSpacing'
         $Findings[0].Corrections[0].Applicability | Should -Be 'Safe'
         $Findings[1].ViolationExtent.Text | Should -BeExactly '#inline'
@@ -28,10 +28,51 @@ Describe 'Test-CommentMarkerSpacing' {
 
         $Proposal.CandidateText | Should -BeExactly (
             '# word' + $NewLine + '$Value = 1 # inline' + $NewLine +
-            '# -punctuation' + $NewLine + '# already spaced'
+            '#-punctuation' + $NewLine + '# already spaced'
         )
         $Proposal.CandidateFindings | Should -HaveCount 0
         $Proposal.WasReanalyzed | Should -BeTrue
+    }
+
+    It 'only flags letters and digits after the marker, preserving box borders and punctuation' {
+        $Letter = [char] 0x00E9
+        $Digit = [char] 0x0661
+
+        $Source = @(
+            '#word'
+            '#9items'
+            "#${Letter}clair"
+            "#${Digit}items"
+            '#----------'
+            '#| box edge |'
+            '#+----------+'
+            '#* decoration'
+            '#_identifier'
+            '#.punctuation'
+            '## heading'
+            '#'
+            '# already spaced'
+            ('$Value = 1  #/inline')
+        ) -join "`n"
+
+        $Document = New-AstDocument -InputObject $Source
+        $Rule = New-Nitpick -Callable Test-CommentMarkerSpacing
+        $Findings = @($Rule.Invoke($Document))
+
+        $Findings | Should -HaveCount 4
+        $FindingText = @($Findings | ForEach-Object { $_.ViolationExtent.Text }) -join "`n"
+        $FindingText | Should -BeExactly (@('#word', '#9items', "#${Letter}clair", "#${Digit}items") -join "`n")
+
+        $Proposal = Resolve-NitpickCorrectionProposal `
+            -Document $Document `
+            -Finding $Findings `
+            -Rule $Rule
+
+        $Expected = $Source.Replace('#word', '# word').Replace('#9items', '# 9items').
+            Replace("#${Letter}clair", "# ${Letter}clair").Replace("#${Digit}items", "# ${Digit}items")
+
+        $Proposal.CandidateText | Should -BeExactly $Expected
+        $Proposal.CandidateFindings | Should -BeNullOrEmpty
     }
 
     It 'ignores strings, shell directives, block comments, comment-based help, and suppression directives' {

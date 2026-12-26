@@ -4,11 +4,12 @@ using module AstEditor
 
 <#
 .SYNOPSIS
-    Finds ordinary line comments that omit whitespace after the comment marker.
+    Finds line comments with a letter or digit immediately after the marker.
 
 .DESCRIPTION
     Uses parser comment tokens and snapshot coordinates so hashes in strings,
     block comments, directives, and comment-based help are not treated as prose.
+    Comments beginning with punctuation are left unchanged, including box borders.
 
 .PARAMETER InputObject
     The complete source snapshot and parsed metadata to analyze.
@@ -48,7 +49,7 @@ function Test-CommentMarkerSpacing {
             Name = $RuleName
             CommandName = $Command.Name
             Category = 'Formatting'
-            Description = 'Detects ordinary line comments without whitespace after the comment marker.'
+            Description = 'Detects line comments with a letter or digit immediately after the marker.'
             Severity = 'Information'
             Explanation = 'A space after the comment marker separates the marker from the comment text.'
         }
@@ -80,7 +81,7 @@ function Test-CommentMarkerSpacing {
 
         for ($Index = 0; $Index -lt $Comments.Count; $Index++) {
             $Comment = $Comments[$Index]
-            if ($Comment.Text -notmatch '^#[^\s#]') { continue }
+            if ($Comment.Text -notmatch '^#[\p{L}\p{Nd}]') { continue }
             if ($Comment.IsSpecialForm -or $Comment.IsHelp) { continue }
 
             $IsNested = $false
