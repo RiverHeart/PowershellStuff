@@ -129,6 +129,10 @@ function Find-Item {
         if ($Direction -eq 'Up' -and $SearchMode -eq 'Breadth') {
             throw 'Breadth-first search is not supported when searching upwards.'
         }
+
+        if ($Predicate) {
+            $PSVars = [List[psvariable]]::new()
+        }
     }
 
     process {
@@ -160,7 +164,7 @@ function Find-Item {
             $ItemsProcessed = 0
 
             Get-ChildItem -LiteralPath $Current.Path -Force |
-                Foreach-Object {
+                ForEach-Object {
                     $ItemsProcessed++
 
                     if ($Direction -eq 'Down' -and $_.PSIsContainer) {
@@ -203,9 +207,12 @@ function Find-Item {
                         }
                     }
 
-                    $PSVars = [List[psvariable]]::new()
-                    $PSVars.Add([PSVariable]::new('_', $_)) | Out-Null
-                    $PSVars.Add([PSVariable]::new('PSItem', $_)) | Out-Null
+                    if ($Predicate) {
+                        Write-Debug "Evaluating predicate for item: $($_.FullName)"
+                        $PSVars.Clear()
+                        $PSVars.Add([PSVariable]::new('_', $_))
+                        $PSVars.Add([PSVariable]::new('PSItem', $_))
+                    }
 
                     $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
 
