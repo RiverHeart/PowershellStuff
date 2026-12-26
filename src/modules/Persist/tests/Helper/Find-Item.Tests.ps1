@@ -162,9 +162,9 @@ Describe 'Find-Item' -Tag 'Helper' {
 
     It 'returns no results for an empty pipeline and reports invalid options and paths' {
         @(@() | Find-Item -Name '*.txt').Count | Should -Be 0
-        { Find-Item -Name '*' -Path $Root -File -Directory } | Should -Throw '*both*'
+        { Find-Item -Name '*' -Path $Root -File -Directory -ErrorAction Stop } | Should -Throw '*both*'
 
-        { Find-Item -Name '*' -Path $Root -Direction Up -SearchMode Breadth } |
+        { Find-Item -Name '*' -Path $Root -Direction Up -SearchMode Breadth -ErrorAction Stop } |
             Should -Throw '*Breadth-first*'
 
         { Find-Item -Name '*' -Path (Join-Path $Root 'missing') -ErrorAction Stop } |

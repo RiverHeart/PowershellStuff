@@ -130,11 +130,13 @@ function Find-Item {
         $AccumulatedPaths = [List[string]]::new()
 
         if ($File -and $Directory) {
-            throw 'Cannot specify both -File and -Directory.'
+            Write-Error 'Cannot specify both -File and -Directory.'
+            return
         }
 
         if ($Direction -eq 'Up' -and $SearchMode -eq 'Breadth') {
-            throw 'Breadth-first search is not supported when searching upwards.'
+            Write-Error 'Breadth-first search is not supported when searching upwards.'
+            return
         }
 
         if ($Predicate) {
