@@ -182,7 +182,7 @@ function Start-Nitpicking {
         [string] $LiteralPath = $PWD,
 
         [SupportsWildcards()]
-        [string] $Filter = '*.ps1',
+        [string] $Filter = '*',
 
         [Parameter(Mandatory,ParameterSetName='Script')]
         [ScriptBlockAstTransform()]
@@ -209,7 +209,7 @@ function Start-Nitpicking {
         [string[]] $ExcludeCategory,
 
         [SupportsWildcards()]
-        [string[]] $IncludePath,
+        [string[]] $IncludePath = @('*.ps1', '*.psm1', '*.psd1'),
 
         [SupportsWildcards()]
         [string[]] $ExcludePath,
@@ -356,38 +356,44 @@ function Start-Nitpicking {
     process {
         $ProcessedInput = $true
 
-        $Targets = if ($PSCmdlet.ParameterSetName -eq 'Path') {
-            $Roots = if ($PSCmdlet.ParameterSetName -eq 'Path') {
-                Get-Item -Path $Path -ErrorAction Stop
+        $Targets = if ($UsingPathBasedInput) {
+            $GetItemParams = @{ ErrorAction = 'Stop' }
+
+            if ($PSCmdlet.ParameterSetName -eq 'Path') {
+                $GetItemParams.Path = $Path
             } else {
-                Get-Item -LiteralPath $LiteralPath -ErrorAction Stop
+                $GetItemParams.LiteralPath = $LiteralPath
             }
 
-            $Files = @(
-                foreach ($Root in $Roots) {
+            Get-Item @GetItemParams |
+                ForEach-Object {
+                    $Root = $_
+
                     if ($Root.PSIsContainer) {
-                        Get-ChildItem `
-                            -LiteralPath $Root.FullName `
-                            -File `
-                            -Recurse `
-                            -Filter $Filter `
-                            -ErrorAction Stop
+                        $GetChildItemParams = @{
+                            LiteralPath = $Root.FullName
+                            File = $true
+                            Recurse = $true
+                            ErrorAction = 'Stop'
+                            Filter = $Filter
+                        }
+
+                        Get-ChildItem @GetChildItemParams
 
                     } elseif ($Root -is [FileInfo] -and $Root.Name -like $Filter) {
                         Write-Output $Root
                     }
-                }
-            )
-
-            foreach ($File in $Files) {
-                [void] $CandidatePaths.Add($File.FullName)
-            }
-
-            $Files | Where-NitpickIncluded `
-                -PropertyPath FullName `
-                -Include $IncludePath `
-                -Exclude $ExcludePath `
-                -Wildcard
+                } |
+                ForEach-Object {
+                    # Track candidates prior to filtering by IncludePath and ExcludePath
+                    [void] $CandidatePaths.Add($_.FullName)
+                    Write-Output $_
+                } |
+                Where-NitpickIncluded `
+                    -PropertyPath FullName `
+                    -Include $IncludePath `
+                    -Exclude $ExcludePath `
+                    -Wildcard
         } else {
             $Script
         }
@@ -507,7 +513,7 @@ function Start-Nitpicking {
             $ApplicableRules = [List[NitpickRule]]::new()
 
             foreach ($Rule in $Rules) {
-                $TargetPath = if ($PSCmdlet.ParameterSetName -eq 'Path') {
+                $TargetPath = if ($UsingPathBasedInput) {
                     $Ast.Extent.File
                 } else {
                     $null
