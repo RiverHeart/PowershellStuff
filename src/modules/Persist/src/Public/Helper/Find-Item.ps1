@@ -7,8 +7,9 @@ using namespace System.Collections.Generic
 .DESCRIPTION
     Searches children of the starting directory and then its descendants or
     ancestors. Downward searches can visit directories depth-first or
-    breadth-first. Name patterns, item type, and an optional predicate filter
-    the results without preventing descent into nonmatching directories.
+    breadth-first. Name, include and exclude patterns, item type, and an
+    optional predicate filter the results without preventing descent into
+    nonmatching directories.
 
 .PARAMETER Name
     One or more wildcard patterns to match against each item's name.
@@ -34,6 +35,12 @@ using namespace System.Collections.Generic
 
 .PARAMETER SearchMode
     Directory traversal order for downward searches: Depth (default) or Breadth.
+
+.PARAMETER Include
+    One or more wildcard patterns; an item's name must match at least one.
+
+.PARAMETER Exclude
+    One or more wildcard patterns; items matching any pattern are omitted.
 
 .PARAMETER UseNamePrecedence
     Use name precedence when sorting items in the same directory.
@@ -95,6 +102,12 @@ function Find-Item {
         [Parameter(HelpMessage='Directory traversal order for downward searches: Depth (default) or Breadth.')]
         [ValidateSet('Depth', 'Breadth')]
         [string] $SearchMode = 'Depth',
+
+        [SupportsWildcards()]
+        [string[]] $Include,
+
+        [SupportsWildcards()]
+        [string[]] $Exclude,
 
         [Parameter(HelpMessage='Use name precedence when sorting items in the same directory.')]
         [switch] $UseNamePrecedence,
@@ -172,13 +185,35 @@ function Find-Item {
                         }
                     }
 
+                    $IsIncluded = -not $Include
+
+                    foreach ($Pattern in $Include) {
+                        if ($_.Name -like $Pattern) {
+                            $IsIncluded = $true
+                            break
+                        }
+                    }
+
+                    $IsExcluded = $false
+
+                    foreach ($Pattern in $Exclude) {
+                        if ($_.Name -like $Pattern) {
+                            $IsExcluded = $true
+                            break
+                        }
+                    }
+
                     $PSVars = [List[psvariable]]::new()
                     $PSVars.Add([PSVariable]::new('_', $_)) | Out-Null
                     $PSVars.Add([PSVariable]::new('PSItem', $_)) | Out-Null
 
                     $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
 
-                    if ($NameMatches -and $IsValidType -and $PassesPredicate) {
+                    if ($NameMatches -and
+                        $IsIncluded -and -not $IsExcluded -and
+                        $IsValidType -and
+                        $PassesPredicate
+                    ) {
                         $Hits++
                         Write-Output ([pscustomobject] @{
                             Item = $_

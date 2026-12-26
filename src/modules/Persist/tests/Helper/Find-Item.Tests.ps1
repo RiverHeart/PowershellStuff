@@ -71,6 +71,42 @@ Describe 'Find-Item' -Tag 'Helper' {
         $Directories[0].FullName | Should -Be $Deep
     }
 
+    It 'applies multiple include and exclude patterns alongside name and predicate filters' {
+        Set-Content -LiteralPath (Join-Path $Root 'root.log') -Value 'log'
+        Set-Content -LiteralPath (Join-Path $Root 'ignored.log') -Value 'log'
+
+        $Results = @(Find-Item -Path $Root -File -Name 'root*', 'deep*', 'shallow*' `
+            -Include '*.txt', '*.log' -Exclude 'root.txt', 'shallow*' -Predicate {
+                $_.Name -like '*.*'
+            })
+
+        $Results.Name | Should -Be @('root.log', 'deep.txt')
+    }
+
+    It 'filters results without pruning excluded or nonincluded directories in <Mode> order' -TestCases @(
+        @{ Mode = 'Depth' }
+        @{ Mode = 'Breadth' }
+    ) {
+        param($Mode)
+
+        $Results = @(Find-Item -Path $Root -Name '*' -File -SearchMode $Mode `
+            -Include 'deep*', 'shallow*' -Exclude 'a', 'nested', 'b')
+
+        $Results.Count | Should -Be 2
+        $Results.Name | Should -Contain 'deep.txt'
+        $Results.Name | Should -Contain 'shallow.txt'
+    }
+
+    It 'filters directory results and upward searches by item name' {
+        $Directories = @(Find-Item -Path $Root -Directory -Name '*' -Include 'n*' -Exclude 'no*')
+
+        $Upward = @(Find-Item -Path $Deep -Direction Up -MaxDepth 2 -File -Name '*.txt' `
+            -Exclude 'deep*')
+
+        $Directories.FullName | Should -Be $Deep
+        $Upward.Name | Should -Be 'root.txt'
+    }
+
     It 'accepts literal paths and directory objects with wildcard characters in their names' {
         $Literal = Join-Path $Root 'literal[1]'
         [void] (New-Item -ItemType Directory -Path $Literal)
