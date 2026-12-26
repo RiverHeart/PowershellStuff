@@ -94,6 +94,10 @@ using namespace System.Management.Automation.Language
     are allowed, but the complete invocation must select at least one file. A pipeline
     that supplies no paths produces no output.
 
+.PARAMETER LiteralPath
+    A file path that is used exactly as specified. Unlike Path, wildcard characters
+    are not interpreted. Must exist.
+
 .PARAMETER IncludePath
     Filters resolved file targets by full path, before ExcludePath is applied.
     Literal selectors must match a file's full path; wildcard selectors may match
@@ -170,8 +174,14 @@ function Start-Nitpicking {
     [OutputType('NitpickFinding', 'NitpickSummary', 'NitpickCorrectionResult')]
     param(
         [Parameter(ParameterSetName='Path',ValueFromPipeline)]
+        [SupportsWildcards()]
         [string] $Path = $PWD,
 
+        [Parameter(ParameterSetName='LiteralPath',ValueFromPipelineByPropertyName)]
+        [Alias('PSPath')]
+        [string] $LiteralPath = $PWD,
+
+        [SupportsWildcards()]
         [string] $Filter = '*.ps1',
 
         [Parameter(Mandatory,ParameterSetName='Script')]
@@ -186,7 +196,10 @@ function Start-Nitpicking {
         [ValidateNotNull()]
         [IDictionary] $ConfigData,
 
+        [SupportsWildcards()]
         [string[]] $IncludeRule,
+
+        [SupportsWildcards()]
         [string[]] $ExcludeRule,
 
         [ArgumentCompleter({ Complete-NitpickCategory })]
@@ -195,11 +208,13 @@ function Start-Nitpicking {
         [ArgumentCompleter({ Complete-NitpickCategory })]
         [string[]] $ExcludeCategory,
 
-        [switch] $Format,
-
+        [SupportsWildcards()]
         [string[]] $IncludePath,
+
+        [SupportsWildcards()]
         [string[]] $ExcludePath,
 
+        [Parameter(HelpMessage='Specifies the severity level a rule must meet to trigger an error.')]
         [ValidateSet('Error', 'Warning', 'Information')]
         [string] $ErrorOn = 'Error',
 
@@ -209,14 +224,23 @@ function Start-Nitpicking {
         [ValidateSet('Off', 'Preview', 'Guided', 'Apply')]
         [string] $FixMode = 'Off',
 
+        [Parameter(HelpMessage='Formats the code using Nitpick')]
+        [switch] $Format,
+
+        [Parameter(HelpMessage='When enabled, only rules with Editor support will be applied.')]
         [switch] $EditorMode,
+
+        [Parameter(HelpMessage='Suppresses the summary output.')]
         [switch] $NoSummary
     )
 
     #==================
     # MARK: BEGIN BLK
     #==================
+
     begin {
+        $UsingPathBasedInput = $PSCmdlet.ParameterSetName -in @('Path', 'LiteralPath')
+
         if ($Format) {
             if ($PSBoundParameters.ContainsKey('Category') -or
                 $PSBoundParameters.ContainsKey('ExcludeCategory') -or
@@ -256,6 +280,7 @@ function Start-Nitpicking {
         $RuleModules = @()
         $ProjectConfiguration = $null
         $RuleSettingsSource = 'RuleSettings'
+
         if ($PSBoundParameters.ContainsKey('ConfigFile')) {
             $ProjectConfiguration = Read-NitpickConfiguration -LiteralPath $ConfigFile
             $RuleSettingsSource = "configuration '$ConfigFile'"
@@ -311,11 +336,13 @@ function Start-Nitpicking {
         $Summary.RuleCount = $Rules.Count
         $Summary.FixMode = $FixMode
         $Stopwatch = [Stopwatch]::StartNew()
+
         $SeverityRank = @{
             Information = 0
             Warning = 1
             Error = 2
         }
+
         $ThresholdFindingCount = 0
         $ResolvedTargets = [List[object]]::new()
         $CandidatePaths = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -325,13 +352,15 @@ function Start-Nitpicking {
     #====================
     # MARK: PROCESS BLK
     #====================
+
     process {
         $ProcessedInput = $true
+
         $Targets = if ($PSCmdlet.ParameterSetName -eq 'Path') {
-            $Roots = if ([WildcardPattern]::ContainsWildcardCharacters($Path)) {
+            $Roots = if ($PSCmdlet.ParameterSetName -eq 'Path') {
                 Get-Item -Path $Path -ErrorAction Stop
             } else {
-                Get-Item -LiteralPath $Path -ErrorAction Stop
+                Get-Item -LiteralPath $LiteralPath -ErrorAction Stop
             }
 
             $Files = @(
@@ -345,7 +374,7 @@ function Start-Nitpicking {
                             -ErrorAction Stop
 
                     } elseif ($Root -is [FileInfo] -and $Root.Name -like $Filter) {
-                        $Root
+                        Write-Output $Root
                     }
                 }
             )
@@ -371,8 +400,9 @@ function Start-Nitpicking {
     #================
     # MARK: END BLK
     #================
+
     end {
-        if ($PSCmdlet.ParameterSetName -eq 'Path') {
+        if ($UsingPathBasedInput) {
             if (-not $ProcessedInput) {
                 return
             }
@@ -380,18 +410,23 @@ function Start-Nitpicking {
             $UnmatchedPaths = @(
                 foreach ($Selector in $IncludePath) {
                     if (-not [WildcardPattern]::ContainsWildcardCharacters($Selector) -and
-                        -not $CandidatePaths.Contains($Selector)) {
-                        $Selector
+                        -not $CandidatePaths.Contains($Selector)
+                    ) {
+                        Write-Output $Selector
                     }
                 }
             )
 
             if ($UnmatchedPaths.Count -gt 0) {
-                throw "No file targets match the literal IncludePath selector(s): $($UnmatchedPaths -join ', '). Use full file paths or wildcard filters."
+                throw ("No file targets match the literal IncludePath selector(s): " +
+                    $($UnmatchedPaths -join ', ') + ". Use full file paths or wildcard filters."
+                )
             }
 
             if ($ResolvedTargets.Count -eq 0) {
-                throw 'No file targets remain after resolving paths and applying Filter, IncludePath, and ExcludePath.'
+                throw ('No file targets remain after resolving paths and applying Filter, ' +
+                    'IncludePath, and ExcludePath.'
+                )
             }
         }
 
@@ -401,14 +436,15 @@ function Start-Nitpicking {
 
         foreach ($Target in $ResolvedTargets) {
             $Document = $null
-            $TargetPath = if ($PSCmdlet.ParameterSetName -eq 'Path') {
+
+            $TargetPath = if ($UsingPathBasedInput) {
                 $Target.FullName
             } else {
                 '<ScriptBlock>'
             }
 
             try {
-                $Document = if ($PSCmdlet.ParameterSetName -eq 'Path') {
+                $Document = if ($UsingPathBasedInput) {
                     New-AstDocument -Path $Target.FullName
                 } else {
                     New-AstDocument -InputObject $Target
@@ -416,7 +452,9 @@ function Start-Nitpicking {
 
                 $Ast = $Document.Ast
                 $ParseErrors = $Document.ParseErrors
-            } catch [IOException], [InvalidDataException], [SecurityException], [ItemNotFoundException], [UnauthorizedAccessException] {
+            } catch [IOException], [InvalidDataException], [SecurityException],
+                [ItemNotFoundException], [UnauthorizedAccessException]
+            {
                 $Summary.TargetCount++
                 $Summary.FailedTargetCount++
 
@@ -439,6 +477,7 @@ function Start-Nitpicking {
 
             $Summary.TargetCount++
             $TargetFindings = [List[object]]::new()
+
             foreach ($ParseError in $ParseErrors) {
                 $ParserFinding = New-NitpickFinding `
                     -RuleId 'Nitpick/PowerShellParseError' `
@@ -456,6 +495,7 @@ function Start-Nitpicking {
             #==================
 
             $Suppression = Get-NitpickSuppression -Document $Document
+
             foreach ($Diagnostic in $Suppression.Diagnostics) {
                 $TargetFindings.Add($Diagnostic)
             }
@@ -465,6 +505,7 @@ function Start-Nitpicking {
                 -Context @{ Policy = $ProjectPolicy }
 
             $ApplicableRules = [List[NitpickRule]]::new()
+
             foreach ($Rule in $Rules) {
                 $TargetPath = if ($PSCmdlet.ParameterSetName -eq 'Path') {
                     $Ast.Extent.File
@@ -478,6 +519,7 @@ function Start-Nitpicking {
                 }
 
                 $ApplicableRules.Add($Rule)
+
                 $RuleIsSuppressed = Test-NitpickRuleSuppressed `
                     -RuleId $Rule.Id `
                     -Suppression $Suppression
@@ -485,6 +527,7 @@ function Start-Nitpicking {
                 if ($RuleIsSuppressed) { continue }
 
                 $RuleContext = Copy-NitpickPlainData -Value $Context -Path 'Context'
+
                 if ($ProjectRuleSettings.ContainsKey($Rule.Id)) {
                     $RuleContext.RuleSettings = $ProjectRuleSettings[$Rule.Id]
                 }
@@ -494,6 +537,7 @@ function Start-Nitpicking {
                 #==============
 
                 $Outcome = $Rule.InvokeWithResult($Document, $RuleContext)
+
                 if ($Outcome.Status -eq 'Inapplicable') {
                     Write-Verbose "Rule '$($Rule.Id)' was inapplicable during original analysis."
                     continue
@@ -515,10 +559,12 @@ function Start-Nitpicking {
 
             $CorrectionResult = $null
             $FinalFindings = $TargetFindings.ToArray()
+
             if ($FixMode -ne 'Off') {
                 # The resolver rejects settings for rules it was not given, so pass
                 # only the settings for rules that apply to this target.
                 $ApplicableRuleSettings = @{}
+
                 foreach ($ApplicableRule in $ApplicableRules) {
                     if ($ProjectRuleSettings.ContainsKey($ApplicableRule.Id)) {
                         $ApplicableRuleSettings[$ApplicableRule.Id] = $ProjectRuleSettings[$ApplicableRule.Id]
@@ -613,6 +659,7 @@ function Start-Nitpicking {
                 $PSCmdlet.WriteError($CorrectionResult.Application.ErrorRecord)
             }
         }
+
         $Stopwatch.Stop()
         $Summary.Duration = $Stopwatch.Elapsed
 
