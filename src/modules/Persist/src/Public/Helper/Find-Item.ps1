@@ -176,6 +176,8 @@ function Find-Item {
                         ($File -and -not $_.PSIsContainer) -or
                         ($Directory -and $_.PSIsContainer)
 
+                    if (-not $IsValidType) { return }
+
                     # Check if the item's name matches any of the specified patterns.
                     # If it does, store the index of the matching pattern in $MatchIndex
                     # so it can be used for same directory sorting precedence.
@@ -189,6 +191,7 @@ function Find-Item {
                         }
                     }
 
+                    if (-not $NameMatches) { return }
                     $IsIncluded = -not $Include
 
                     foreach ($Pattern in $Include) {
@@ -198,6 +201,7 @@ function Find-Item {
                         }
                     }
 
+                    if (-not $IsIncluded) { return }
                     $IsExcluded = $false
 
                     foreach ($Pattern in $Exclude) {
@@ -206,6 +210,8 @@ function Find-Item {
                             break
                         }
                     }
+
+                    if ($IsExcluded) { return }
 
                     if ($Predicate) {
                         Write-Debug "Evaluating predicate for item: $($_.FullName)"
@@ -216,17 +222,13 @@ function Find-Item {
 
                     $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
 
-                    if ($NameMatches -and
-                        $IsIncluded -and -not $IsExcluded -and
-                        $IsValidType -and
-                        $PassesPredicate
-                    ) {
-                        $Hits++
-                        Write-Output ([pscustomobject] @{
-                            Item = $_
-                            MatchIndex = $MatchIndex
-                        })
-                    }
+                    if (-not $PassesPredicate) { return }
+
+                    $Hits++
+                    Write-Output ([pscustomobject] @{
+                        Item = $_
+                        MatchIndex = $MatchIndex
+                    })
                 } |
                 Sort-Object -Property @{
                     Expression = { if ($UseNamePrecedence) { $_.MatchIndex } else { -1 } }
