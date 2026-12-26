@@ -33,6 +33,26 @@ Describe 'Find-Item' -Tag 'Helper' {
         $Results[2].Name | Should -Be 'deep.txt'
     }
 
+    It 'applies name precedence within each directory without repeating results in <Mode> order' -TestCases @(
+        @{ Mode = 'Depth'; Expected = @('second.txt', 'root.txt', 'deep.txt', 'special.txt', 'shallow.txt') }
+        @{ Mode = 'Breadth'; Expected = @('second.txt', 'root.txt', 'special.txt', 'shallow.txt', 'deep.txt') }
+    ) {
+        param($Mode, $Expected)
+
+        Set-Content -LiteralPath (Join-Path $Root 'second.txt') -Value 'second'
+        Set-Content -LiteralPath (Join-Path $B 'special.txt') -Value 'special'
+
+        $Results = @(Find-Item -Path $Root -File -SearchMode $Mode -UseNamePrecedence `
+            -Name 'special*', 'second*', 'root*', 'deep*', 'shallow*', '*.txt')
+
+        $Results.Count | Should -Be 5
+        $Results.Name | Should -Be $Expected
+
+        foreach ($Result in $Results) {
+            $Result | Should -BeOfType [System.IO.FileInfo]
+        }
+    }
+
     It 'searches multiple piped roots together in breadth-first order' {
         $Second = Join-Path $TestDrive 'second'
         [void] (New-Item -ItemType Directory -Path $Second -Force)

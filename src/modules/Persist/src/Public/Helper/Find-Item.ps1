@@ -51,6 +51,10 @@ using namespace System.Collections.Generic
 .PARAMETER Directory
     Return directories only.
 
+.PARAMETER Hidden
+    Include hidden items in results. Same behavior as the `-Force` switch in `Get-ChildItem`
+    which means it also includes system files but `Hidden` is easier for users to understand.
+
 .NOTES
     Considered a `-StopAtFirst` switch to stop after finding the first match
     but probably better to use `Find-Item 'Foo' | Select-Object -First 1`
@@ -116,7 +120,10 @@ function Find-Item {
         [switch] $File,
 
         [Parameter(HelpMessage='Return directories only.')]
-        [switch] $Directory
+        [switch] $Directory,
+
+        [Alias('Force')]
+        [switch] $Hidden
     )
 
     begin {
@@ -145,6 +152,14 @@ function Find-Item {
         foreach ($ResolvedPath in $ResolvedPaths) {
             $AccumulatedPaths.Add($ResolvedPath.Path)
         }
+
+        $Results = [List[object]]::new()
+
+        # NOTE: We can't set the `File` param because we need to keep track of
+        # all the directories for downward traversal even if we're only interested
+        # in files. We could pass `Directory` but then we wouldn't be able to report
+        # the number of processed items accurately.
+        $GetChildItemParams = @{ Force = $Hidden }
     }
 
     end {
@@ -160,82 +175,92 @@ function Find-Item {
             Write-Debug "Path: $($Current.Path) | Depth: $($Current.Depth)"
 
             $ChildDirectories = [List[string]]::new()
-            $Hits = 0
             $ItemsProcessed = 0
+            $GetChildItemParams.LiteralPath = $Current.Path
+            $Results.Clear()
 
-            Get-ChildItem -LiteralPath $Current.Path -Force |
-                ForEach-Object {
-                    $ItemsProcessed++
+            foreach ($Item in Get-ChildItem @GetChildItemParams) {
+                $ItemsProcessed++
 
-                    if ($Direction -eq 'Down' -and $_.PSIsContainer) {
-                        $ChildDirectories.Add($_.PSPath)
+                if ($Direction -eq 'Down' -and $Item.PSIsContainer) {
+                    $ChildDirectories.Add($Item.PSPath)
+                }
+
+                $IsValidType =
+                    (-not $File -and -not $Directory) -or
+                    ($File -and -not $Item.PSIsContainer) -or
+                    ($Directory -and $Item.PSIsContainer)
+
+                if (-not $IsValidType) { continue }
+
+                # Check if the item's name matches any of the specified patterns.
+                # If it does, store the index of the matching pattern in $MatchIndex
+                # so it can be used for same directory sorting precedence.
+                $NameMatches = $false
+                $MatchIndex = -1
+                foreach ($Pattern in $Name) {
+                    if ($Item.Name -like $Pattern) {
+                        $NameMatches = $true
+                        $MatchIndex = $Name.IndexOf($Pattern)
+                        break
                     }
+                }
 
-                    $IsValidType =
-                        (-not $File -and -not $Directory) -or
-                        ($File -and -not $_.PSIsContainer) -or
-                        ($Directory -and $_.PSIsContainer)
+                if (-not $NameMatches) { continue }
+                $IsIncluded = -not $Include
 
-                    if (-not $IsValidType) { return }
-
-                    # Check if the item's name matches any of the specified patterns.
-                    # If it does, store the index of the matching pattern in $MatchIndex
-                    # so it can be used for same directory sorting precedence.
-                    $NameMatches = $false
-                    $MatchIndex = -1
-                    foreach ($Pattern in $Name) {
-                        if ($_.Name -like $Pattern) {
-                            $NameMatches = $true
-                            $MatchIndex = $Name.IndexOf($Pattern)
-                            break
-                        }
+                foreach ($Pattern in $Include) {
+                    if ($Item.Name -like $Pattern) {
+                        $IsIncluded = $true
+                        break
                     }
+                }
 
-                    if (-not $NameMatches) { return }
-                    $IsIncluded = -not $Include
+                if (-not $IsIncluded) { continue }
+                $IsExcluded = $false
 
-                    foreach ($Pattern in $Include) {
-                        if ($_.Name -like $Pattern) {
-                            $IsIncluded = $true
-                            break
-                        }
+                foreach ($Pattern in $Exclude) {
+                    if ($Item.Name -like $Pattern) {
+                        $IsExcluded = $true
+                        break
                     }
+                }
 
-                    if (-not $IsIncluded) { return }
-                    $IsExcluded = $false
+                if ($IsExcluded) { continue }
 
-                    foreach ($Pattern in $Exclude) {
-                        if ($_.Name -like $Pattern) {
-                            $IsExcluded = $true
-                            break
-                        }
-                    }
+                if ($Predicate) {
+                    Write-Debug "Evaluating predicate for item: $($Item.FullName)"
+                    $PSVars.Clear()
+                    $PSVars.Add([PSVariable]::new('_', $Item))
+                    $PSVars.Add([PSVariable]::new('PSItem', $Item))
+                }
 
-                    if ($IsExcluded) { return }
+                $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
 
-                    if ($Predicate) {
-                        Write-Debug "Evaluating predicate for item: $($_.FullName)"
-                        $PSVars.Clear()
-                        $PSVars.Add([PSVariable]::new('_', $_))
-                        $PSVars.Add([PSVariable]::new('PSItem', $_))
-                    }
+                if (-not $PassesPredicate) { continue }
 
-                    $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
-
-                    if (-not $PassesPredicate) { return }
-
-                    $Hits++
-                    Write-Output ([pscustomobject] @{
-                        Item = $_
+                if ($UseNamePrecedence) {
+                    $Results.Add([pscustomobject] @{
+                        Item = $Item
                         MatchIndex = $MatchIndex
                     })
-                } |
-                Sort-Object -Property @{
-                    Expression = { if ($UseNamePrecedence) { $_.MatchIndex } else { -1 } }
-                } |
-                Select-Object -ExpandProperty Item
+                } else {
+                    # Avoiding sorting when not using name precedence for speed.
+                    Write-Output $Item
+                }
+            }
 
-            Write-Debug "Items processed: $ItemsProcessed | Hits: $Hits"
+            # Output results based on name precedence. Avoiding explicit `Write-Output`
+            # for speed.
+            if ($UseNamePrecedence) {
+                $Results |
+                    Sort-Object -Property @{
+                        Expression = { if ($UseNamePrecedence) { $_.MatchIndex } else { -1 } }
+                    } |
+                    Select-Object -ExpandProperty Item
+            }
+
+            Write-Debug "Items processed: $ItemsProcessed | Hits: $($Results.Count)"
 
             if ($MaxDepth -ne -1 -and $Current.Depth -ge $MaxDepth) {
                 Write-Debug "Reached maximum depth of $MaxDepth at path: $($Current.Path)"
