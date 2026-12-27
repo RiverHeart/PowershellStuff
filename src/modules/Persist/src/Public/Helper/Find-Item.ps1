@@ -1,4 +1,5 @@
 using namespace System.Collections.Generic
+using namespace System.Management.Automation
 
 <#
 .SYNOPSIS
@@ -56,9 +57,15 @@ using namespace System.Collections.Generic
     which means it also includes system files but `Hidden` is easier for users to understand.
 
 .NOTES
-    Considered a `-StopAtFirst` switch to stop after finding the first match
-    but probably better to use `Find-Item 'Foo' | Select-Object -First 1`
-    so that idea was discarded.
+    I've made this as performant as I can without making it completely unreadable and
+    over-complicated (though it certainly tries). One of the primary issues is that
+    we're doing a lot of filtering in PowerShell so we can keep track of which items
+    have been seen during the search process instead of ripping through files as
+    quickly as possible.
+
+    I considered a `-StopAtFirst` switch which would terminate searching after
+    finding the first match but figured it was better to rely on
+    `Find-Item 'Foo' | Select-Object -First 1` instead.
 
 .EXAMPLE
     Return all files matching `*.txt` in the current directory and its descendants.
@@ -113,6 +120,12 @@ function Find-Item {
         [SupportsWildcards()]
         [string[]] $Exclude,
 
+        [Parameter(HelpMessage = "Specify the file attributes to skip during the search.")]
+        [FileAttributes] $AttributesToSkip = [FileAttributes]::Hidden,
+
+        [Parameter(HelpMessage = "Specify the buffer size for reading file system entries.")]
+        [int] $BufferSize,
+
         [Parameter(HelpMessage='Use name precedence when sorting items in the same directory.')]
         [switch] $UseNamePrecedence,
 
@@ -122,10 +135,18 @@ function Find-Item {
         [Parameter(HelpMessage='Return directories only.')]
         [switch] $Directory,
 
+        [Parameter(HelpMessage='When specified, include hidden items in the search.')]
         [Alias('Force')]
-        [switch] $Hidden
+        [switch] $Hidden,
+
+        [Parameter(HelpMessage='Enable case-sensitive matching for item names.')]
+        [switch] $CaseSensitive,
+
+        [Parameter(HelpMessage='Ignore items that cannot be accessed (e.g., due to permissions, locks, junctions).')]
+        [switch] $IgnoreInaccessible
     )
 
+    # MARK: BEGIN BLK
     begin {
         $AccumulatedPaths = [List[string]]::new()
 
@@ -139,11 +160,27 @@ function Find-Item {
             return
         }
 
-        if ($Predicate) {
-            $PSVars = [List[psvariable]]::new()
+        if ($Predicate) { $PSVars = [List[psvariable]]::new() }
+
+        if ($PSBoundParameters.ContainsKey('AttributesToSkip') -and
+            $AttributesToSkip.HasFlag([FileAttributes]::Hidden) -and
+            $Hidden
+        ) {
+            Write-Error 'Cannot specify both -Hidden and include Hidden in AttributesToSkip.'
+            return
+        }
+
+        if ($Hidden) {
+            # This should evaluate to `None` if only Hidden was being skipped.
+            $AttributesToSkip = $AttributesToSkip -band -bnot [FileAttributes]::Hidden
+        }
+
+        if ($PSEdition -eq 'Desktop' -and $PSBoundParameters.ContainsKey('BufferSize')) {
+            Write-Warning '`-BufferSize` is only valid in PowerShell Core and will be ignored.'
         }
     }
 
+    # MARK: PROCESS BLK
     process {
         if ($PSCmdlet.ParameterSetName -eq 'Path') {
             $ResolvedPaths = Resolve-Path -Path $Path
@@ -156,19 +193,17 @@ function Find-Item {
         }
 
         $Results = [List[object]]::new()
-
-        # NOTE: We can't set the `File` param because we need to keep track of
-        # all the directories for downward traversal even if we're only interested
-        # in files. We could pass `Directory` but then we wouldn't be able to report
-        # the number of processed items accurately.
-        $GetChildItemParams = @{ Force = $Hidden }
     }
 
+    # MARK: END BLK
     end {
         $Pending = [LinkedList[object]]::new()
 
         foreach ($ResolvedPath in $AccumulatedPaths) {
-            [void] $Pending.AddLast(@{ Path = $ResolvedPath; Depth = $CurrentDepth })
+            [void] $Pending.AddLast(@{
+                Path = $ResolvedPath
+                Depth = $CurrentDepth
+            })
         }
 
         while ($Pending.Count -gt 0) {
@@ -178,20 +213,57 @@ function Find-Item {
 
             $ChildDirectories = [List[string]]::new()
             $ItemsProcessed = 0
-            $GetChildItemParams.LiteralPath = $Current.Path
             $Results.Clear()
 
-            foreach ($Item in Get-ChildItem @GetChildItemParams) {
+            $ResolvedItem = Get-Item -LiteralPath $Current.Path -Force:$Hidden
+            $ParentCmdlet = $PSCmdlet
+
+            # Lazy evaluation of child items to avoid unnecessary enumeration until needed.
+            $GetItems = if ($ResolvedItem.PSIsContainer) {
+                {
+                    try {
+                        if ($PSEdition -eq 'Core') {
+                            $Options = New-Object 'System.IO.EnumerationOptions'
+                            $Options.BufferSize = $BufferSize
+                            $Options.IgnoreInaccessible =
+                                $IgnoreInaccessible -or $ErrorAction -eq 'SilentlyContinue'
+
+                            $ResolvedItem.EnumerateFileSystemInfos('*', $Options)
+                        } else {
+                            $ResolvedItem.EnumerateFileSystemInfos()
+                        }
+                    } catch [UnauthorizedAccessException] {
+                        if (-not $IgnoreInaccessible) {
+                            $ParentCmdlet.WriteError($_)
+                        }
+                    }
+                }.GetNewClosure()
+            } else {
+                { $ResolvedItem }.GetNewClosure()
+            }
+
+            # MARK: PROCESS ITEMS
+
+            foreach ($Item in & $GetItems) {
                 $ItemsProcessed++
 
-                if ($Direction -eq 'Down' -and $Item.PSIsContainer) {
-                    $ChildDirectories.Add($Item.PSPath)
+                $SkipByAttribute = ($Item.Attributes -band $AttributesToSkip) -ne 0
+                $SkipDotName = -not $Hidden -and $Item.Name.StartsWith('.')
+
+                if ($SkipByAttribute -or $SkipDotName) {
+                    continue
+                }
+
+                $IsDirectory = $Item -is [DirectoryInfo]
+
+                if ($Direction -eq 'Down' -and $IsDirectory) {
+                    $ChildDirectories.Add($Item.FullName)
                 }
 
                 $IsValidType =
                     (-not $File -and -not $Directory) -or
-                    ($File -and -not $Item.PSIsContainer) -or
-                    ($Directory -and $Item.PSIsContainer)
+                    ($File -and -not $IsDirectory) -or
+                    ($Directory -and $IsDirectory)
 
                 if (-not $IsValidType) { continue }
 
@@ -200,8 +272,11 @@ function Find-Item {
                 # so it can be used for same directory sorting precedence.
                 $NameMatches = $false
                 $MatchIndex = -1
+
                 foreach ($Pattern in $Name) {
-                    if ($Item.Name -like $Pattern) {
+                    if (($CaseSensitive -and $Item.Name -clike $Pattern) -or
+                        (-not $CaseSensitive -and $Item.Name -like $Pattern)
+                    ) {
                         $NameMatches = $true
                         $MatchIndex = $Name.IndexOf($Pattern)
                         break
@@ -212,7 +287,9 @@ function Find-Item {
                 $IsIncluded = -not $Include
 
                 foreach ($Pattern in $Include) {
-                    if ($Item.Name -like $Pattern) {
+                    if (($CaseSensitive -and $Item.Name -clike $Pattern) -or
+                        (-not $CaseSensitive -and $Item.Name -like $Pattern)
+                    ) {
                         $IsIncluded = $true
                         break
                     }
@@ -222,7 +299,9 @@ function Find-Item {
                 $IsExcluded = $false
 
                 foreach ($Pattern in $Exclude) {
-                    if ($Item.Name -like $Pattern) {
+                    if (($CaseSensitive -and $Item.Name -clike $Pattern) -or
+                        (-not $CaseSensitive -and $Item.Name -like $Pattern)
+                    ) {
                         $IsExcluded = $true
                         break
                     }
@@ -264,6 +343,8 @@ function Find-Item {
 
             Write-Debug "Items processed: $ItemsProcessed | Hits: $($Results.Count)"
 
+            # MARK: TRAVERSAL
+
             if ($MaxDepth -ne -1 -and $Current.Depth -ge $MaxDepth) {
                 Write-Debug "Reached maximum depth of $MaxDepth at path: $($Current.Path)"
                 continue
@@ -275,15 +356,24 @@ function Find-Item {
                 $Parent = Split-Path -LiteralPath $Current.Path
 
                 if ($Parent) {
-                    [void] $Pending.AddFirst(@{ Path = $Parent; Depth = $NextDepth })
+                    [void] $Pending.AddFirst(@{
+                        Path = $Parent
+                        Depth = $NextDepth
+                    })
                 }
             } elseif ($SearchMode -eq 'Breadth') {
                 foreach ($Child in $ChildDirectories) {
-                    [void] $Pending.AddLast(@{ Path = $Child; Depth = $NextDepth })
+                    [void] $Pending.AddLast(@{
+                        Path = $Child
+                        Depth = $NextDepth
+                    })
                 }
             } else {
                 for ($Index = $ChildDirectories.Count - 1; $Index -ge 0; $Index--) {
-                    [void] $Pending.AddFirst(@{ Path = $ChildDirectories[$Index]; Depth = $NextDepth })
+                    [void] $Pending.AddFirst(@{
+                        Path = $ChildDirectories[$Index]
+                        Depth = $NextDepth
+                    })
                 }
             }
         }
