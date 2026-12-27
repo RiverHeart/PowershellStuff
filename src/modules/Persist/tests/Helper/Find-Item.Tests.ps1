@@ -298,4 +298,16 @@ Describe 'Find-Item' -Tag 'Helper' {
             Pop-Location
         }
     }
+
+    It 'tracks statistics for total, matched, and skipped items' {
+        $Stats = $null
+
+        Find-Item -Name '*.txt' -Path $Root -StatisticsVariable ([ref] $Stats) | Out-Null
+
+        $Stats.TotalItems | Should -Be 7  # The 3 files and 4 directories that were found
+        $Stats.TotalFiles | Should -Be 3  # The 3 files that were found
+        $Stats.TotalDirectories | Should -Be 4  # The 4 directories that were traversed
+        $Stats.MatchedItems | Should -Be 3  # The 3 files that matched the '*.txt' pattern
+        $Stats.SkippedItems | Should -Be 3  # The 3 directories that were not matched
+    }
 }

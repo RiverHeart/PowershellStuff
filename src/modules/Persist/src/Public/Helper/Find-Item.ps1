@@ -78,6 +78,12 @@ using namespace System.Management.Automation
     Find-Item -Name '*.psd1' -File -Predicate {
         Test-ModuleManifest -Path $_.FullName -ErrorAction SilentlyContinue
     }
+
+.EXAMPLE
+    Return all hidden files and directories recursively from the current directory
+    and store the search statistics in a variable.
+
+    Find-Item -Hidden -StatisticsVariable ([ref] $stats)
 #>
 function Find-Item {
     [CmdletBinding(DefaultParameterSetName='Path')]
@@ -126,6 +132,9 @@ function Find-Item {
         [Parameter(HelpMessage = "Specify the buffer size for reading file system entries.")]
         [int] $BufferSize,
 
+        [Parameter(HelpMessage='Variable to store search statistics.')]
+        [ref] $StatisticsVariable,
+
         [Parameter(HelpMessage='Use name precedence when sorting items in the same directory.')]
         [switch] $UseNamePrecedence,
 
@@ -149,6 +158,7 @@ function Find-Item {
     # MARK: BEGIN BLK
     begin {
         $AccumulatedPaths = [List[string]]::new()
+        $ParentCmdlet = $PSCmdlet
 
         if ($File -and $Directory) {
             Write-Error 'Cannot specify both -File and -Directory.'
@@ -178,6 +188,14 @@ function Find-Item {
         if ($PSEdition -eq 'Desktop' -and $PSBoundParameters.ContainsKey('BufferSize')) {
             Write-Warning '`-BufferSize` is only valid in PowerShell Core and will be ignored.'
         }
+
+        $Statistics = @{
+            TotalItems = 0
+            TotalFiles = 0
+            TotalDirectories = 0
+            MatchedItems = 0
+            SkippedItems = 0
+        }
     }
 
     # MARK: PROCESS BLK
@@ -189,6 +207,10 @@ function Find-Item {
         }
 
         foreach ($ResolvedPath in $ResolvedPaths) {
+            # Only track the container, which will be enumerated for child items.
+            if (Test-Path $ResolvedPath -PathType Container) {
+                $Statistics.TotalDirectories++
+            }
             $AccumulatedPaths.Add($ResolvedPath.Path)
         }
 
@@ -212,11 +234,9 @@ function Find-Item {
             Write-Debug "Path: $($Current.Path) | Depth: $($Current.Depth)"
 
             $ChildDirectories = [List[string]]::new()
-            $ItemsProcessed = 0
             $Results.Clear()
 
             $ResolvedItem = Get-Item -LiteralPath $Current.Path -Force:$Hidden
-            $ParentCmdlet = $PSCmdlet
 
             # Lazy evaluation of child items to avoid unnecessary enumeration until needed.
             $GetItems = if ($ResolvedItem.PSIsContainer) {
@@ -224,6 +244,11 @@ function Find-Item {
                     try {
                         if ($PSEdition -eq 'Core') {
                             $Options = New-Object 'System.IO.EnumerationOptions'
+
+                            # NOTE: AttributesToSkip defaults to skipping hidden and system files.
+                            # We are purposefully not skipping any files so we can track them and
+                            # will filter them later.
+                            $Options.AttributesToSkip = [FileAttributes]::None
                             $Options.BufferSize = $BufferSize
                             $Options.IgnoreInaccessible =
                                 $IgnoreInaccessible -or $ErrorAction -eq 'SilentlyContinue'
@@ -245,16 +270,20 @@ function Find-Item {
             # MARK: PROCESS ITEMS
 
             foreach ($Item in & $GetItems) {
-                $ItemsProcessed++
-
                 $SkipByAttribute = ($Item.Attributes -band $AttributesToSkip) -ne 0
                 $SkipDotName = -not $Hidden -and $Item.Name.StartsWith('.')
 
                 if ($SkipByAttribute -or $SkipDotName) {
+                    $Statistics.SkippedItems++
                     continue
                 }
 
                 $IsDirectory = $Item -is [DirectoryInfo]
+                if ($IsDirectory) {
+                    $Statistics.TotalDirectories++
+                } else {
+                    $Statistics.TotalFiles++
+                }
 
                 if ($Direction -eq 'Down' -and $IsDirectory) {
                     $ChildDirectories.Add($Item.FullName)
@@ -265,7 +294,10 @@ function Find-Item {
                     ($File -and -not $IsDirectory) -or
                     ($Directory -and $IsDirectory)
 
-                if (-not $IsValidType) { continue }
+                if (-not $IsValidType) {
+                    $Statistics.SkippedItems++
+                    continue
+                }
 
                 # Check if the item's name matches any of the specified patterns.
                 # If it does, store the index of the matching pattern in $MatchIndex
@@ -283,7 +315,11 @@ function Find-Item {
                     }
                 }
 
-                if (-not $NameMatches) { continue }
+                if (-not $NameMatches) {
+                    $Statistics.SkippedItems++
+                    continue
+                }
+
                 $IsIncluded = -not $Include
 
                 foreach ($Pattern in $Include) {
@@ -295,7 +331,11 @@ function Find-Item {
                     }
                 }
 
-                if (-not $IsIncluded) { continue }
+                if (-not $IsIncluded) {
+                    $Statistics.SkippedItems++
+                    continue
+                }
+
                 $IsExcluded = $false
 
                 foreach ($Pattern in $Exclude) {
@@ -307,7 +347,10 @@ function Find-Item {
                     }
                 }
 
-                if ($IsExcluded) { continue }
+                if ($IsExcluded) {
+                    $Statistics.SkippedItems++
+                    continue
+                }
 
                 if ($Predicate) {
                     Write-Debug "Evaluating predicate for item: $($Item.FullName)"
@@ -318,7 +361,12 @@ function Find-Item {
 
                 $PassesPredicate = -not $Predicate -or $Predicate.InvokeWithContext($null, $PSVars)
 
-                if (-not $PassesPredicate) { continue }
+                if (-not $PassesPredicate) {
+                    $Statistics.SkippedItems++
+                    continue
+                }
+
+                $Statistics.MatchedItems++
 
                 if ($UseNamePrecedence) {
                     $Results.Add([pscustomobject] @{
@@ -341,7 +389,9 @@ function Find-Item {
                     Select-Object -ExpandProperty Item
             }
 
-            Write-Debug "Items processed: $ItemsProcessed | Hits: $($Results.Count)"
+            $Statistics.TotalItems = $Statistics.TotalFiles + $Statistics.TotalDirectories
+
+            Write-Debug "Items processed: $($Statistics.TotalItems) | Hits: $($Results.Count)"
 
             # MARK: TRAVERSAL
 
@@ -376,6 +426,10 @@ function Find-Item {
                     })
                 }
             }
+        }
+
+        if ($StatisticsVariable) {
+            $StatisticsVariable.Value = $Statistics
         }
     }
 }
