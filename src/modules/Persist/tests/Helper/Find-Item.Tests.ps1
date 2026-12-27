@@ -33,6 +33,26 @@ Describe 'Find-Item' -Tag 'Helper' {
         $Results[2].Name | Should -Be 'deep.txt'
     }
 
+    It 'applies name precedence within each directory without repeating results in <Mode> order' -TestCases @(
+        @{ Mode = 'Depth'; Expected = @('second.txt', 'root.txt', 'deep.txt', 'special.txt', 'shallow.txt') }
+        @{ Mode = 'Breadth'; Expected = @('second.txt', 'root.txt', 'special.txt', 'shallow.txt', 'deep.txt') }
+    ) {
+        param($Mode, $Expected)
+
+        Set-Content -LiteralPath (Join-Path $Root 'second.txt') -Value 'second'
+        Set-Content -LiteralPath (Join-Path $B 'special.txt') -Value 'special'
+
+        $Results = @(Find-Item -Path $Root -File -SearchMode $Mode -UseNamePrecedence `
+            -Name 'special*', 'second*', 'root*', 'deep*', 'shallow*', '*.txt')
+
+        $Results.Count | Should -Be 5
+        $Results.Name | Should -Be $Expected
+
+        foreach ($Result in $Results) {
+            $Result | Should -BeOfType [System.IO.FileInfo]
+        }
+    }
+
     It 'searches multiple piped roots together in breadth-first order' {
         $Second = Join-Path $TestDrive 'second'
         [void] (New-Item -ItemType Directory -Path $Second -Force)
@@ -71,6 +91,159 @@ Describe 'Find-Item' -Tag 'Helper' {
         $Directories[0].FullName | Should -Be $Deep
     }
 
+    It 'evaluates the predicate only after the name, type, include, and exclude filters pass' {
+        [void] (New-Item -ItemType Directory -Path (Join-Path $Root 'root-directory'))
+        Set-Content -LiteralPath (Join-Path $Root 'root-noinclude.txt') -Value 'not included'
+        Set-Content -LiteralPath (Join-Path $Root 'root-excluded.txt') -Value 'excluded'
+        $Seen = [System.Collections.Generic.List[string]]::new()
+
+        $Results = @(Find-Item -Path $Root -File -Name 'root*', 'shallow*' `
+            -Include 'root.txt', 'root-directory', 'root-excluded*', 'shallow*' `
+            -Exclude 'root-excluded*', 'shallow*' -Predicate {
+                $Seen.Add($_.FullName)
+                return $true
+            })
+
+        $Results.FullName | Should -Be (Join-Path $Root 'root.txt')
+        $Seen.Count | Should -Be 1
+        $Seen[0] | Should -Be (Join-Path $Root 'root.txt')
+    }
+
+    It 'hides dotfiles and does not descend into dot directories unless hidden items are requested' {
+        $DotDirectory = Join-Path $Root '.private'
+        [void] (New-Item -ItemType Directory -Path $DotDirectory)
+        Set-Content -LiteralPath (Join-Path $Root '.hidden.txt') -Value 'hidden'
+        Set-Content -LiteralPath (Join-Path $DotDirectory 'inside.txt') -Value 'inside'
+
+        $Default = @(Find-Item -Path $Root -File -Name '*.txt')
+        $WithHidden = @(Find-Item -Path $Root -File -Name '*.txt' -Hidden)
+        $WithForce = @(Find-Item -Path $Root -File -Name '*.txt' -Force)
+
+        $Default.Count | Should -Be 3
+        $WithHidden.Count | Should -Be 5
+        $WithHidden.Name | Should -Contain '.hidden.txt'
+        $WithHidden.Name | Should -Contain 'inside.txt'
+        $WithForce.FullName | Should -Be $WithHidden.FullName
+    }
+
+    It 'includes files and descendants with the Windows hidden attribute only when requested' `
+        -Skip:($env:OS -ne 'Windows_NT') {
+
+        $HiddenDirectory = Join-Path $Root 'private'
+        $HiddenFile = Join-Path $Root 'hidden.txt'
+        [void] (New-Item -ItemType Directory -Path $HiddenDirectory)
+        Set-Content -LiteralPath $HiddenFile -Value 'hidden'
+        Set-Content -LiteralPath (Join-Path $HiddenDirectory 'inside.txt') -Value 'inside'
+        $OriginalDirectoryAttributes = [System.IO.File]::GetAttributes($HiddenDirectory)
+        $OriginalFileAttributes = [System.IO.File]::GetAttributes($HiddenFile)
+
+        try {
+            [System.IO.File]::SetAttributes(
+                $HiddenDirectory, ($OriginalDirectoryAttributes -bor [System.IO.FileAttributes]::Hidden)
+            )
+
+            [System.IO.File]::SetAttributes(
+                $HiddenFile, ($OriginalFileAttributes -bor [System.IO.FileAttributes]::Hidden)
+            )
+
+            $Default = @(Find-Item -Path $Root -File -Name '*.txt')
+            $WithHidden = @(Find-Item -Path $Root -File -Name '*.txt' -Hidden)
+
+            $Default.Count | Should -Be 3
+            $WithHidden.Count | Should -Be 5
+            $WithHidden.Name | Should -Contain 'hidden.txt'
+            $WithHidden.Name | Should -Contain 'inside.txt'
+        } finally {
+            [System.IO.File]::SetAttributes($HiddenFile, $OriginalFileAttributes)
+            [System.IO.File]::SetAttributes($HiddenDirectory, $OriginalDirectoryAttributes)
+        }
+    }
+
+    It 'applies case sensitivity to <Filter> wildcard patterns' -TestCases @(
+        @{
+            Filter = 'Name'; NamePattern = 'ROOT*'; IncludePattern = '*'
+            ExcludePattern = 'none*'; DefaultCount = 1; SensitiveCount = 0
+        }
+
+        @{
+            Filter = 'Include'; NamePattern = 'root*'; IncludePattern = 'ROOT*'
+            ExcludePattern = 'none*'; DefaultCount = 1; SensitiveCount = 0
+        }
+
+        @{
+            Filter = 'Exclude'; NamePattern = 'root*'; IncludePattern = '*'
+            ExcludePattern = 'ROOT*'; DefaultCount = 0; SensitiveCount = 1
+        }
+    ) {
+        param($NamePattern, $IncludePattern, $ExcludePattern, $DefaultCount, $SensitiveCount)
+
+        $Params = @{
+            Path = $Root
+            File = $true
+            Name = $NamePattern
+            Include = $IncludePattern
+            Exclude = $ExcludePattern
+        }
+
+        @(Find-Item @Params).Count | Should -Be $DefaultCount
+        @(Find-Item @Params -CaseSensitive).Count | Should -Be $SensitiveCount
+    }
+
+    It 'skips explicitly requested attributes even when hidden items are included' {
+        $ReadOnlyFile = Join-Path $Root 'readonly.txt'
+        Set-Content -LiteralPath $ReadOnlyFile -Value 'readonly'
+        $OriginalAttributes = [System.IO.File]::GetAttributes($ReadOnlyFile)
+
+        try {
+            [System.IO.File]::SetAttributes(
+                $ReadOnlyFile, ($OriginalAttributes -bor [System.IO.FileAttributes]::ReadOnly)
+            )
+
+            @(Find-Item -Path $Root -Name 'readonly.txt' -File -MaxDepth 0).Count | Should -Be 1
+
+            @(Find-Item -Path $Root -Name 'readonly.txt' -File -MaxDepth 0 `
+                -Hidden -AttributesToSkip ReadOnly).Count | Should -Be 0
+        } finally {
+            [System.IO.File]::SetAttributes($ReadOnlyFile, $OriginalAttributes)
+        }
+    }
+
+    It 'applies multiple include and exclude patterns alongside name and predicate filters' {
+        Set-Content -LiteralPath (Join-Path $Root 'root.log') -Value 'log'
+        Set-Content -LiteralPath (Join-Path $Root 'ignored.log') -Value 'log'
+
+        $Results = @(Find-Item -Path $Root -File -Name 'root*', 'deep*', 'shallow*' `
+            -Include '*.txt', '*.log' -Exclude 'root.txt', 'shallow*' -Predicate {
+                $_.Name -like '*.*'
+            })
+
+        $Results.Name | Should -Be @('root.log', 'deep.txt')
+    }
+
+    It 'filters results without pruning excluded or nonincluded directories in <Mode> order' -TestCases @(
+        @{ Mode = 'Depth' }
+        @{ Mode = 'Breadth' }
+    ) {
+        param($Mode)
+
+        $Results = @(Find-Item -Path $Root -Name '*' -File -SearchMode $Mode `
+            -Include 'deep*', 'shallow*' -Exclude 'a', 'nested', 'b')
+
+        $Results.Count | Should -Be 2
+        $Results.Name | Should -Contain 'deep.txt'
+        $Results.Name | Should -Contain 'shallow.txt'
+    }
+
+    It 'filters directory results and upward searches by item name' {
+        $Directories = @(Find-Item -Path $Root -Directory -Name '*' -Include 'n*' -Exclude 'no*')
+
+        $Upward = @(Find-Item -Path $Deep -Direction Up -MaxDepth 2 -File -Name '*.txt' `
+            -Exclude 'deep*')
+
+        $Directories.FullName | Should -Be $Deep
+        $Upward.Name | Should -Be 'root.txt'
+    }
+
     It 'accepts literal paths and directory objects with wildcard characters in their names' {
         $Literal = Join-Path $Root 'literal[1]'
         [void] (New-Item -ItemType Directory -Path $Literal)
@@ -106,9 +279,9 @@ Describe 'Find-Item' -Tag 'Helper' {
 
     It 'returns no results for an empty pipeline and reports invalid options and paths' {
         @(@() | Find-Item -Name '*.txt').Count | Should -Be 0
-        { Find-Item -Name '*' -Path $Root -File -Directory } | Should -Throw '*both*'
+        { Find-Item -Name '*' -Path $Root -File -Directory -ErrorAction Stop } | Should -Throw '*both*'
 
-        { Find-Item -Name '*' -Path $Root -Direction Up -SearchMode Breadth } |
+        { Find-Item -Name '*' -Path $Root -Direction Up -SearchMode Breadth -ErrorAction Stop } |
             Should -Throw '*Breadth-first*'
 
         { Find-Item -Name '*' -Path (Join-Path $Root 'missing') -ErrorAction Stop } |
@@ -124,5 +297,17 @@ Describe 'Find-Item' -Tag 'Helper' {
         } finally {
             Pop-Location
         }
+    }
+
+    It 'tracks statistics for total, matched, and skipped items' {
+        $Stats = $null
+
+        Find-Item -Name '*.txt' -Path $Root -StatisticsVariable ([ref] $Stats) | Out-Null
+
+        $Stats.TotalItems | Should -Be 7  # The 3 files and 4 directories that were found
+        $Stats.TotalFiles | Should -Be 3  # The 3 files that were found
+        $Stats.TotalDirectories | Should -Be 4  # The 4 directories that were traversed
+        $Stats.MatchedItems | Should -Be 3  # The 3 files that matched the '*.txt' pattern
+        $Stats.SkippedItems | Should -Be 3  # The 3 directories that were not matched
     }
 }

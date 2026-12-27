@@ -48,16 +48,13 @@ $Files = @(
     '.\src\modules\Nitpick\Public\Helpers\New-NitpickFinding.ps1'
     '.\src\modules\Nitpick\Nitpick.psd1'
 )
-$Files | Start-Nitpicking -Filter '*' -Output Text -ErrorAction Stop
+$Files | Start-Nitpicking -Output Text -ErrorAction Stop
 ```
 
-Replace the example paths with the actual targets. The default `-Filter` is
-`*.ps1`, even for explicitly supplied files; use `-Filter '*'` for an explicit
-list containing `.psm1` or `.psd1` files. Do not use that broad filter on a
-directory without first ensuring its selected files are all intended targets.
-An empty path pipeline produces no output; verify the target list is nonempty
-and check the reported target count before claiming a clean run. Omitting both
-the path and pipeline analyzes the current directory.
+Replace the example paths with the actual targets. An empty path pipeline
+produces no output; verify the target list is nonempty and check the reported
+target count before claiming a clean run. Omitting both the path and pipeline
+analyzes the current directory.
 
 Nitpick reports findings at Information, Warning, and Error severities. Its
 default `-ErrorOn Error` does not fail on informational findings or warnings.
@@ -79,14 +76,14 @@ disables project configuration for that invocation.
 Preview before writing and inspect the proposed corrections:
 
 ```powershell
-$Files | Start-Nitpicking -Filter '*' -Category Formatting -FixMode Preview
+$Files | Start-Nitpicking -Category Formatting -FixMode Preview
 ```
 
 When formatting is in scope, apply safe formatting corrections only to the
 intended files:
 
 ```powershell
-$Files | Start-Nitpicking -Filter '*' -Format -ErrorAction Stop
+$Files | Start-Nitpicking -Format -ErrorAction Stop
 ```
 
 `-Format` writes file targets and selects only the Formatting category; it

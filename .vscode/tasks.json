@@ -42,7 +42,7 @@
                 "-ExecutionPolicy",
                 "Bypass",
                 "-Command",
-                "Start-Nitpicking -Path '${file}'"
+                "Start-Nitpicking -LiteralPath '${file}'"
             ],
             "group": {
                 "kind": "none",
@@ -53,6 +53,11 @@
                 "reveal": "always",
                 "focus": false,
                 "panel": "shared"
+            },
+            "options": {
+                "env": {
+                    "POWERSHELL_TELEMETRY_OPTOUT": "true"
+                }
             },
             "problemMatcher": {
                 "owner": "nitpick",
@@ -95,7 +100,7 @@
                 "-ExecutionPolicy",
                 "Bypass",
                 "-Command",
-                "Start-Nitpicking -Format -Path '${file}'"
+                "Start-Nitpicking -Format -LiteralPath '${file}'"
             ],
             "group": {
                 "kind": "none",
@@ -106,6 +111,11 @@
                 "reveal": "always",
                 "focus": false,
                 "panel": "shared"
+            },
+            "options": {
+                "env": {
+                    "POWERSHELL_TELEMETRY_OPTOUT": "true"
+                }
             }
         }
     ]

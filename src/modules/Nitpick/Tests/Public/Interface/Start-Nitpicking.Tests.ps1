@@ -633,6 +633,25 @@ Describe 'Start-Nitpicking' {
                 -Output Object `
                 -NoSummary
         )
+
+        $LiteralFile = Join-Path $TestDrive 'literal[1].dsl.ps1'
+        Set-Content -LiteralPath $LiteralFile -Value '$Literal'
+
+        $LiteralPathParams = @{
+            IncludeRule = 'Local/ScopedRule'
+            Output = 'Object'
+            NoSummary = $true
+        }
+        $LiteralResults = @(
+            Start-Nitpicking -LiteralPath $LiteralFile @LiteralPathParams
+        )
+        $LiteralExcludedResults = @(
+            Start-Nitpicking -LiteralPath $ExcludedDirectory.FullName @LiteralPathParams
+        )
+        $LiteralOrdinaryResults = @(
+            Start-Nitpicking -LiteralPath (Join-Path $TestDrive 'ordinary.ps1') @LiteralPathParams
+        )
+
         $ScriptResults = @(
             Start-Nitpicking `
                 -Script { $Anonymous } `
@@ -643,6 +662,12 @@ Describe 'Start-Nitpicking' {
 
         $PathResults.Count | Should -Be 1
         $PathResults[0].Location | Should -Match 'included\.dsl\.ps1:'
+
+        $LiteralResults.Count | Should -Be 1
+        $LiteralResults[0].Location | Should -Match 'literal\[1\]\.dsl\.ps1:'
+        $LiteralExcludedResults.Count | Should -Be 0
+        $LiteralOrdinaryResults.Count | Should -Be 0
+
         $ScriptResults.Count | Should -Be 1
         $ScriptResults[0].RuleId | Should -Be 'Local/ScopedRule'
     }

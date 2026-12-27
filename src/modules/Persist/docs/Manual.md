@@ -30,11 +30,14 @@ to store items directly in an exact filesystem directory instead.
 its descendants in depth-first directory order. Use `-SearchMode Breadth`
 to search each directory level before the next, or `-Direction Up` to search
 ancestor directories. `-MaxDepth 0` searches only the starting directory;
-`-1` (the default) is unlimited. Name patterns and predicates filter results,
-not the directories searched.
+`-1` (the default) is unlimited. `-Name`, `-Include`, and `-Exclude` match
+item names using wildcard patterns. An item must match a name pattern and,
+when supplied, an include pattern; any exclude match removes it. Each accepts
+multiple patterns. These filters and predicates affect results, not the
+directories searched.
 
 ```powershell
-Find-Item -Name '*.json' -Path $PWD -File -SearchMode Breadth |
+Find-Item -Name '*.json' -Exclude '*.generated.json' -Path $PWD -File -SearchMode Breadth |
     Select-Object -First 1
 ```
 
