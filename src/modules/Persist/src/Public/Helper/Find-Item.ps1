@@ -43,6 +43,15 @@ using namespace System.Management.Automation
 .PARAMETER Exclude
     One or more wildcard patterns; items matching any pattern are omitted.
 
+.PARAMETER AttributesToSkip
+    One or more file attributes to skip during the search.
+
+.PARAMETER BufferSize
+    Size of the buffer used when reading files.
+
+.PARAMETER StatisticsVariable
+    Variable to store search statistics, including total, matched, and skipped items.
+
 .PARAMETER UseNamePrecedence
     Use name precedence when sorting items in the same directory.
 
@@ -55,6 +64,12 @@ using namespace System.Management.Automation
 .PARAMETER Hidden
     Include hidden items in results. Same behavior as the `-Force` switch in `Get-ChildItem`
     which means it also includes system files but `Hidden` is easier for users to understand.
+
+.PARAMETER CaseSensitive
+    Perform a case-sensitive match against item names.
+
+.PARAMETER IgnoreInaccessible
+    Ignore items that cannot be accessed due to permissions or other errors.
 
 .NOTES
     I've made this as performant as I can without making it completely unreadable and
