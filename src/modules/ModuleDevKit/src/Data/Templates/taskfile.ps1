@@ -83,7 +83,16 @@ publish: {
         }
     }
 
-    $ExistingResource = Find-PSResource -Name $ModuleName -RequiredVersion $Version
+    try {
+        $ExistingResource = Find-PSResource `
+            -Name $ModuleName `
+            -Version $Version `
+            -Type Module `
+            -Repository 'PSGallery' `
+            -ErrorAction Stop
+    } catch [Microsoft.PowerShell.PSResourceGet.UtilClasses.ResourceNotFoundException] {
+        $ExistingResource = $null
+    }
 
     if ($ExistingResource) {
         Write-Host "Resource $ModuleName ($Version) already exists in PSGallery." -ForegroundColor Yellow
