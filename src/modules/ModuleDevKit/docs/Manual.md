@@ -62,3 +62,24 @@ declaration line. It reports discovery and setup errors separately; tests withou
 a file or line use an explicit unknown-location placeholder. Use `-ShowPassed`
 to include passing tests. It does not change the result or set an exit code;
 callers should inspect `$Result.Result` for failures.
+
+### Finding slow tests
+
+In the current PowerShell edition, `Invoke-MDKTest -PassThru` already returns
+the Pester timing data. Rank containers to find slow files (including their
+shared setup), then rank tests to find slow cases:
+
+```powershell
+Init-LocalDev
+$Result = Invoke-MDKTest -Project Nitpick -PassThru
+
+$Result.Containers | Sort-Object Duration -Descending | Select-Object -First 10 `
+    @{Name = 'File'; Expression = { $_.Item.FullName }}, Duration, DiscoveryDuration, UserDuration, FrameworkDuration
+$Result.Tests | Sort-Object Duration -Descending | Select-Object -First 10 `
+    ExpandedPath, Duration, UserDuration, FrameworkDuration
+```
+
+Pester's user time includes fixture setup and time spent waiting on I/O or child
+processes; it does not identify why those operations took time. To measure
+end-to-end time, including runner startup, wrap the same invocation in
+`Measure-Command` and compare runs in fresh PowerShell processes.

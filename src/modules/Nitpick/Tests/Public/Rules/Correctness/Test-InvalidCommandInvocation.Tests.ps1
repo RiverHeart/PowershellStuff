@@ -2,6 +2,7 @@ using namespace System.Management.Automation.Language
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+    . (Join-Path $PSScriptRoot '..\..\..\Support\ModuleStubCacheFixtures.ps1')
 
     $script:CoreStub = Join-Path $TestDrive 'core.json'
     $null = New-NitpickModuleStub -Name Microsoft.PowerShell.Core -Path $script:CoreStub
@@ -255,16 +256,14 @@ Export-ModuleMember -Function Get-RemainingFixture
 
     It 'uses a configured cache through the coordinator without overriding StubPath' {
         $Cache = Join-Path $TestDrive 'rule-cache'
-        $File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $Cache
-        $Records = @(Get-Content -LiteralPath $File.FullName -Raw | ConvertFrom-Json | ForEach-Object { $_ })
-        $Version = [string] $Records[0].ModuleVersion
+        $null = New-TestModuleStubCache -CacheDirectory $Cache
         $Settings = @{
-            ModuleName = 'Microsoft.PowerShell.Core'
-            ModuleVersion = $Version
+            ModuleName = 'NitpickCacheFixture'
+            ModuleVersion = '1.2.3'
             CacheDirectory = $Cache
         }
         $Config = @{ Rules = @{ 'Nitpick/InvalidCommandInvocation' = $Settings } }
-        @(Start-Nitpicking -Script 'Test-ModuleManifest' -ConfigData $Config `
+        @(Start-Nitpicking -Script 'Get-CacheFixture' -ConfigData $Config `
             -IncludeRule Nitpick/InvalidCommandInvocation -Output Object -NoSummary -ErrorAction Stop) |
             Should -HaveCount 1
         $Settings.ModuleName = 'MissingModule'
