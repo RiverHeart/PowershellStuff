@@ -16,6 +16,7 @@
 * [Examples](#examples)
   * [Analysis](#analysis)
   * [Remediation](#remediation)
+  * [Formatting](#formatting)
 * [Why Not Use PSScriptAnalyzer?](#why-not-use-psscriptanalyzer)
 * [PSScriptAnalyzer Integration](#psscriptanalyzer-integration)
 * [Feature Comparison](#feature-comparison)
@@ -150,6 +151,7 @@ Below is a quick overview of the key differences between PSScriptAnalyzer and Ni
 | **Errors On Failures** | No | Yes | ScriptAnalyzer doesn't throw for failures so Powershell task runners have to call it from a subprocess with `-EnableExit` or sort through the objects and throw itself. |
 | **Text Mode** | No | Yes | Text mode returns text instead of objects, formatted like regular linter output. This is the default for Nitpick. |
 | **Comment based suppression** | No | Yes | Nitpick doesn't support attribute based suppression like ScriptAnalyzer but attributes have little practical benefit over comments for code suppression. |
+| **Code Formatting** | Yes | Yes | While more mature, PSSA's `Invoke-Formatter` doesn't support custom rules. |
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 

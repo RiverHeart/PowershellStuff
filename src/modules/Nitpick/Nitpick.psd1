@@ -30,7 +30,7 @@ Author = 'Riverheart'
 Copyright = '(c) {{datetime:yyyy}} Riverheart. All rights reserved.'
 
 # Description of the functionality provided by this module
-Description = 'A module for performing static code analysis and linting in PowerShell.'
+Description = 'Provides Nitpick, a linter and formatter for PowerShell code.'
 
 # Minimum version of the PowerShell engine required by this module
 PowerShellVersion = '5.1'
