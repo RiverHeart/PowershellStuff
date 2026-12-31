@@ -277,6 +277,43 @@ Describe 'Find-Item' -Tag 'Helper' {
         $Results.Name | Should -Be @('deep.txt', 'parent.txt', 'shallow.txt', 'root.txt')
     }
 
+    It 'searches hidden ancestors without returning hidden items unless requested' `
+        -Skip:($env:OS -ne 'Windows_NT') {
+
+        $VisibleFile = Join-Path $A 'parent.txt'
+        $HiddenFile = Join-Path $A 'hidden.txt'
+        Set-Content -LiteralPath $VisibleFile -Value 'parent'
+        Set-Content -LiteralPath $HiddenFile -Value 'hidden'
+        $DirectoryAttributes = [System.IO.File]::GetAttributes($A)
+        $FileAttributes = [System.IO.File]::GetAttributes($HiddenFile)
+
+        try {
+            [System.IO.File]::SetAttributes(
+                $A, ($DirectoryAttributes -bor [System.IO.FileAttributes]::Hidden)
+            )
+
+            [System.IO.File]::SetAttributes(
+                $HiddenFile, ($FileAttributes -bor [System.IO.FileAttributes]::Hidden)
+            )
+
+            $Default = @(Find-Item -LiteralPath $Deep -Name '*.txt' -File `
+                -Direction Up -MaxDepth 2 -ErrorAction Stop)
+
+            $WithHidden = @(Find-Item -LiteralPath $Deep -Name '*.txt' -File `
+                -Direction Up -MaxDepth 2 -Hidden -ErrorAction Stop)
+
+            $HiddenStart = @(Find-Item -LiteralPath $A -Name '*.txt' -File `
+                -Direction Up -MaxDepth 0 -ErrorAction Stop)
+
+            $Default.Name | Should -Be @('deep.txt', 'parent.txt', 'root.txt')
+            $WithHidden.Name | Should -Contain 'hidden.txt'
+            $HiddenStart.Name | Should -Be 'parent.txt'
+        } finally {
+            [System.IO.File]::SetAttributes($HiddenFile, $FileAttributes)
+            [System.IO.File]::SetAttributes($A, $DirectoryAttributes)
+        }
+    }
+
     It 'returns no results for an empty pipeline and reports invalid options and paths' {
         @(@() | Find-Item -Name '*.txt').Count | Should -Be 0
         { Find-Item -Name '*' -Path $Root -File -Directory -ErrorAction Stop } | Should -Throw '*both*'

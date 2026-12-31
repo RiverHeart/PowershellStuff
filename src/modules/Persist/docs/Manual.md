@@ -36,6 +36,9 @@ when supplied, an include pattern; any exclude match removes it. Each accepts
 multiple patterns. These filters and predicates affect results, not the
 directories searched.
 
+Upward searches traverse hidden ancestors of the starting directory. Hidden
+items in those directories remain excluded unless `-Hidden` is specified.
+
 ```powershell
 Find-Item -Name '*.json' -Exclude '*.generated.json' -Path $PWD -File -SearchMode Breadth |
     Select-Object -First 1

@@ -180,6 +180,7 @@ $Callback = { param([Parameter(ValueFromPipeline)] $Four) $Four }
             Start-Nitpicking `
                 -Path $Path `
                 -Filter '*' `
+                -IncludePath '*' `
                 -IncludeRule Nitpick/MissingProcessBlock `
                 -Output Object `
                 -ErrorAction Stop
