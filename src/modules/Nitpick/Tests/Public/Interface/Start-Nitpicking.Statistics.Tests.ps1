@@ -38,6 +38,24 @@ Describe 'Start-Nitpicking statistics' {
         $Rollup.MaxAnalysisDuration.Ticks | Should -Be ([Math]::Max($Executed[0], $Executed[1]))
     }
 
+    It 'fills StatisticsVariable in text mode even when the severity threshold errors' {
+        $Statistics = $null
+
+        $Output = Start-Nitpicking `
+            -Script 'if (-not ($x -is [int])) {}' `
+            -IncludeRule $RuleId `
+            -ErrorOn Information `
+            -NoSummary `
+            -StatisticsVariable ([ref] $Statistics) `
+            -ErrorVariable RunError `
+            -ErrorAction SilentlyContinue
+
+        $RunError | Should -Not -BeNullOrEmpty
+        $Output | Should -BeOfType [string]
+        $Statistics.Rules.RuleId | Should -Be $RuleId
+        $Statistics.Targets | Should -HaveCount 1
+    }
+
     It 'records the second pass separately in fix modes' {
         $Statistics = Get-TestStatistics @{
             Script = 'if (-not ($x -is [int])) {}'

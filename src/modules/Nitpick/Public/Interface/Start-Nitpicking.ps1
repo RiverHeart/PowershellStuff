@@ -129,6 +129,19 @@ using namespace System.Management.Automation.Language
 .PARAMETER EditorMode
     Runs only rules whose EditorEnabled metadata is true.
 
+.PARAMETER StatisticsVariable
+    Reference to an existing variable that receives the run's NitpickStatistics:
+    per-target and per-rule timings. Works with either Output format and with
+    NoSummary. The variable is left unchanged if the run does not complete.
+
+.EXAMPLE
+    Keep text output and collect statistics. The variable must exist before it
+    can be referenced.
+
+    $Statistics = $null
+    Start-Nitpicking -Script 'if (-not ($x -is [int])) {}' -StatisticsVariable ([ref] $Statistics)
+    $Statistics.Rules | Sort-Object AnalysisDuration -Descending | Select-Object -First 5
+
 .EXAMPLE
     Run Start-Nitpicking against a script with the specified rule.
 
@@ -231,7 +244,10 @@ function Start-Nitpicking {
         [switch] $EditorMode,
 
         [Parameter(HelpMessage='Suppresses the summary output.')]
-        [switch] $NoSummary
+        [switch] $NoSummary,
+
+        [Parameter(HelpMessage='Variable to store run statistics.')]
+        [ref] $StatisticsVariable
     )
 
     #==================
@@ -716,6 +732,11 @@ function Start-Nitpicking {
         $Stopwatch.Stop()
         $Summary.Duration = $Stopwatch.Elapsed
         $Summary.Statistics = [NitpickStatistics]::new($TargetStatistics.ToArray())
+
+        # Assigned ahead of the threshold error so a failing run still reports statistics.
+        if ($StatisticsVariable) {
+            $StatisticsVariable.Value = $Summary.Statistics
+        }
 
         if (-not $NoSummary) {
             if ($Output -eq 'Object') {

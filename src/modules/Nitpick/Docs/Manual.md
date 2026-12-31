@@ -537,19 +537,22 @@ launch VS Code from an ordinary PowerShell terminal.
 
 ## Run statistics
 
-The summary object carries timing data in `Statistics`. Request object output to
-read it; `-Output Text` writes the summary as a string, and `-NoSummary` omits it.
+`-StatisticsVariable` collects timing data while keeping the default text output,
+including when `-NoSummary` is set. It takes a reference, so the variable must
+already exist.
 
 ```powershell
-$Summary = Start-Nitpicking -Path src -Output Object |
-    Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
+$Statistics = $null
+Start-Nitpicking -Path src -StatisticsVariable ([ref] $Statistics)
 
 # Slowest rules across the run
-$Summary.Statistics.Rules | Sort-Object AnalysisDuration -Descending | Select-Object -First 5
+$Statistics.Rules | Sort-Object AnalysisDuration -Descending | Select-Object -First 5
 
 # Slowest targets
-$Summary.Statistics.Targets | Sort-Object Duration -Descending | Select-Object -First 5
+$Statistics.Targets | Sort-Object Duration -Descending | Select-Object -First 5
 ```
+
+With `-Output Object`, the same data is also on the summary's `Statistics` property.
 
 `Statistics.Targets` has one entry per target with `Path`, `Duration`,
 `ParseDuration`, `AnalysisDuration`, `CorrectionDuration`, `ExecutedRuleCount`,
