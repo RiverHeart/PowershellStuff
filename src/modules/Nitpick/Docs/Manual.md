@@ -562,7 +562,8 @@ Each target's `Rules` entry covers one selected rule: `RuleId`, `Status`
 (`Executed`, `Inapplicable`, `Suppressed`, or `PathExcluded`),
 `AnalysisDuration`, `ReanalysisDuration`, and `FindingCount`. Durations include
 the rule's applicability and settings checks. `ReanalysisDuration` is the second
-pass that fix modes run against candidate text, and is null when there was none.
+pass that fix modes run against candidate text. It runs only for targets with a
+selected correction, and is null otherwise.
 
 `Statistics.Rules` rolls up `Executed` entries by rule: `InvocationCount`,
 `AnalysisDuration` (cumulative), `AverageAnalysisDuration`,

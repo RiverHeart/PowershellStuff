@@ -615,7 +615,7 @@ Describe 'Start-Nitpicking transactional fixes' {
         $Result.Application.Status | Should -Be 'NotAttempted'
         $Result.Application.AppliedCorrections | Should -HaveCount 0
         $Result.Report.EffectiveFindings | Should -HaveCount 1
-        $Result.Report.AnalysisSource | Should -Be 'Candidate'
+        $Result.Report.AnalysisSource | Should -Be 'Original'
         Should -Invoke Save-AstDocument -ModuleName Nitpick -Times 0 -Exactly
     }
 }

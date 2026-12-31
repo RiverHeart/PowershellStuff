@@ -110,7 +110,7 @@ Describe 'Snapshot-backed Nitpick fragments' {
 
         $Result.Proposal.Status | Should -Be 'NoChanges'
         $Result.Report.EffectiveText | Should -BeExactly '{$Value = 200}'
-        $Result.Proposal.CandidateFindings | Should -HaveCount 1
+        $Result.Report.EffectiveFindings | Should -HaveCount 1
     }
 
     It 'returns original fragment text when a correction cannot relocate the fragment' {

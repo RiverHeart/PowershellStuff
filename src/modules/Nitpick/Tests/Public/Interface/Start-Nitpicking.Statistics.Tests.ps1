@@ -56,6 +56,13 @@ Describe 'Start-Nitpicking statistics' {
         $Statistics.Targets | Should -HaveCount 1
     }
 
+    It 'skips the second pass when no correction changes the target' {
+        $Statistics = Get-TestStatistics @{ Script = '$x = 1'; IncludeRule = $RuleId; FixMode = 'Preview' }
+
+        $Statistics.Targets[0].Rules[0].ReanalysisDuration | Should -BeNullOrEmpty
+        $Statistics.Rules.ReanalysisCount | Should -Be 0
+    }
+
     It 'records the second pass separately in fix modes' {
         $Statistics = Get-TestStatistics @{
             Script = 'if (-not ($x -is [int])) {}'

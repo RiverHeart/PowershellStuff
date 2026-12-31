@@ -275,7 +275,7 @@ function Test-Nested {
 
         $Result = $Results | Where-Object { $_.GetType().Name -eq 'NitpickCorrectionResult' }
         $Result.Proposal.OriginalFindings | Should -HaveCount 1
-        $Result.Proposal.CandidateFindings | Should -HaveCount 1
+        $Result.Report.EffectiveFindings | Should -HaveCount 1
 
         { Start-Nitpicking `
             -Script $Source `
@@ -379,7 +379,8 @@ function Test-Nested {
         )
 
         #=== Assert ===#
-        $Calls.Count | Should -Be $(if ($FixMode -eq 'Off') { 1 } else { 2 })
+        # No correction is selected, so fix modes do not reanalyze the target.
+        $Calls.Count | Should -Be 1
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.RuleCount | Should -Be 1
         $Summary.FindingCount | Should -Be 0

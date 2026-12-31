@@ -79,6 +79,11 @@ using module AstEditor
 .PARAMETER Path
     Optional source path used to retain file identity during final rule analysis.
 
+.PARAMETER SkipUnchangedReanalysis
+    Skips final reanalysis when no correction was selected. Use only when Finding
+    already comes from running Rule against this snapshot, because CandidateFindings
+    is then left empty and WasReanalyzed is false.
+
 .PARAMETER CorrectionSelector
     Script block invoked for each finding that requires a choice, with positional
     arguments: the NitpickFinding, its candidate NitpickCorrection array, and the
@@ -169,7 +174,9 @@ function Resolve-NitpickCorrectionProposal {
         [AllowNull()]
         [string] $Path,
 
-        [scriptblock] $CorrectionSelector
+        [scriptblock] $CorrectionSelector,
+
+        [switch] $SkipUnchangedReanalysis
     )
 
     if ($Document.IsFileBacked -and $Path) {
@@ -460,8 +467,10 @@ function Resolve-NitpickCorrectionProposal {
     # MARK: FINAL REANALYSIS
     # Rerun only the caller-selected rules, and only after rendered text passes validation.
     $WasReanalyzed = $false
+    $IsUnchanged = $SelectedCorrections.Count -eq 0
     if ($Rule.Count -gt 0 -and $Resolution.ParseErrorCount -eq 0 -and
-        ($SelectedCorrections.Count -eq 0 -or $AcceptedCorrections.Count -gt 0)
+        -not ($SkipUnchangedReanalysis -and $IsUnchanged) -and
+        ($IsUnchanged -or $AcceptedCorrections.Count -gt 0)
     ) {
         $SourcePath = if ($Path) { $Path } else { $Document.Ast.Extent.File }
         $Tokens = $null

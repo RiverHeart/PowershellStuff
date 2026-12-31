@@ -76,6 +76,8 @@ function Resolve-NitpickTargetCorrection {
         Finding = $Finding
         Rule = $Rule
         Context = $Context
+        # The coordinator's findings already describe an unchanged snapshot.
+        SkipUnchangedReanalysis = $true
     }
     if ($PSBoundParameters.ContainsKey('RuleSettings')) {
         $ResolveParameters.RuleSettings = $RuleSettings
