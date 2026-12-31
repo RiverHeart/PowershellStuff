@@ -1,5 +1,6 @@
 using namespace System.Collections
 using namespace System.Collections.Generic
+using namespace System.Diagnostics
 using module AstEditor
 
 <#
@@ -226,6 +227,8 @@ function Resolve-NitpickCorrectionProposal {
     $UndecidedFindings = [List[NitpickFinding]]::new()
     $Conflicts = [List[object]]::new()
     $FinalFindings = [List[object]]::new()
+    $ReanalysisDurations = @{}
+    $SelectionWatch = [Stopwatch]::new()
 
     $Suppression = Get-NitpickSuppression -Document $Document
     $Finding = @(
@@ -272,7 +275,9 @@ function Resolve-NitpickCorrectionProposal {
         $RequiresChoice = $FindingCorrections.Count -gt 1 -or $SafeCorrections.Count -eq 0
 
         if ($RequiresChoice -and $CorrectionSelector) {
+            $SelectionWatch.Start()
             $ChosenCorrection = & $CorrectionSelector $SourceFinding $FindingCorrections $Document
+            $SelectionWatch.Stop()
             $ChosenCorrection = @($ChosenCorrection | Where-Object { $null -ne $_ } | Select-Object -First 1)
 
             if ($ChosenCorrection.Count -eq 0) {
@@ -497,11 +502,14 @@ function Resolve-NitpickCorrectionProposal {
                 }
             }
 
+            $RuleWatch = [Stopwatch]::StartNew()
             $Outcome = Invoke-NitpickRuleWithCoordinatorContext `
                 -Rule $SelectedRule `
                 -Target $RenderedDocument `
                 -Context $RuleContext `
                 -ContextTarget $Document
+
+            $ReanalysisDurations[$SelectedRule.Id] = $RuleWatch.Elapsed
 
             if ($Outcome.Status -eq 'Inapplicable') {
                 Write-Verbose "Rule '$($SelectedRule.Id)' was inapplicable during candidate analysis."
@@ -561,6 +569,8 @@ function Resolve-NitpickCorrectionProposal {
         OriginalFragmentText = if ($Document.IsFragment) { $Document.Ast.Extent.Text } else { $Script }
         OriginalFindings = @($Finding)
         WasReanalyzed = $WasReanalyzed
+        ReanalysisDurations = $ReanalysisDurations
+        SelectionDuration = $SelectionWatch.Elapsed
 
         Status = if ($Resolution.ParseErrorCount -gt 0) {
             'FailedValidation'

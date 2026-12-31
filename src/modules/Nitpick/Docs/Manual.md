@@ -13,6 +13,7 @@ The thing you hoped you've never have to read.
 * [Descriptor invocation context](#descriptor-invocation-context)
 * [Whole-target rule suppression](#whole-target-rule-suppression)
 * [Guided navigation](#guided-navigation)
+* [Run statistics](#run-statistics)
 * [Source-oriented rules](#source-oriented-rules)
 * [Standalone finding identity](#standalone-finding-identity)
 * [Command metadata snapshots](#command-metadata-snapshots)
@@ -531,6 +532,43 @@ Guided. To make Guided your personal default, add
 Plain strings have no exact source provenance and do not navigate. Navigation refers
 to the original source location; it does not track subsequent editor changes or
 launch VS Code from an ordinary PowerShell terminal.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
+## Run statistics
+
+The summary object carries timing data in `Statistics`. Request object output to
+read it; `-Output Text` writes the summary as a string, and `-NoSummary` omits it.
+
+```powershell
+$Summary = Start-Nitpicking -Path src -Output Object |
+    Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
+
+# Slowest rules across the run
+$Summary.Statistics.Rules | Sort-Object AnalysisDuration -Descending | Select-Object -First 5
+
+# Slowest targets
+$Summary.Statistics.Targets | Sort-Object Duration -Descending | Select-Object -First 5
+```
+
+`Statistics.Targets` has one entry per target with `Path`, `Duration`,
+`ParseDuration`, `AnalysisDuration`, `CorrectionDuration`, `ExecutedRuleCount`,
+and `Rules`. A target that could not be read has no rule entries.
+
+Each target's `Rules` entry covers one selected rule: `RuleId`, `Status`
+(`Executed`, `Inapplicable`, `Suppressed`, or `PathExcluded`),
+`AnalysisDuration`, `ReanalysisDuration`, and `FindingCount`. Durations include
+the rule's applicability and settings checks. `ReanalysisDuration` is the second
+pass that fix modes run against candidate text, and is null when there was none.
+
+`Statistics.Rules` rolls up `Executed` entries by rule: `InvocationCount`,
+`AnalysisDuration` (cumulative), `AverageAnalysisDuration`,
+`MaxAnalysisDuration`, `SlowestTarget`, `ReanalysisCount`, and
+`ReanalysisDuration` (cumulative).
+
+Statistics durations exclude time spent choosing corrections in Guided mode;
+`NitpickSummary.Duration` includes it. The first rule or target can appear slower
+because it pays one-time loading and caching costs.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 

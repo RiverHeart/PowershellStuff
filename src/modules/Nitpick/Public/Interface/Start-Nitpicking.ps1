@@ -336,6 +336,7 @@ function Start-Nitpicking {
         $Summary.RuleCount = $Rules.Count
         $Summary.FixMode = $FixMode
         $Stopwatch = [Stopwatch]::StartNew()
+        $TargetStatistics = [List[NitpickTargetStatistics]]::new()
 
         $SeverityRank = @{
             Information = 0
@@ -449,6 +450,13 @@ function Start-Nitpicking {
                 '<ScriptBlock>'
             }
 
+            Write-Progress -Activity "Parsing targets" -Status "Parsing $TargetPath"
+
+            $TargetStats = [NitpickTargetStatistics]::new()
+            $TargetStats.Path = $TargetPath
+            $TargetStatistics.Add($TargetStats)
+            $TargetWatch = [Stopwatch]::StartNew()
+
             try {
                 $Document = if ($UsingPathBasedInput) {
                     New-AstDocument -Path $Target.FullName
@@ -477,9 +485,13 @@ function Start-Nitpicking {
                     }
                 }
 
+                $TargetStats.Duration = $TargetWatch.Elapsed
                 $PSCmdlet.WriteError($_)
                 continue
             }
+
+            $TargetStats.ParseDuration = $TargetWatch.Elapsed
+            $AnalysisWatch = [Stopwatch]::StartNew()
 
             $Summary.TargetCount++
             $TargetFindings = [List[object]]::new()
@@ -511,8 +523,13 @@ function Start-Nitpicking {
                 -Context @{ Policy = $ProjectPolicy }
 
             $ApplicableRules = [List[NitpickRule]]::new()
+            $RuleTimings = [List[NitpickRuleTiming]]::new()
 
             foreach ($Rule in $Rules) {
+                $Timing = [NitpickRuleTiming]::new()
+                $Timing.RuleId = $Rule.Id
+                $RuleTimings.Add($Timing)
+
                 $TargetPath = if ($UsingPathBasedInput) {
                     $Ast.Extent.File
                 } else {
@@ -521,6 +538,7 @@ function Start-Nitpicking {
 
                 if (-not $Rule.AppliesToPath($TargetPath)) {
                     Write-Verbose "Rule '$($Rule.Name)' does not apply to path '$TargetPath'."
+                    $Timing.Status = 'PathExcluded'
                     continue
                 }
 
@@ -530,7 +548,10 @@ function Start-Nitpicking {
                     -RuleId $Rule.Id `
                     -Suppression $Suppression
 
-                if ($RuleIsSuppressed) { continue }
+                if ($RuleIsSuppressed) {
+                    $Timing.Status = 'Suppressed'
+                    continue
+                }
 
                 $RuleContext = Copy-NitpickPlainData -Value $Context -Path 'Context'
 
@@ -542,7 +563,12 @@ function Start-Nitpicking {
                 # MARK: INVOKE
                 #==============
 
+                Write-Progress -Activity "Analyzing targets" -Status "Running '$($Rule.Name)' against $TargetPath"
+
+                $RuleWatch = [Stopwatch]::StartNew()
                 $Outcome = $Rule.InvokeWithResult($Document, $RuleContext)
+                $Timing.AnalysisDuration = $RuleWatch.Elapsed
+                $Timing.Status = $Outcome.Status
 
                 if ($Outcome.Status -eq 'Inapplicable') {
                     Write-Verbose "Rule '$($Rule.Id)' was inapplicable during original analysis."
@@ -560,8 +586,13 @@ function Start-Nitpicking {
                     }
 
                     $TargetFindings.Add($Finding)
+                    $Timing.FindingCount++
                 }
+
+                $TargetStats.ExecutedRuleCount++
             }
+
+            $TargetStats.AnalysisDuration = $AnalysisWatch.Elapsed
 
             $CorrectionResult = $null
             $FinalFindings = $TargetFindings.ToArray()
@@ -577,6 +608,7 @@ function Start-Nitpicking {
                     }
                 }
 
+                $CorrectionWatch = [Stopwatch]::StartNew()
                 $CorrectionResult = Resolve-NitpickTargetCorrection `
                     -FixMode $FixMode `
                     -Document $Document `
@@ -584,6 +616,15 @@ function Start-Nitpicking {
                     -Rule $ApplicableRules.ToArray() `
                     -RuleSettings $ApplicableRuleSettings `
                     -Context $Context
+
+                $SelectionDuration = $CorrectionResult.Proposal.SelectionDuration
+                $TargetStats.CorrectionDuration = $CorrectionWatch.Elapsed - $SelectionDuration
+
+                foreach ($Timing in $RuleTimings) {
+                    if ($CorrectionResult.Proposal.ReanalysisDurations.ContainsKey($Timing.RuleId)) {
+                        $Timing.ReanalysisDuration = $CorrectionResult.Proposal.ReanalysisDurations[$Timing.RuleId]
+                    }
+                }
 
                 $FinalFindings = $CorrectionResult.Report.EffectiveFindings
 
@@ -661,6 +702,12 @@ function Start-Nitpicking {
                 }
             }
 
+            $TargetStats.Rules = $RuleTimings.ToArray()
+            $TargetStats.Duration = $TargetWatch.Elapsed
+            if ($CorrectionResult) {
+                $TargetStats.Duration -= $CorrectionResult.Proposal.SelectionDuration
+            }
+
             if ($CorrectionResult -and $CorrectionResult.Application.ErrorRecord) {
                 $PSCmdlet.WriteError($CorrectionResult.Application.ErrorRecord)
             }
@@ -668,6 +715,7 @@ function Start-Nitpicking {
 
         $Stopwatch.Stop()
         $Summary.Duration = $Stopwatch.Elapsed
+        $Summary.Statistics = [NitpickStatistics]::new($TargetStatistics.ToArray())
 
         if (-not $NoSummary) {
             if ($Output -eq 'Object') {

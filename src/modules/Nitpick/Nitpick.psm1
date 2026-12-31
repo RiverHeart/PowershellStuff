@@ -197,6 +197,89 @@ Update-TypeData `
 
 
 #===================
+# MARK: NP_STATS
+#===================
+
+# One selected rule's outcome for one target. Durations cover InvokeWithResult.
+class NitpickRuleTiming {
+    [string] $RuleId
+    # Executed, Inapplicable, Suppressed, or PathExcluded during original analysis.
+    [string] $Status
+    [timespan] $AnalysisDuration
+    # Null when the rule was not rerun against candidate text.
+    [Nullable[timespan]] $ReanalysisDuration
+    [int] $FindingCount
+}
+
+class NitpickTargetStatistics {
+    [string] $Path
+    [timespan] $Duration
+    [timespan] $ParseDuration
+    [timespan] $AnalysisDuration
+    [timespan] $CorrectionDuration
+    [int] $ExecutedRuleCount
+    [NitpickRuleTiming[]] $Rules = @()
+}
+
+# One rule rolled up across the targets where it executed.
+class NitpickRuleStatistics {
+    [string] $RuleId
+    [int] $InvocationCount
+    [timespan] $AnalysisDuration
+    [timespan] $AverageAnalysisDuration
+    [timespan] $MaxAnalysisDuration
+    [string] $SlowestTarget
+    [int] $ReanalysisCount
+    [timespan] $ReanalysisDuration
+}
+
+class NitpickStatistics {
+    [NitpickTargetStatistics[]] $Targets = @()
+    [NitpickRuleStatistics[]] $Rules = @()
+
+    NitpickStatistics([NitpickTargetStatistics[]] $Targets) {
+        $this.Targets = $Targets
+        $Totals = [ordered]@{}
+
+        foreach ($Target in $Targets) {
+            foreach ($Timing in $Target.Rules) {
+                if ($Timing.Status -ne 'Executed') {
+                    continue
+                }
+
+                $Total = $Totals[$Timing.RuleId]
+                if ($null -eq $Total) {
+                    $Total = [NitpickRuleStatistics]::new()
+                    $Total.RuleId = $Timing.RuleId
+                    $Totals[$Timing.RuleId] = $Total
+                }
+
+                $Total.InvocationCount++
+                $Total.AnalysisDuration += $Timing.AnalysisDuration
+                if (-not $Total.SlowestTarget -or $Timing.AnalysisDuration -gt $Total.MaxAnalysisDuration) {
+                    $Total.MaxAnalysisDuration = $Timing.AnalysisDuration
+                    $Total.SlowestTarget = $Target.Path
+                }
+
+                if ($null -ne $Timing.ReanalysisDuration) {
+                    $Total.ReanalysisCount++
+                    $Total.ReanalysisDuration += $Timing.ReanalysisDuration
+                }
+            }
+        }
+
+        foreach ($Total in $Totals.Values) {
+            $Total.AverageAnalysisDuration = [timespan]::FromTicks(
+                [long] ($Total.AnalysisDuration.Ticks / $Total.InvocationCount)
+            )
+        }
+
+        $this.Rules = @($Totals.Values)
+    }
+}
+
+
+#===================
 # MARK: NP_SUMMARY
 #===================
 
@@ -216,6 +299,7 @@ class NitpickSummary {
     [int] $ConflictedTargetCount
     [int] $FailedTargetCount
     [timespan] $Duration
+    [NitpickStatistics] $Statistics
 
     [string] ToString() {
         $FindingLabel = if ($this.FindingCount -eq 1) { 'finding' } else { 'findings' }
@@ -1006,6 +1090,10 @@ class NitpickCorrectionProposal {
     [object[]] $Conflicts = @()
     [object[]] $ParseErrors = @()
     [string] $Diff
+    # Candidate reanalysis time keyed by rule ID.
+    [hashtable] $ReanalysisDurations = @{}
+    # Time spent in the CorrectionSelector, which may wait on a person.
+    [timespan] $SelectionDuration
 }
 
 class NitpickCorrectionApplication {
