@@ -673,17 +673,23 @@ stubs; neither case proves that dynamic parameters cannot occur.
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
 - **PascalCaseVariableName** is disabled by default and may be enabled in
-  configuration or selected with `-IncludeRule`. It ignores single-character and automatic variables, accepts
+  configuration or selected with `-IncludeRule`. It ignores single-character,
+  automatic, and preference variables, accepts
   uppercase acronym forms such as `$APIKey` and `$URL`, and offers safe fixes
   for alphanumeric names. Fixes involving non-alphanumeric characters require
   review because removing hyphens or underscores can change variable identity.
 
-- **VarAssignedButUnused** excludes assignments within Pester `BeforeAll`,
+- **VarAssignedButUnused** excludes assignments to automatic and preference
+  variables, as well as assignments within Pester `BeforeAll`,
   `BeforeEach`, `AfterAll`, and `AfterEach` blocks in files whose names end in
   `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks. It
   also excludes ordinary locals in a scope that creates a closure from a
   scriptblock literal: `GetNewClosure()` can capture locals without an explicit
-  reference. Private variables and assignments in other scopes remain eligible.
+  reference. Other private variables and assignments in other scopes remain eligible.
+
+  `Get-PSAutomaticVariable` returns the static names shared by these two rules,
+  without dollar signs or variable values. The list includes names from
+  different PowerShell versions and execution contexts.
 
 - **InvalidCommandInvocation** checks a generated command stub for calls that
   appear to omit mandatory parameters or use unknown named parameters.

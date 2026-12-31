@@ -9,8 +9,8 @@ using namespace System.Management.Automation.Language
 .DESCRIPTION
     Capitalizes the first character and the character after each hyphen or
     underscore. Those delimiters are removed. Single-character and automatic
-    variables are excluded. Any fix involving non-alphanumeric characters
-    requires review; removing a delimiter can change variable identity.
+    and preference variables are excluded. Any fix involving non-alphanumeric
+    characters requires review; removing a delimiter can change variable identity.
 
 .PARAMETER Context
     Optional invocation data. RuleBehavior.SearchNestedScriptBlocks controls
@@ -66,17 +66,7 @@ function Test-PascalCaseVariableName {
 
     $AutomaticVariableNames = @{}
 
-    foreach ($Name in @(
-        'args', 'confirmPreference', 'debugPreference', 'error', 'errorActionPreference',
-        'event', 'eventArgs', 'eventSubscriber', 'executionContext', 'false', 'foreach',
-        'home', 'host', 'input', 'lastexitcode', 'matches', 'myinvocation',
-        'nestedpromptlevel', 'null', 'pid', 'profile', 'psboundparameters', 'pscmdlet',
-        'pscommandpath', 'psculture', 'psdebugcontext', 'psdefaultparametervalues',
-        'psedition', 'psemailserver', 'pshome', 'psitem', 'psscriptroot', 'pssenderinfo',
-        'pssessionapplicationname', 'pssessionconfigurationname', 'pssessionoption',
-        'psuiculture', 'psversiontable', 'pwd', 'shellid', 'stacktrace', 'this', 'true',
-        'whatifpreference'
-    )) {
+    foreach ($Name in Get-PSAutomaticVariable) {
         $AutomaticVariableNames[$Name] = $true
     }
 

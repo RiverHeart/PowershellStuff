@@ -24,7 +24,7 @@ GUID = '91cdf1a1-1dc0-421f-8e08-8c076229941f'
 Author = 'Riverheart'
 
 # Company or vendor of this module
-#CompanyName = 'Unknown'
+# CompanyName = 'Unknown'
 
 # Copyright statement for this module
 Copyright = '(c) {{datetime:yyyy}} Riverheart. All rights reserved.'
@@ -41,10 +41,12 @@ PowerShellVersion = '5.1'
 # Minimum version of the PowerShell host required by this module
 PowerShellHostVersion = '5.1'
 
-# Minimum version of Microsoft .NET Framework required by this module. This prerequisite is valid for the PowerShell Desktop edition only.
+# Minimum version of Microsoft .NET Framework required by this module.
+# This prerequisite is valid for the PowerShell Desktop edition only.
 # DotNetFrameworkVersion = ''
 
-# Minimum version of the common language runtime (CLR) required by this module. This prerequisite is valid for the PowerShell Desktop edition only.
+# Minimum version of the common language runtime (CLR) required by this module.
+# This prerequisite is valid for the PowerShell Desktop edition only.
 # ClrVersion = ''
 
 # Processor architecture (None, X86, Amd64) required by this module
@@ -71,12 +73,14 @@ FormatsToProcess = @('Nitpick.format.ps1xml')
 # Modules to import as nested modules of the module specified in RootModule/ModuleToProcess
 # NestedModules = @()
 
-# Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
+# Functions to export from this module, for best performance, do not use wildcards
+# and do not delete the entry, use an empty array if there are no functions to export.
 FunctionsToExport = @(
     # Helpers
     'Complete-NitpickCategory'
     'Complete-NitpickModule'
     'Find-NitpickAstNode'
+    'Get-PSAutomaticVariable'
     'Import-ScriptBlockAst'
     'New-NitpickFinding'
     'New-NitpickCorrection'
@@ -141,13 +145,15 @@ FunctionsToExport = @(
     'Test-UnnecessaryBacktick'
 )
 
-# Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
+# Cmdlets to export from this module, for best performance, do not use wildcards
+# and do not delete the entry, use an empty array if there are no cmdlets to export.
 CmdletsToExport = @()
 
 # Variables to export from this module
 VariablesToExport = @()
 
-# Aliases to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no aliases to export.
+# Aliases to export from this module, for best performance, do not use wildcards
+# and do not delete the entry, use an empty array if there are no aliases to export.
 AliasesToExport = @(
     'np'
     'nitpick'
@@ -235,6 +241,7 @@ FileList = @(
     # Public/Helpers
     'Public/Helpers/Complete-NitpickCategory.ps1'
     'Public/Helpers/Find-NitpickAstNode.ps1'
+    'Public/Helpers/Get-PSAutomaticVariable.ps1'
     'Public/Helpers/Import-ScriptBlockAst.ps1'
     'Public/Helpers/New-NitpickCorrection.ps1'
     'Public/Helpers/New-NitpickCorrectionResult.ps1'

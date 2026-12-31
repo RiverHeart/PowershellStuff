@@ -9,9 +9,9 @@ using namespace System.Management.Automation.Language
 .DESCRIPTION
     Reports ordinary variable assignments when the variable is not used later
     in the declaring scriptblock or one of its nested scriptblocks. Parameters,
-    automatic variables, compound assignments, and variables in externally
-    shared scopes are excluded because their assignment alone is not evidence
-    that they are unused.
+    automatic and preference variables, compound assignments, and variables
+    in externally shared scopes are excluded because their assignment alone is
+    not evidence that they are unused.
 
     In files ending in Tests.ps1, assignments inside
     Pester lifecycle blocks are excluded because the blocks share test state.
@@ -81,36 +81,10 @@ function Test-VarAssignedButUnused {
         if ($null -eq $Behavior.SearchNestedScriptBlocks) { $false }
         else { $Behavior.SearchNestedScriptBlocks }
 
-    $AutomaticVariableNames = @{
-        '_' = $true
-        'args' = $true
-        'error' = $true
-        'home' = $true
-        'host' = $true
-        'input' = $true
-        'lastexitcode' = $true
-        'matches' = $true
-        'myinvocation' = $true
-        'nestedpromptlevel' = $true
-        'null' = $true
-        'pid' = $true
-        'profile' = $true
-        'psboundparameters' = $true
-        'pscmdlet' = $true
-        'pscommandpath' = $true
-        'psedition' = $true
-        'pshome' = $true
-        'psitem' = $true
-        'psscriptroot' = $true
-        'pssessionapplicationname' = $true
-        'pssessionconfigurationname' = $true
-        'pssessionoption' = $true
-        'psuiculture' = $true
-        'psversiontable' = $true
-        'pwd' = $true
-        'shellid' = $true
-        'stacktrace' = $true
-        'this' = $true
+    $AutomaticVariableNames = @{}
+
+    foreach ($Name in Get-PSAutomaticVariable) {
+        $AutomaticVariableNames[$Name] = $true
     }
 
     $GetScope = {
