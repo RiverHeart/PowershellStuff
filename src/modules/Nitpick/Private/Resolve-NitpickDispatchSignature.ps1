@@ -165,6 +165,7 @@ function Resolve-NitpickDispatchSignature {
 
     [pscustomobject] @{
         DispatchParameterName = $DispatchParameter.Name
+        HasDetails = $DetailsParameters.Count -eq 1
         DispatchType = if ($DispatchParameter.ParameterType -eq [object]) {
             [ScriptBlockAst]
         } else {

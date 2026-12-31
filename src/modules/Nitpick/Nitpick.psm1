@@ -472,8 +472,13 @@ class NitpickRule {
             }
         }
 
-        $HasDetails = $TargetCallable |
-            Get-CallableParameter -Name 'Details' -Type 'SwitchParameter'
+        $HasDetails = if ($TargetCallable -is [scriptblock] -or
+            ($TargetCallable -is [FunctionInfo] -and $TargetCallable.ScriptBlock.Ast)
+        ) {
+            $DispatchSignature.HasDetails
+        } else {
+            $TargetCallable | Get-CallableParameter -Name 'Details' -Type 'SwitchParameter'
+        }
 
         $ExecutionMetadata = @{
             Applicability = $null
