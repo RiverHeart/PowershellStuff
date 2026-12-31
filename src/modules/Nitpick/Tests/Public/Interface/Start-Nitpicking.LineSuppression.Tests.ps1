@@ -2,6 +2,7 @@ using namespace System.Management.Automation.Language
 
 BeforeAll {
     Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 
     function Get-TestLineSuppression {
         param ([string] $Source)

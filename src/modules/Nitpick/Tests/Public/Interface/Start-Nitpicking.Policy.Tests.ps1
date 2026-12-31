@@ -5,6 +5,7 @@ using module AstEditor
 
 BeforeAll {
     Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 }
 
 AfterAll {

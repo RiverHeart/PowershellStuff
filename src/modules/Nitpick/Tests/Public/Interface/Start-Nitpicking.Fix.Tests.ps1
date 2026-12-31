@@ -1,5 +1,6 @@
 BeforeAll {
     Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
     . "$PSScriptRoot\..\..\Support\CorrectionFixtures.ps1"
 
     # Keep text assertions independent of the host terminal's hyperlink support.

@@ -1,5 +1,6 @@
 BeforeAll {
     Import-Module -Name "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 
     $RuleId = 'Nitpick/TypeTestWithUnaryNot'
 

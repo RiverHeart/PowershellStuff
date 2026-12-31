@@ -1,5 +1,6 @@
 BeforeAll {
     Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1" -Force
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
     $NoEligibleRuleMessage = 'No eligible Nitpick rules remain after exclusions, enablement, ' +
         'and editor-mode filtering.'
 }
@@ -30,6 +31,10 @@ Describe 'Start-Nitpicking' {
         InModuleScope Nitpick {
             (Get-NitpickRegistry).Nitpicks.Clear()
         }
+
+        $RuleDiscovery.UseRealDiscovery = $false
+        $RuleDiscovery.Rules = $BuiltInRuleFixture
+
         $SelectionFixture = $null
     }
 
@@ -40,6 +45,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'selects registered and built-in rules by category with wildcard matching' {
+        $RuleDiscovery.UseRealDiscovery = $true
         Register-Nitpick -Name FormattingFixture -Category Formatting -Source Tests -Callable {
             param ($ScriptBlockAst)
             New-NitpickFinding -RuleId 'Local/FormattingFixture' -Message 'Selected' `
@@ -53,10 +59,12 @@ Describe 'Start-Nitpicking' {
                 -ScriptPath '<ScriptBlock>' -Explanation 'Verifies category selection.'
         }
 
-        $Results = @(Start-Nitpicking -Script '$Value = 1' -Category 'Format*' `
-            -IncludeRule 'Local/*' -Output Object -ErrorAction Stop)
-        @($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' }).RuleId |
-            Should -Be 'Local/FormattingFixture'
+        $Results = @(Start-Nitpicking -Script '$Value = 1  ' -Category 'Format*' `
+            -IncludeRule 'Local/*',Nitpick/TrailingWhitespace -Output Object -ErrorAction Stop)
+        $Findings = @($Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' })
+        $Findings | Should -HaveCount 2
+        $Findings.RuleId | Should -Contain 'Local/FormattingFixture'
+        $Findings.RuleId | Should -Contain 'Nitpick/TrailingWhitespace'
     }
 
     It 'excludes matching categories and retains other selected rules: <Case>' -ForEach @(
@@ -93,6 +101,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'applies Formatting fixes without applying Style fixes and is idempotent' {
+        $RuleDiscovery.UseRealDiscovery = $true
         $TestDrive = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString())) -ItemType Directory).FullName
         $SelectionFixture = $TestDrive
         $Path = Join-Path $TestDrive 'Format.ps1'
@@ -107,6 +116,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'previews Format corrections under WhatIf without writing' {
+        $RuleDiscovery.UseRealDiscovery = $true
         $TestDrive = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString())) -ItemType Directory).FullName
         $SelectionFixture = $TestDrive
         $Path = Join-Path $TestDrive 'Format.ps1'
@@ -149,7 +159,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'reports every unmatched selector rather than executing a partial rule set' {
-        Mock Find-Nitpick -ModuleName Nitpick {}
+        $RuleDiscovery.Rules = @()
         Register-Nitpick -Name SelectionMatch -Source Tests -Callable {
             param ($ScriptBlockAst)
             throw 'The valid rule must not run.'
@@ -168,7 +178,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'accepts matching wildcard, case-insensitive, and overlapping selectors' {
-        Mock Find-Nitpick -ModuleName Nitpick {}
+        $RuleDiscovery.Rules = @()
         Register-Nitpick -Name SelectionMatch -Source Tests -Callable {
             param ($ScriptBlockAst)
             New-NitpickFinding -RuleId 'Local/SelectionMatch' -Message 'Selected' `
@@ -207,7 +217,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'terminates when wildcard rule selection leaves no eligible rules' {
-        Mock Find-Nitpick -ModuleName Nitpick {}
+        $RuleDiscovery.Rules = @()
         Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
 
         {
@@ -216,7 +226,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'allows an unmatched rule wildcard alongside a matching rule wildcard' {
-        Mock Find-Nitpick -ModuleName Nitpick {}
+        $RuleDiscovery.Rules = @()
         Register-Nitpick -Name SelectionMatch -Source Tests -Callable { param ($ScriptBlockAst) }
 
         $Results = @(Start-Nitpicking -Script {} -ConfigData @{} `
@@ -364,7 +374,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'validates known include selectors before applying exclusions' {
-        Mock Find-Nitpick -ModuleName Nitpick {}
+        $RuleDiscovery.Rules = @()
         Register-Nitpick -Name ExcludedRule -Source Tests -Callable {
             param ($ScriptBlockAst)
             throw 'The excluded rule must not run.'
@@ -398,7 +408,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'terminates when no rules are discoverable or registered' {
-        Mock Find-Nitpick -ModuleName Nitpick {}
+        $RuleDiscovery.Rules = @()
         Mock New-AstDocument -ModuleName Nitpick { throw 'Targets must not be parsed.' }
 
         {
@@ -409,6 +419,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'validates selectors after acquiring an explicitly requested module without registration' {
+        $RuleDiscovery.UseRealDiscovery = $true
         $Module = New-Module -Name NitpickSelectionRules -ScriptBlock {
             function Test-ModuleRule {
                 param($ScriptBlockAst)
@@ -431,6 +442,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'does not persist automatically discovered rules even after repeated invocations' {
+        $RuleDiscovery.UseRealDiscovery = $true
         foreach ($Invocation in 1..2) {
             $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -Output Object)
             $Results[0].RuleCount | Should -Be 1
@@ -439,6 +451,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'preserves explicit metadata and executes the same discovered callable only once' {
+        $RuleDiscovery.UseRealDiscovery = $true
         $Registered = Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) `
             -Category Quality -Source CustomSource -PassThru
         $Results = @(Start-Nitpicking -Script '-not ($Value -is [int])' `
@@ -456,6 +469,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'uses explicit editor enablement rather than discovered defaults' {
+        $RuleDiscovery.UseRealDiscovery = $true
         Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -EditorEnabled $false
         {
             Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -EditorMode
@@ -464,6 +478,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'rejects a conflicting explicit callable without modifying the registry or reading targets' {
+        $RuleDiscovery.UseRealDiscovery = $true
         $Registered = Register-Nitpick `
             -Callable { param ($ScriptBlockAst) } `
             -Namespace Nitpick -Name TypeTestWithUnaryNot -Source Tests -PassThru
@@ -477,6 +492,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'does not partially register discovered rules after selector failure' {
+        $RuleDiscovery.UseRealDiscovery = $true
         {
             Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot,MissingRule
         } | Should -Throw '*No Nitpick rules match*'
@@ -484,6 +500,7 @@ Describe 'Start-Nitpicking' {
     }
 
     It 'unregisters explicit metadata without disabling discovery' {
+        $RuleDiscovery.UseRealDiscovery = $true
         Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) -EditorEnabled $false
         Unregister-Nitpick -Id Nitpick/TypeTestWithUnaryNot
         $Results = @(Start-Nitpicking -Script {} -IncludeRule Nitpick/TypeTestWithUnaryNot -EditorMode -Output Object)
@@ -885,15 +902,23 @@ Describe 'Start-Nitpicking' {
 
         Register-Nitpick -Callable $Rule -Name $RuleName -Source Tests
 
-        $ThresholdErrors = @()
-        $null = Start-Nitpicking `
+        $Results = @(Start-Nitpicking `
             -Script {} `
             -IncludeRule "Local/$RuleName" `
             -ErrorOn $ErrorOn `
+            -Output Object `
             -NoSummary `
-            -ErrorAction SilentlyContinue `
-            -ErrorVariable ThresholdErrors
+            -ErrorAction Continue 2>&1)
 
-        ($ThresholdErrors.Count -gt 0) | Should -Be $ShouldError
+        @($Results | Where-Object RuleId -eq "Local/$RuleName") | Should -HaveCount 1
+        $ThresholdErrors = @($Results | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+
+        if ($ShouldError) {
+            $ThresholdErrors | Should -HaveCount 1
+            $ThresholdErrors[0].Exception.Message |
+                Should -BeExactly "Encountered 1 findings at or above the '$ErrorOn' severity threshold."
+        } else {
+            $ThresholdErrors | Should -BeNullOrEmpty
+        }
     }
 }
