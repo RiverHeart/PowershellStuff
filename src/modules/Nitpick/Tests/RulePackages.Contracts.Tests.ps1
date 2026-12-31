@@ -121,9 +121,11 @@ Describe 'Nitpick rule package contracts' -Tag 'RulePackageContract' {
     Context 'Existing invariants retained through migration' {
         It 'does not persist rules discovered by repeated invocations' {
             foreach ($Invocation in 1..2) {
-                $Results = @(Start-Nitpicking -Script {} -Output Object -ErrorAction Stop)
+                $Results = @(Start-Nitpicking -Script '-not ($Value -is [int])' `
+                    -IncludeRule Nitpick/TypeTestWithUnaryNot -ConfigData @{} -Output Object -ErrorAction Stop)
                 $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
-                $Summary.RuleCount | Should -BeGreaterThan 0
+                $Summary.RuleCount | Should -Be 1
+                $Results.RuleId | Should -Contain 'Nitpick/TypeTestWithUnaryNot'
                 @(Get-Nitpick) | Should -HaveCount 0
             }
         }
@@ -132,7 +134,10 @@ Describe 'Nitpick rule package contracts' -Tag 'RulePackageContract' {
             $Rule = Register-Nitpick -Callable (Get-Command Test-TypeTestWithUnaryNot -Module Nitpick) `
                 -Category Quality -Source Personal -PassThru -ErrorAction Stop
 
-            $null = Start-Nitpicking -Script {} -Output Object -ErrorAction Stop
+            $Results = @(Start-Nitpicking -Script '-not ($Value -is [int])' `
+                -IncludeRule Nitpick/TypeTestWithUnaryNot -ConfigData @{} -Output Object -NoSummary -ErrorAction Stop)
+            $Results | Should -HaveCount 1
+            $Results[0].RuleId | Should -Be 'Nitpick/TypeTestWithUnaryNot'
 
             $Remaining = @(Get-Nitpick)
             $Remaining | Should -HaveCount 1
@@ -179,7 +184,8 @@ Describe 'Nitpick rule package contracts' -Tag 'RulePackageContract' {
             $Path = Join-Path $ContractRoot 'Source.ps1'
             $Source = '-not ($Value -is [int])'
             Set-Content -LiteralPath $Path -Value $Source -NoNewline
-            $Results = @(Start-Nitpicking -Path $Path -FixMode Preview -Output Object -ErrorAction Stop)
+            $Results = @(Start-Nitpicking -Path $Path -IncludeRule Nitpick/TypeTestWithUnaryNot `
+                -ConfigData @{} -FixMode Preview -Output Object -ErrorAction Stop)
 
             $Preview = $Results | Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
             $Preview.Report.EffectiveText | Should -Be ' ($Value -isnot [int])'
@@ -524,13 +530,13 @@ Export-ModuleMember -Function Test-ContractRule
     Context 'Phase 4: native API cutover' {
         It 'loads packages additively and limits execution with a namespace selector' {
             $Package = New-ContractRulePackage -Name NitpickContractPackage -Root $ContractRoot
-            $Baseline = @(Start-Nitpicking -Script {} -Output Object)
-            $BaselineSummary = $Baseline | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
-            $Results = @(Start-Nitpicking -Script {} -Module $Package.ManifestPath -Output Object)
+            $BuiltInRuleCount = @(Find-Nitpick -ErrorAction Stop | Where-Object Enabled).Count
+            $Results = @(Start-Nitpicking -Script {} -Module $Package.ManifestPath `
+                -ConfigData @{} -Output Object -ErrorAction Stop)
             $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
-            $Summary.RuleCount | Should -Be ($BaselineSummary.RuleCount + 2)
+            $Summary.RuleCount | Should -Be ($BuiltInRuleCount + 2)
             $Limited = @(Start-Nitpicking -Script {} -Module $Package.ManifestPath `
-                -IncludeRule 'NitpickContractPackage/*' -Output Object)
+                -IncludeRule 'NitpickContractPackage/*' -ConfigData @{} -Output Object -ErrorAction Stop)
 
             $LimitedSummary = $Limited | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
             $LimitedSummary.RuleCount | Should -Be 2
