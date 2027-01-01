@@ -1,6 +1,6 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot\..\..\..\..\AstEditor\AstEditor.psd1" -Force
-    Import-Module -Name "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../../AstEditor/AstEditor.psd1"
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 
     function New-TestCorrectionResult {
         param (
@@ -57,10 +57,6 @@ BeforeAll {
         }
         @($Lines) -join "`n"
     }
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Format-NitpickCorrection' {

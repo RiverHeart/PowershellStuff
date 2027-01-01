@@ -1,10 +1,6 @@
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Start-Nitpicking configuration discovery' {

@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 }
 
 Describe 'Get-PSAutomaticVariable' {

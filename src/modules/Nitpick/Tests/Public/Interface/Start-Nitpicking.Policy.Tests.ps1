@@ -4,7 +4,7 @@ using namespace System.Management.Automation.Language
 using module AstEditor
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 }
 

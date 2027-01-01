@@ -3,8 +3,8 @@ using namespace System.Management.Automation.Language
 using module AstEditor
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\..\..\Nitpick.psd1" -Force -ErrorAction Stop
-    . "$PSScriptRoot\..\..\..\..\Support\CorrectionFixtures.ps1"
+    Import-Module "$PSScriptRoot/../../../../../Nitpick.psd1"
+    . "$PSScriptRoot/../../../..\Support\CorrectionFixtures.ps1"
 
     function New-TestSyntaxPolicy {
         param([string] $Minimum)
@@ -17,10 +17,6 @@ BeforeAll {
 
         return @{ Compatibility = @{ PowerShell = @{ MinimumVersion = $Minimum } } }
     }
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Ternary syntax compatibility' {

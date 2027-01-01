@@ -1,6 +1,5 @@
 BeforeAll {
-    $NitpickManifestPath = Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1'
-    Import-Module -Name $NitpickManifestPath -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 }
 
 AfterAll {

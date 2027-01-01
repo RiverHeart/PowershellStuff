@@ -1,7 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
     . (Join-Path $PSScriptRoot '..\..\..\Support\ModuleStubCacheFixtures.ps1')
 
     $script:CoreStub = Join-Path $TestDrive 'core.json'

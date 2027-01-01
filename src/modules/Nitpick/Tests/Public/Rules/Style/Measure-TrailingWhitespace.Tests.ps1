@@ -1,13 +1,12 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
     $PreviousQuietWhatIf = $env:WHATIF__QUIET
     $env:WHATIF__QUIET = $true
 }
 
 AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
     $env:WHATIF__QUIET = $PreviousQuietWhatIf
 }
 

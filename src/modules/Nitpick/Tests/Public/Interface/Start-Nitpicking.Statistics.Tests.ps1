@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 
     $RuleId = 'Nitpick/TypeTestWithUnaryNot'
@@ -11,10 +11,6 @@ BeforeAll {
             Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.Statistics
     }
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Start-Nitpicking statistics' {

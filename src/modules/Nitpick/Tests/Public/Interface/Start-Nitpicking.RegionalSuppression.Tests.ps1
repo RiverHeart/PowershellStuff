@@ -1,7 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 
     function Get-TestRegionalSuppression {
@@ -31,10 +31,6 @@ BeforeAll {
             -Explanation 'Exercises regional candidate reanalysis.' `
             -Corrections $Correction
     }
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Regional suppression grammar' {

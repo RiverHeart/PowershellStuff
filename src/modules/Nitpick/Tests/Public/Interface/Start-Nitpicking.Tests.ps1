@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
     $NoEligibleRuleMessage = 'No eligible Nitpick rules remain after exclusions, enablement, ' +
         'and editor-mode filtering.'
@@ -22,10 +22,6 @@ BeforeDiscovery {
     }
 }
 
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
-}
-
 Describe 'Start-Nitpicking' {
     BeforeEach {
         InModuleScope Nitpick {
@@ -41,6 +37,65 @@ Describe 'Start-Nitpicking' {
     AfterEach {
         if ($SelectionFixture) {
             Remove-Item -LiteralPath $SelectionFixture -Recurse -Force
+        }
+    }
+
+    AfterAll {
+        InModuleScope Nitpick {
+            (Get-NitpickRegistry).Nitpicks.Clear()
+        }
+    }
+
+    It 'binds script input to Nitpick and consumer commands in successive runspaces' {
+        $ModulePath = Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1'
+        $RuleId = 'Nitpick/TypeTestWithUnaryNot'
+
+        foreach ($Run in 1..2) {
+            $Pipeline = [powershell]::Create()
+
+            try {
+                [void] $Pipeline.AddScript({
+                    param ($ModulePath, $RuleId)
+
+                    $ErrorActionPreference = 'Stop'
+                    $ProgressPreference = 'SilentlyContinue'
+                    Import-Module $ModulePath
+
+                    function Get-ExampleScriptAst {
+                        param(
+                            [Nitpick.ScriptBlockAstTransform()]
+                            [System.Management.Automation.Language.ScriptBlockAst] $Script
+                        )
+
+                        return $Script
+                    }
+
+                    $Text = '-not ($Value -is [int])'
+
+                    $ScriptInputs = @(
+                        $Text
+                        [scriptblock]::Create($Text)
+                        [System.Management.Automation.Language.Parser]::ParseInput($Text, [ref] $null, [ref] $null)
+                    )
+
+                    foreach ($ScriptInput in $ScriptInputs) {
+                        $ConsumerAst = Get-ExampleScriptAst -Script $ScriptInput
+                        if ($ConsumerAst.Extent.Text -cne $Text) {
+                            throw 'The consumer command did not receive the expected AST.'
+                        }
+
+                        Start-Nitpicking -Script $ScriptInput -IncludeRule $RuleId -Output Object -NoSummary
+                        $Invocation = Invoke-Nitpick -Script $ScriptInput -Name $RuleId
+                        Write-Output $Invocation.Results
+                    }
+                }).AddArgument($ModulePath).AddArgument($RuleId)
+
+                $Findings = @($Pipeline.Invoke())
+                $Findings | Should -HaveCount 6 -Because "all inputs should bind in runspace $Run"
+                $Findings.RuleId | ForEach-Object { $_ | Should -Be $RuleId }
+            } finally {
+                $Pipeline.Dispose()
+            }
         }
     }
 

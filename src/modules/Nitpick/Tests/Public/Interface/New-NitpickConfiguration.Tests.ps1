@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 
     function ConvertTo-TestConfiguration {
         param([string] $Text, [string] $BaseDirectory)
@@ -9,10 +9,6 @@ BeforeAll {
         if ($BaseDirectory) { $Params.BaseDirectory = $BaseDirectory }
         New-NitpickConfiguration @Params
     }
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'New-NitpickConfiguration' {

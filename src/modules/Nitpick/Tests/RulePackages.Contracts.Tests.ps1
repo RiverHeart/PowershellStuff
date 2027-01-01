@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name (Join-Path $PSScriptRoot '..\Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../Nitpick.psd1"
 
     function New-ContractRulePackage {
         param (
@@ -96,10 +96,6 @@ Export-ModuleMember -Function Test-ContractRule, Test-InvalidContractRule
         $Patched = [regex]::Replace($Content, $Pattern, "    Linting = $LintingLiteral")
         Set-Content -LiteralPath $ManifestPath -Value $Patched -NoNewline
     }
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Nitpick rule package contracts' -Tag 'RulePackageContract' {

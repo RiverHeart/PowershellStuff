@@ -1,6 +1,7 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
-    . (Join-Path $PSScriptRoot '..\..\Support\ModuleStubCacheFixtures.ps1')
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot/../../Support/ModuleStubCacheFixtures.ps1"
+
     $script:Cache = Join-Path $TestDrive 'lookup'
     $script:File = New-TestModuleStubCache -CacheDirectory $script:Cache
     $script:Original = [System.IO.File]::ReadAllText($script:File.FullName)

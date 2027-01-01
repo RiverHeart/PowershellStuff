@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 
     function New-ResolverTestModule {
         param(
@@ -25,10 +25,6 @@ BeforeAll {
             ScriptModulePath = $ScriptModulePath
         }
     }
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Resolve-NitpickModuleSource' {

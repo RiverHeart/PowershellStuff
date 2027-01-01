@@ -1,11 +1,7 @@
 using module AstEditor
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 }
 
 Describe 'Nitpick plain-data context' {

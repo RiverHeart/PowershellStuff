@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot\..\Nitpick.psd1"
     $PreviousQuietWhatIf = $env:WHATIF__QUIET
     $env:WHATIF__QUIET = $true
 
@@ -48,7 +48,6 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
     $env:WHATIF__QUIET = $PreviousQuietWhatIf
 }
 

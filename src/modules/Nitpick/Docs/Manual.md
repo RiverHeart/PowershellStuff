@@ -15,6 +15,7 @@ The thing you hoped you've never have to read.
 * [Guided navigation](#guided-navigation)
 * [Run statistics](#run-statistics)
 * [Source-oriented rules](#source-oriented-rules)
+* [Accepting script input](#accepting-script-input)
 * [Standalone finding identity](#standalone-finding-identity)
 * [Command metadata snapshots](#command-metadata-snapshots)
 * [Built-in Rules](#built-in-rules)
@@ -602,6 +603,29 @@ analysis for PSScriptAnalyzer compatibility. Explicit fragments never edit outsi
 their submitted extent, and a fragment endpoint is not assumed to be a physical EOL.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
+## Accepting script input
+
+Import Nitpick before using `[Nitpick.ScriptBlockAstTransform()]` on a
+`ScriptBlockAst` parameter. The attribute parses strings, extracts the AST from
+script blocks, and lets existing ASTs pass through unchanged.
+
+```powershell
+using namespace System.Management.Automation.Language
+
+Import-Module Nitpick
+
+function Get-ExampleScriptAst {
+    param(
+        [Nitpick.ScriptBlockAstTransform()]
+        [ScriptBlockAst] $Script
+    )
+
+    return $Script
+}
+
+Get-ExampleScriptAst -Script '$Value = 1'
+```
 
 ## Standalone finding identity
 

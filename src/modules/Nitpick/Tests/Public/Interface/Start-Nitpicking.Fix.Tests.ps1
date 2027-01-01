@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
     . "$PSScriptRoot\..\..\Support\CorrectionFixtures.ps1"
 
@@ -17,7 +17,6 @@ AfterAll {
     $env:NO_HYPERLINK = $PreviousNoHyperlink
     $env:FORCE_HYPERLINK = $PreviousForceHyperlink
     $env:WHATIF__QUIET = $PreviousQuietWhatIf
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Start-Nitpicking transactional fixes' {

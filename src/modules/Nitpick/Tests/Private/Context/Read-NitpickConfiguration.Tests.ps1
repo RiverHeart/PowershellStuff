@@ -1,9 +1,5 @@
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 }
 
 # Content validation is tested in memory in New-NitpickConfiguration.Tests.ps1.

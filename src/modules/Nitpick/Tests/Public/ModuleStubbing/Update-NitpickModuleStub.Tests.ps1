@@ -1,6 +1,6 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
-    . (Join-Path $PSScriptRoot '..\..\Support\ModuleStubCacheFixtures.ps1')
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot/../../Support/ModuleStubCacheFixtures.ps1"
 }
 
 Describe 'Update-NitpickModuleStub' {

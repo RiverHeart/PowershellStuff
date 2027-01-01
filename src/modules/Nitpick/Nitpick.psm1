@@ -1057,21 +1057,57 @@ class DirectedAcyclicGraph {
 # MARK: TRANSFORM
 #==================
 
-# NOTE: PowerShell's `Attribute` suffix omission happens during parse-time type resolution,
-# and because this class lives in a separately parsed file. Without colocating the class,
-# which is anti-DRY, the `Attribute` suffix must either be included or omitted so an exact
-# type lookup can be performed. In this case, I'm choosing to omit the suffix in favor of a
-# nicer decorator name.
-class ScriptBlockAstTransform : ArgumentTransformationAttribute {
-    [object] Transform([EngineIntrinsics] $EngineIntrinsics, [object] $Input) {
-        if ($Input -is [ScriptBlock]) {
-            return $Input.Ast
+<#
+.NOTES
+    Powershell classes are implicitly bound to the `SessionState` (and `Runspace`)
+    where its definition was parsed. Attribute instances are cached by the .NET
+    runtime and PowerShell's AST/reflection metadata per `Type` within the shared
+    AppDomain, causing them to persist and share state across runspaces in the same
+    process. PowerShell can reuse parameter attribute instances across runspaces.
+
+    When an attribute like this is applied to a function parameter and the
+    `Transform()` method is subsequently called in another runspace by PowerShell's
+    parameter binder, PowerShell uses the cached attribute instance, which still
+    points back to the original runspace's `SessionState` context, and throws
+    an error.
+
+    This was especially problematic because the PleaseWork task runner executes
+    tasks in separate runspaces.
+
+    In PSv7.4 and later, they introduced the `[NoRunspaceAffinity]` class
+    attribute which prevents the class from being runspace bound but since
+    we currently support PSv5.1 we have to fallback to `Add-Type`. Compiled
+    C# classes have zero runspace affinity and can be used across different
+    runspaces if they don't depend on the original runspace.
+#>
+if (-not ('Nitpick.ScriptBlockAstTransform' -as [type])) {
+    Add-Type -Language CSharp -ErrorAction Stop -TypeDefinition @'
+using System.Management.Automation;
+using System.Management.Automation.Language;
+
+namespace Nitpick {
+    public sealed class ScriptBlockAstTransform : ArgumentTransformationAttribute {
+        public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) {
+            PSObject wrapper = inputData as PSObject;
+            object rawInput = wrapper == null ? inputData : wrapper.BaseObject;
+
+            ScriptBlock scriptBlock = rawInput as ScriptBlock;
+            if (scriptBlock != null) {
+                return scriptBlock.Ast;
+            }
+
+            string text = rawInput as string;
+            if (text != null) {
+                Token[] tokens;
+                ParseError[] errors;
+                return Parser.ParseInput(text, out tokens, out errors);
+            }
+
+            return inputData;
         }
-        if ($Input -is [string]) {
-            return [Parser]::ParseInput($Input, [ref] $null, [ref] $null)
-        }
-        return $Input
     }
+}
+'@
 }
 
 class NitpickCorrectionProposal {

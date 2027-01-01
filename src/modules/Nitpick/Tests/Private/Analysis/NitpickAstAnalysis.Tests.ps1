@@ -1,11 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module -Name (Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1') -Force
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 }
 
 Describe 'Nitpick AST analysis helpers' {

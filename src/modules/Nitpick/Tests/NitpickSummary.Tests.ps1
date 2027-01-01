@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../Nitpick.psd1"
 
     function New-TestSummary {
         param ([hashtable] $Values)
@@ -10,10 +10,6 @@ BeforeAll {
         }
         $Summary
     }
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'NitpickSummary formatting' {

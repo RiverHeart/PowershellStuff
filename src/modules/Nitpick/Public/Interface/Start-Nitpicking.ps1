@@ -198,7 +198,7 @@ function Start-Nitpicking {
         [string] $Filter = '*',
 
         [Parameter(Mandatory,ParameterSetName='Script')]
-        [ScriptBlockAstTransform()]
+        [Nitpick.ScriptBlockAstTransform()]
         [ScriptBlockAst] $Script,
 
         [string[]] $Module,

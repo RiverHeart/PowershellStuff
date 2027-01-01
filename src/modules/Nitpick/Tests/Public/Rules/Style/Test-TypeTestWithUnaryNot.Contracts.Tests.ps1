@@ -1,8 +1,8 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../../../../../AstEditor/AstEditor.psd1') -Force
-    Import-Module (Join-Path $PSScriptRoot '../../../../Nitpick.psd1') -Force
+    Import-Module "$PSScriptRoot/../../../../../AstEditor/AstEditor.psd1"
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
 
     # This predicate specifies the bounded syntax, not a production fix provider.
     function Get-IsNotContractMatch {
