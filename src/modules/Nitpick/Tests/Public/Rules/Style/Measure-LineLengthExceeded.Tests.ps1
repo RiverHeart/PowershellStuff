@@ -3,11 +3,7 @@ using namespace System.Management.Automation.Language
 using module AstEditor
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\..\Nitpick.psd1" -Force
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
 }
 
 Describe 'Measure-LineLengthExceeded' {
@@ -185,20 +181,23 @@ Describe 'Measure-LineLengthExceeded' {
             }
         }
 
+        # The trailing space gives the preview a correction, so the target is reanalyzed.
         $Results = @(
             Start-Nitpicking `
-                -Script 'four' `
+                -Script 'four ' `
                 -ConfigData $ConfigData `
-                -IncludeRule Nitpick/LineLengthExceeded `
+                -IncludeRule Nitpick/LineLengthExceeded, Nitpick/TrailingWhitespace `
                 -FixMode Preview `
                 -Output Object `
                 -NoSummary `
                 -ErrorAction Stop
         )
-        $Finding = $Results | Where-Object { $_.GetType().Name -eq 'NitpickFinding' }
+        $Finding = @($Results | Where-Object RuleId -eq 'Nitpick/LineLengthExceeded')
         $CorrectionResult = $Results |
             Where-Object { $_.PSTypeNames -contains 'NitpickCorrectionResult' }
 
+        $CorrectionResult.Proposal.OriginalFindings.Message |
+            Should -Contain 'Line has 5 UTF-16 code units; maximum is 3.'
         $Finding | Should -HaveCount 1
         $Finding[0].Message | Should -BeExactly 'Line has 4 UTF-16 code units; maximum is 3.'
         $CorrectionResult.Proposal.WasReanalyzed | Should -BeTrue

@@ -1,7 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
 
     function Invoke-VarAssignedButUnusedRule {
         param(
@@ -70,6 +70,22 @@ $env:Feature = 'enabled'
 '@
 
         @(Invoke-VarAssignedButUnusedRule -Source $Source) | Should -BeNullOrEmpty
+    }
+
+    It 'excludes preference assignments case-insensitively in local and private scopes' {
+        $Source = '$erroractionpreference = ''Stop''; $local:WarningPreference = ''Stop''; ' +
+            '$private:InformationPreference = ''Continue''; $Ordinary = 1'
+
+        $Findings = @(Invoke-VarAssignedButUnusedRule -Source $Source)
+
+        $Findings | Should -HaveCount 1
+        $Findings[0].ViolationExtent.Text | Should -Be '$Ordinary'
+
+        $Coordinated = @(Start-Nitpicking -Script $Source -ConfigData @{} `
+            -IncludeRule Nitpick/VarAssignedButUnused -Output Object -NoSummary)
+
+        $Coordinated | Should -HaveCount 1
+        $Coordinated[0].ViolationExtent.Text | Should -Be '$Ordinary'
     }
 
     It 'reports each unused assignment in its own lexical scope' {

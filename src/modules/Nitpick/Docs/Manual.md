@@ -13,7 +13,9 @@ The thing you hoped you've never have to read.
 * [Descriptor invocation context](#descriptor-invocation-context)
 * [Whole-target rule suppression](#whole-target-rule-suppression)
 * [Guided navigation](#guided-navigation)
+* [Run statistics](#run-statistics)
 * [Source-oriented rules](#source-oriented-rules)
+* [Accepting script input](#accepting-script-input)
 * [Standalone finding identity](#standalone-finding-identity)
 * [Command metadata snapshots](#command-metadata-snapshots)
 * [Built-in Rules](#built-in-rules)
@@ -534,6 +536,47 @@ launch VS Code from an ordinary PowerShell terminal.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
+## Run statistics
+
+`-StatisticsVariable` collects timing data while keeping the default text output,
+including when `-NoSummary` is set. It takes a reference, so the variable must
+already exist.
+
+```powershell
+$Statistics = $null
+Start-Nitpicking -Path src -StatisticsVariable ([ref] $Statistics)
+
+# Slowest rules across the run
+$Statistics.Rules | Sort-Object AnalysisDuration -Descending | Select-Object -First 5
+
+# Slowest targets
+$Statistics.Targets | Sort-Object Duration -Descending | Select-Object -First 5
+```
+
+With `-Output Object`, the same data is also on the summary's `Statistics` property.
+
+`Statistics.Targets` has one entry per target with `Path`, `Duration`,
+`ParseDuration`, `AnalysisDuration`, `CorrectionDuration`, `ExecutedRuleCount`,
+and `Rules`. A target that could not be read has no rule entries.
+
+Each target's `Rules` entry covers one selected rule: `RuleId`, `Status`
+(`Executed`, `Inapplicable`, `Suppressed`, or `PathExcluded`),
+`AnalysisDuration`, `ReanalysisDuration`, and `FindingCount`. Durations include
+the rule's applicability and settings checks. `ReanalysisDuration` is the second
+pass that fix modes run against candidate text. It runs only for targets with a
+selected correction, and is null otherwise.
+
+`Statistics.Rules` rolls up `Executed` entries by rule: `InvocationCount`,
+`AnalysisDuration` (cumulative), `AverageAnalysisDuration`,
+`MaxAnalysisDuration`, `SlowestTarget`, `ReanalysisCount`, and
+`ReanalysisDuration` (cumulative).
+
+Statistics durations exclude time spent choosing corrections in Guided mode;
+`NitpickSummary.Duration` includes it. The first rule or target can appear slower
+because it pays one-time loading and caching costs.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Source-oriented rules
 
 `NitpickRule` supports both root-`ScriptBlockAst` rules and document-wide rules
@@ -560,6 +603,29 @@ analysis for PSScriptAnalyzer compatibility. Explicit fragments never edit outsi
 their submitted extent, and a fragment endpoint is not assumed to be a physical EOL.
 
 <div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
+## Accepting script input
+
+Import Nitpick before using `[Nitpick.ScriptBlockAstTransform()]` on a
+`ScriptBlockAst` parameter. The attribute parses strings, extracts the AST from
+script blocks, and lets existing ASTs pass through unchanged.
+
+```powershell
+using namespace System.Management.Automation.Language
+
+Import-Module Nitpick
+
+function Get-ExampleScriptAst {
+    param(
+        [Nitpick.ScriptBlockAstTransform()]
+        [ScriptBlockAst] $Script
+    )
+
+    return $Script
+}
+
+Get-ExampleScriptAst -Script '$Value = 1'
+```
 
 ## Standalone finding identity
 
@@ -673,17 +739,23 @@ stubs; neither case proves that dynamic parameters cannot occur.
 Nitpick includes these rules for common PowerShell value-semantics mistakes:
 
 - **PascalCaseVariableName** is disabled by default and may be enabled in
-  configuration or selected with `-IncludeRule`. It ignores single-character and automatic variables, accepts
+  configuration or selected with `-IncludeRule`. It ignores single-character,
+  automatic, and preference variables, accepts
   uppercase acronym forms such as `$APIKey` and `$URL`, and offers safe fixes
   for alphanumeric names. Fixes involving non-alphanumeric characters require
   review because removing hyphens or underscores can change variable identity.
 
-- **VarAssignedButUnused** excludes assignments within Pester `BeforeAll`,
+- **VarAssignedButUnused** excludes assignments to automatic and preference
+  variables, as well as assignments within Pester `BeforeAll`,
   `BeforeEach`, `AfterAll`, and `AfterEach` blocks in files whose names end in
   `Tests.ps1`. Pester lifecycle blocks can share state across scriptblocks. It
   also excludes ordinary locals in a scope that creates a closure from a
   scriptblock literal: `GetNewClosure()` can capture locals without an explicit
-  reference. Private variables and assignments in other scopes remain eligible.
+  reference. Other private variables and assignments in other scopes remain eligible.
+
+  `Get-PSAutomaticVariable` returns the static names shared by these two rules,
+  without dollar signs or variable values. The list includes names from
+  different PowerShell versions and execution contexts.
 
 - **InvalidCommandInvocation** checks a generated command stub for calls that
   appear to omit mandatory parameters or use unknown named parameters.

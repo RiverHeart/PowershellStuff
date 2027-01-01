@@ -1,6 +1,5 @@
 BeforeAll {
-    $RulesPath = Join-Path $PSScriptRoot '../../../../Nitpick.psd1'
-    Import-Module $RulesPath -Force
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
 }
 
 Describe 'Test-TypeTestWithUnaryNot' {

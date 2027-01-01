@@ -1,7 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../../../../Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
 
     function Get-PascalCaseVariableNameTestAst {
         param(
@@ -66,6 +66,17 @@ Describe 'Test-PascalCaseVariableName' {
         ))
 
         $Findings | Should -BeNullOrEmpty
+    }
+
+    It 'preserves preference variables regardless of casing and scope' {
+        $Source = '$informationpreference; $local:outputencoding; $private:warningpreference; $myValue'
+
+        $Findings = @(Test-PascalCaseVariableName -ScriptBlockAst (
+            Get-PascalCaseVariableNameTestAst $Source
+        ))
+
+        $Findings | Should -HaveCount 1
+        $Findings[0].ViolationExtent.Text | Should -Be '$myValue'
     }
 
     It 'respects scope-local and nested scriptblock traversal' {

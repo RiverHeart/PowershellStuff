@@ -353,6 +353,14 @@ Use the string overload instead: `[OutputType('NitpickFinding')]`. `OutputTypeAt
 
 This would be useful to enforce with a Nitpick rule, but an unresolved output type is not enough evidence by itself. It could represent a module-defined class, an optional assembly type, an extended type name, or simply a typo. A reliable rule would need additional evidence, such as locating a matching class declaration in the same module, before recommending the string form.
 
+### Script argument transformation
+
+`Start-Nitpicking -Script` and `Invoke-Nitpick -Script` share the compiled
+[`Nitpick.ScriptBlockAstTransform` attribute](./Manual.md#accepting-script-input).
+PowerShell can reuse a parameter attribute instance in
+another runspace in the same process, so the transform must not depend on the
+importing runspace.
+
 ### Nested script blocks
 
 > [!WARNING]

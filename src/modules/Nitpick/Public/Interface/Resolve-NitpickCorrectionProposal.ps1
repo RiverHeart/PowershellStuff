@@ -1,5 +1,6 @@
 using namespace System.Collections
 using namespace System.Collections.Generic
+using namespace System.Diagnostics
 using module AstEditor
 
 <#
@@ -77,6 +78,11 @@ using module AstEditor
 
 .PARAMETER Path
     Optional source path used to retain file identity during final rule analysis.
+
+.PARAMETER SkipUnchangedReanalysis
+    Skips final reanalysis when no correction was selected. Use only when Finding
+    already comes from running Rule against this snapshot, because CandidateFindings
+    is then left empty and WasReanalyzed is false.
 
 .PARAMETER CorrectionSelector
     Script block invoked for each finding that requires a choice, with positional
@@ -168,7 +174,9 @@ function Resolve-NitpickCorrectionProposal {
         [AllowNull()]
         [string] $Path,
 
-        [scriptblock] $CorrectionSelector
+        [scriptblock] $CorrectionSelector,
+
+        [switch] $SkipUnchangedReanalysis
     )
 
     if ($Document.IsFileBacked -and $Path) {
@@ -226,6 +234,8 @@ function Resolve-NitpickCorrectionProposal {
     $UndecidedFindings = [List[NitpickFinding]]::new()
     $Conflicts = [List[object]]::new()
     $FinalFindings = [List[object]]::new()
+    $ReanalysisDurations = @{}
+    $SelectionWatch = [Stopwatch]::new()
 
     $Suppression = Get-NitpickSuppression -Document $Document
     $Finding = @(
@@ -272,7 +282,9 @@ function Resolve-NitpickCorrectionProposal {
         $RequiresChoice = $FindingCorrections.Count -gt 1 -or $SafeCorrections.Count -eq 0
 
         if ($RequiresChoice -and $CorrectionSelector) {
+            $SelectionWatch.Start()
             $ChosenCorrection = & $CorrectionSelector $SourceFinding $FindingCorrections $Document
+            $SelectionWatch.Stop()
             $ChosenCorrection = @($ChosenCorrection | Where-Object { $null -ne $_ } | Select-Object -First 1)
 
             if ($ChosenCorrection.Count -eq 0) {
@@ -455,8 +467,10 @@ function Resolve-NitpickCorrectionProposal {
     # MARK: FINAL REANALYSIS
     # Rerun only the caller-selected rules, and only after rendered text passes validation.
     $WasReanalyzed = $false
+    $IsUnchanged = $SelectedCorrections.Count -eq 0
     if ($Rule.Count -gt 0 -and $Resolution.ParseErrorCount -eq 0 -and
-        ($SelectedCorrections.Count -eq 0 -or $AcceptedCorrections.Count -gt 0)
+        -not ($SkipUnchangedReanalysis -and $IsUnchanged) -and
+        ($IsUnchanged -or $AcceptedCorrections.Count -gt 0)
     ) {
         $SourcePath = if ($Path) { $Path } else { $Document.Ast.Extent.File }
         $Tokens = $null
@@ -497,11 +511,14 @@ function Resolve-NitpickCorrectionProposal {
                 }
             }
 
+            $RuleWatch = [Stopwatch]::StartNew()
             $Outcome = Invoke-NitpickRuleWithCoordinatorContext `
                 -Rule $SelectedRule `
                 -Target $RenderedDocument `
                 -Context $RuleContext `
                 -ContextTarget $Document
+
+            $ReanalysisDurations[$SelectedRule.Id] = $RuleWatch.Elapsed
 
             if ($Outcome.Status -eq 'Inapplicable') {
                 Write-Verbose "Rule '$($SelectedRule.Id)' was inapplicable during candidate analysis."
@@ -561,6 +578,8 @@ function Resolve-NitpickCorrectionProposal {
         OriginalFragmentText = if ($Document.IsFragment) { $Document.Ast.Extent.Text } else { $Script }
         OriginalFindings = @($Finding)
         WasReanalyzed = $WasReanalyzed
+        ReanalysisDurations = $ReanalysisDurations
+        SelectionDuration = $SelectionWatch.Elapsed
 
         Status = if ($Resolution.ParseErrorCount -gt 0) {
             'FailedValidation'

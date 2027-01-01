@@ -1,10 +1,6 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot/../../../../AstEditor/AstEditor.psd1" -Force
-    Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1" -Force
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
+    Import-Module "$PSScriptRoot/../../../../AstEditor/AstEditor.psd1"
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 }
 
 Describe 'New-NitpickCorrection' {

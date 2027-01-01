@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../Nitpick.psd1"
 }
 
 Describe 'Nitpick command metadata snapshots' {

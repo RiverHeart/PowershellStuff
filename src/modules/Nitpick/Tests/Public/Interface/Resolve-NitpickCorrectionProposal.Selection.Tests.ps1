@@ -1,8 +1,8 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../../../../AstEditor/AstEditor.psd1') -Force
-    Import-Module (Join-Path $PSScriptRoot '../../../Nitpick.psd1') -Force
+    Import-Module "$PSScriptRoot/../../../../AstEditor/AstEditor.psd1"
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
 
     function New-CompetingFinding {
         param (
@@ -37,7 +37,8 @@ Describe 'Correction proposal selection and failure diagnostics' -Tag 'Autocorre
         $Properties = @(
             'Path', 'SourcePath', 'Document', 'OriginalFingerprint', 'Status', 'OriginalText', 'OriginalFragmentText',
             'OriginalFindings', 'CandidateText', 'CandidateFragmentText', 'CandidateFindings', 'UndecidedFindings', 'SkippedFindings', 'WasReanalyzed',
-            'AcceptedCorrections', 'SkippedCorrections', 'Conflicts', 'ParseErrors', 'Diff'
+            'AcceptedCorrections', 'SkippedCorrections', 'Conflicts', 'ParseErrors', 'Diff',
+            'ReanalysisDurations', 'SelectionDuration'
         )
 
         (Get-Command Resolve-NitpickCorrectionProposal).OutputType.Name | Should -Contain 'NitpickCorrectionProposal'

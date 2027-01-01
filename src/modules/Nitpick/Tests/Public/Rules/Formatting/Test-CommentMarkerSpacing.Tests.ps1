@@ -1,7 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../../../../Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
     . (Join-Path $PSScriptRoot '../../../../Private/Formatting/Get-NitpickCommentFormattingData.ps1')
     . (Join-Path $PSScriptRoot '../../../../Public/Rules/Formatting/Test-CommentMarkerSpacing.Rule.ps1')
 }

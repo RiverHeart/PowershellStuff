@@ -1,5 +1,5 @@
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1" -Force
+    Import-Module -Name "$PSScriptRoot/../../../Nitpick.psd1"
 
     function Test-NitpickRule {
         [CmdletBinding()]
@@ -87,6 +87,10 @@ Describe 'New-Nitpick' {
     }
 
     It 'preserves settings metadata from Details and clears it explicitly' {
+        Mock Get-CallableParameter -ModuleName Nitpick -ParameterFilter { $Name -eq 'Details' } {
+            throw 'The validated scriptblock must not need a second parameter lookup.'
+        }
+        $State = @{ DetailsCalls = 0 }
         $Producer = {
             [CmdletBinding(DefaultParameterSetName='Rule')]
             param(
@@ -98,18 +102,32 @@ Describe 'New-Nitpick' {
             )
 
             if ($Details) {
+                $State.DetailsCalls++
                 return @{
                     Settings = @{
                         MaximumLength = @{ Type = 'Integer'; Default = 90; Minimum = 1 }
                     }
                 }
             }
-        }
+        }.GetNewClosure()
 
         $Rule = New-Nitpick -Callable $Producer -Name SettingsDetails -Source Tests
         $Rule.Settings.MaximumLength.Default | Should -Be 90
+        $State.DetailsCalls | Should -Be 1
         $Cleared = New-Nitpick -Callable $Producer -Name SettingsDetails -Source Tests -Settings $null
         $Cleared.Settings.Count | Should -Be 0
+        $State.DetailsCalls | Should -Be 2
+    }
+
+    It 'reuses validated Details metadata for function <Command>' -ForEach @(
+        @{ Command = 'Test-TypeTestWithUnaryNot'; ExpectedCategory = 'Style' }
+        @{ Command = 'Test-NitpickRule'; ExpectedCategory = 'Other' }
+    ) {
+        Mock Get-CallableParameter -ModuleName Nitpick -ParameterFilter { $Name -eq 'Details' } {
+            throw 'The validated function must not need a second parameter lookup.'
+        }
+        $Rule = New-Nitpick -Callable (Get-Command -Name $Command -CommandType Function -ErrorAction Stop) -Source Tests
+        $Rule.Category | Should -Be $ExpectedCategory
     }
 
     It 'preserves and overrides the enabled metadata from Details' {

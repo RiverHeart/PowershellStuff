@@ -3,12 +3,9 @@ using namespace System.IO
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
     . "$PSScriptRoot\..\..\Support\CorrectionFixtures.ps1"
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Snapshot-backed Nitpick fragments' {
@@ -110,7 +107,7 @@ Describe 'Snapshot-backed Nitpick fragments' {
 
         $Result.Proposal.Status | Should -Be 'NoChanges'
         $Result.Report.EffectiveText | Should -BeExactly '{$Value = 200}'
-        $Result.Proposal.CandidateFindings | Should -HaveCount 1
+        $Result.Report.EffectiveFindings | Should -HaveCount 1
     }
 
     It 'returns original fragment text when a correction cannot relocate the fragment' {

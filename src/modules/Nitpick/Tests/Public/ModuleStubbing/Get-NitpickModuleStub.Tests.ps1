@@ -1,7 +1,9 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot/../../Support/ModuleStubCacheFixtures.ps1"
+
     $script:Cache = Join-Path $TestDrive 'lookup'
-    $script:File = Update-NitpickModuleStub -Name Microsoft.PowerShell.Core -CacheDirectory $script:Cache
+    $script:File = New-TestModuleStubCache -CacheDirectory $script:Cache
     $script:Original = [System.IO.File]::ReadAllText($script:File.FullName)
     $script:Records = @(ConvertFrom-Json -InputObject $script:Original | ForEach-Object { $_ })
     $script:Version = [version] $script:Records[0].ModuleVersion
@@ -10,14 +12,14 @@ BeforeAll {
 Describe 'Get-NitpickModuleStub' {
     It 'finds a validated cache by case-insensitive name and exact version' {
         $Found = Get-NitpickModuleStub `
-            -Name microsoft.powershell.core `
+            -Name nitpickcachefixture `
             -Version $script:Version `
             -CacheDirectory $script:Cache
 
         $Found.FullName | Should -Be $script:File.FullName
 
         (Get-NitpickModuleStub `
-            -Name Microsoft.PowerShell.Core `
+            -Name NitpickCacheFixture `
             -CacheDirectory $script:Cache
         ).FullName |
             Should -Be $script:File.FullName
@@ -35,12 +37,12 @@ Describe 'Get-NitpickModuleStub' {
     }
 
     It 'ignores cache files from other host versions and editions' {
-        $OtherHost = Join-Path $script:Cache 'microsoft.powershell.core_1.2.3_Other_1.0.json'
+        $OtherHost = Join-Path $script:Cache 'nitpickcachefixture_1.2.3_Other_1.0.json'
         [System.IO.File]::WriteAllText($OtherHost, 'bad')
 
         try {
             (Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -CacheDirectory $script:Cache
             ).FullName |
                 Should -Be $script:File.FullName
@@ -50,8 +52,8 @@ Describe 'Get-NitpickModuleStub' {
     }
 
     It 'requires a version when multiple versions match and ignores other hosts' {
-        $OtherVersion = if ($script:Version -eq [version] '1.2.3') { '2.3.4' } else { '1.2.3' }
-        $Name = 'microsoft.powershell.core_{0}_{1}_{2}.json' -f $OtherVersion,
+        $OtherVersion = '2.3.4'
+        $Name = 'nitpickcachefixture_{0}_{1}_{2}.json' -f $OtherVersion,
             $PSVersionTable.PSEdition, $PSVersionTable.PSVersion
 
         $Other = Join-Path $script:Cache $Name
@@ -63,20 +65,20 @@ Describe 'Get-NitpickModuleStub' {
 
         try {
             { Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -CacheDirectory $script:Cache
             } |
                 Should -Throw '*Multiple*Version*'
 
             (Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -Version $OtherVersion `
                 -CacheDirectory $script:Cache
             ).FullName |
                 Should -Be $Other
 
             { Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -Version '99.99' `
                 -CacheDirectory $script:Cache
             } |
@@ -90,7 +92,7 @@ Describe 'Get-NitpickModuleStub' {
         try {
             [System.IO.File]::WriteAllText($script:File.FullName, 'bad')
             { Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -CacheDirectory $script:Cache `
             } |
                 Should -Throw '*invalid*Update-NitpickModuleStub*'
@@ -104,7 +106,7 @@ Describe 'Get-NitpickModuleStub' {
             )
 
             { Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -CacheDirectory $script:Cache `
             } |
                 Should -Throw '*does not match*'
@@ -115,7 +117,7 @@ Describe 'Get-NitpickModuleStub' {
             [System.IO.File]::WriteAllText($script:File.FullName, (ConvertTo-Json -InputObject $Copy -Depth 10))
 
             { Get-NitpickModuleStub `
-                -Name Microsoft.PowerShell.Core `
+                -Name NitpickCacheFixture `
                 -CacheDirectory $script:Cache `
             } |
                 Should -Throw '*does not match*'

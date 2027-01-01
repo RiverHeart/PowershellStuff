@@ -1,7 +1,8 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 
     function Get-TestLineSuppression {
         param ([string] $Source)
@@ -30,10 +31,6 @@ BeforeAll {
             -Explanation 'Exercises snapshot-specific line suppression.' `
             -Corrections $Correction
     }
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Line suppression grammar' {
@@ -171,7 +168,7 @@ Describe 'Line suppression analysis and corrections' {
         @($Rule.Invoke((New-AstDocument -InputObject $Source))) | Should -HaveCount 1
     }
 
-    It 'executes line-suppressed producers in both original and candidate analysis' {
+    It 'executes line-suppressed producers once when no correction changes the target' {
         #=== Arrange ===#
         $Calls = [System.Collections.Generic.List[object]]::new()
         $Callable = {
@@ -200,7 +197,7 @@ Describe 'Line suppression analysis and corrections' {
         )
 
         #=== Assert ===#
-        $Calls | Should -HaveCount 2
+        $Calls | Should -HaveCount 1
         $Summary = $Results | Where-Object { $_.GetType().Name -eq 'NitpickSummary' }
         $Summary.FindingCount | Should -Be 0
         $Summary.WarningCount | Should -Be 0

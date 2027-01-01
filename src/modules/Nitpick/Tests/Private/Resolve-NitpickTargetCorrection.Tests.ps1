@@ -2,8 +2,8 @@ BeforeAll {
     $PreviousQuietWhatIf = $env:WHATIF__QUIET
     $env:WHATIF__QUIET = $true
 
-    Import-Module -Name "$PSScriptRoot\..\..\..\AstEditor\AstEditor.psd1" -Force
-    Import-Module -Name "$PSScriptRoot\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../AstEditor/AstEditor.psd1"
+    Import-Module "$PSScriptRoot/../../Nitpick.psd1"
 
     function Get-TargetProposalSnapshot {
         param ([psobject] $Proposal)
@@ -83,7 +83,6 @@ BeforeAll {
 
 AfterAll {
     $env:WHATIF__QUIET = $PreviousQuietWhatIf
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Resolve-NitpickTargetCorrection application and report ownership' {

@@ -1,5 +1,6 @@
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
     . "$PSScriptRoot\..\..\Support\CorrectionFixtures.ps1"
 
     # Keep text assertions independent of the host terminal's hyperlink support.
@@ -16,7 +17,6 @@ AfterAll {
     $env:NO_HYPERLINK = $PreviousNoHyperlink
     $env:FORCE_HYPERLINK = $PreviousForceHyperlink
     $env:WHATIF__QUIET = $PreviousQuietWhatIf
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Start-Nitpicking transactional fixes' {
@@ -615,7 +615,7 @@ Describe 'Start-Nitpicking transactional fixes' {
         $Result.Application.Status | Should -Be 'NotAttempted'
         $Result.Application.AppliedCorrections | Should -HaveCount 0
         $Result.Report.EffectiveFindings | Should -HaveCount 1
-        $Result.Report.AnalysisSource | Should -Be 'Candidate'
+        $Result.Report.AnalysisSource | Should -Be 'Original'
         Should -Invoke Save-AstDocument -ModuleName Nitpick -Times 0 -Exactly
     }
 }

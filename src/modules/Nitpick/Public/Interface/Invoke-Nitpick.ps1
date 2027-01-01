@@ -42,7 +42,7 @@ function Invoke-Nitpick {
         [string] $Name,
 
         [Parameter(Mandatory,ParameterSetName='ScriptBlockAst')]
-        [ScriptBlockAstTransform()]
+        [Nitpick.ScriptBlockAstTransform()]
         [ScriptBlockAst] $Script,
 
         [Parameter(Mandatory,ParameterSetName='Path')]

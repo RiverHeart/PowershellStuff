@@ -3,11 +3,7 @@ using namespace System.Management.Automation.Language
 $ErrorActionPreference = 'Stop'
 
 BeforeAll {
-    Import-Module -Name "$PSScriptRoot/../Nitpick.psd1" -Force
-}
-
-AfterAll {
-    Remove-Module -Name Nitpick -Force -ErrorAction SilentlyContinue
+    Import-Module -Name "$PSScriptRoot/../Nitpick.psd1"
 }
 
 Describe 'Nitpick autocorrection contracts' -Tag 'AutocorrectionContract' {

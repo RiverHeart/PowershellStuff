@@ -1,7 +1,7 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\..\..\..\Nitpick.psd1') -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Nitpick.psd1"
 
     <#
     .SYNOPSIS
@@ -180,6 +180,7 @@ $Callback = { param([Parameter(ValueFromPipeline)] $Four) $Four }
             Start-Nitpicking `
                 -Path $Path `
                 -Filter '*' `
+                -IncludePath '*' `
                 -IncludeRule Nitpick/MissingProcessBlock `
                 -Output Object `
                 -ErrorAction Stop

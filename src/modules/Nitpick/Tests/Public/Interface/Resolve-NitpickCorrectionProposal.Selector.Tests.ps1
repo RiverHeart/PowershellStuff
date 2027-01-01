@@ -1,10 +1,6 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '../../../Nitpick.psd1') -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
     . (Join-Path $PSScriptRoot '../../Support/CorrectionFixtures.ps1')
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Resolve-NitpickCorrectionProposal correction selector' {

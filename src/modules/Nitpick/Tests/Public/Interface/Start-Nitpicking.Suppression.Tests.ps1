@@ -1,7 +1,8 @@
 using namespace System.Management.Automation.Language
 
 BeforeAll {
-    Import-Module "$PSScriptRoot\..\..\..\Nitpick.psd1" -Force
+    Import-Module "$PSScriptRoot/../../../Nitpick.psd1"
+    . "$PSScriptRoot\..\..\Support\RuleDiscoveryFixture.ps1"
 
     function Get-TestSuppression {
         param ([string] $Source)
@@ -36,10 +37,6 @@ BeforeAll {
             -Explanation 'Exercises snapshot reanalysis.' `
             -Corrections $Correction
     }
-}
-
-AfterAll {
-    Remove-Module Nitpick -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Whole-target suppression grammar' {
@@ -158,7 +155,7 @@ Describe 'Whole-target suppression coordination' {
             $Proposal.OriginalFindings | Should -HaveCount 0
             $Proposal.CandidateFindings | Should -HaveCount 0
             $Proposal.AcceptedCorrections | Should -HaveCount 0
-            $Proposal.WasReanalyzed | Should -BeTrue
+            $Proposal.WasReanalyzed | Should -BeFalse
         }
     }
 
@@ -333,7 +330,7 @@ Describe 'Submitted ScriptBlock target boundaries' {
     ) {
         Register-Nitpick -Name NeverRun -Source Tests -Callable {
             param([ScriptBlockAst] $ScriptBlockAst)
-            throw 'The target directive must prevent original and candidate execution.'
+            throw 'The target directive must prevent execution.'
         }
         $Results = @(Start-Nitpicking -Script {
             # nitpick disable-target Local/NeverRun
@@ -350,7 +347,7 @@ Describe 'Submitted ScriptBlock target boundaries' {
             }).Proposal
             $Proposal.OriginalFindings | Should -HaveCount 0
             $Proposal.CandidateFindings | Should -HaveCount 0
-            $Proposal.WasReanalyzed | Should -BeTrue
+            $Proposal.WasReanalyzed | Should -BeFalse
         }
     }
 

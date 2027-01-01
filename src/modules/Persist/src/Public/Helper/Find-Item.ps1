@@ -12,6 +12,9 @@ using namespace System.Management.Automation
     optional predicate filter the results without preventing descent into
     nonmatching directories.
 
+    Upward searches traverse hidden ancestors even when hidden items are
+    excluded from the results.
+
 .PARAMETER Name
     One or more wildcard patterns to match against each item's name.
 
@@ -251,7 +254,9 @@ function Find-Item {
             $ChildDirectories = [List[string]]::new()
             $Results.Clear()
 
-            $ResolvedItem = Get-Item -LiteralPath $Current.Path -Force:$Hidden
+            $ResolvedItem = Get-Item `
+                -LiteralPath $Current.Path `
+                -Force:($Hidden -or $Direction -eq 'Up')
 
             # Lazy evaluation of child items to avoid unnecessary enumeration until needed.
             $GetItems = if ($ResolvedItem.PSIsContainer) {

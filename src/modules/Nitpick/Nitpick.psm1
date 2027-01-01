@@ -197,6 +197,89 @@ Update-TypeData `
 
 
 #===================
+# MARK: NP_STATS
+#===================
+
+# One selected rule's outcome for one target. Durations cover InvokeWithResult.
+class NitpickRuleTiming {
+    [string] $RuleId
+    # Executed, Inapplicable, Suppressed, or PathExcluded during original analysis.
+    [string] $Status
+    [timespan] $AnalysisDuration
+    # Null when the rule was not rerun against candidate text.
+    [Nullable[timespan]] $ReanalysisDuration
+    [int] $FindingCount
+}
+
+class NitpickTargetStatistics {
+    [string] $Path
+    [timespan] $Duration
+    [timespan] $ParseDuration
+    [timespan] $AnalysisDuration
+    [timespan] $CorrectionDuration
+    [int] $ExecutedRuleCount
+    [NitpickRuleTiming[]] $Rules = @()
+}
+
+# One rule rolled up across the targets where it executed.
+class NitpickRuleStatistics {
+    [string] $RuleId
+    [int] $InvocationCount
+    [timespan] $AnalysisDuration
+    [timespan] $AverageAnalysisDuration
+    [timespan] $MaxAnalysisDuration
+    [string] $SlowestTarget
+    [int] $ReanalysisCount
+    [timespan] $ReanalysisDuration
+}
+
+class NitpickStatistics {
+    [NitpickTargetStatistics[]] $Targets = @()
+    [NitpickRuleStatistics[]] $Rules = @()
+
+    NitpickStatistics([NitpickTargetStatistics[]] $Targets) {
+        $this.Targets = $Targets
+        $Totals = [ordered]@{}
+
+        foreach ($Target in $Targets) {
+            foreach ($Timing in $Target.Rules) {
+                if ($Timing.Status -ne 'Executed') {
+                    continue
+                }
+
+                $Total = $Totals[$Timing.RuleId]
+                if ($null -eq $Total) {
+                    $Total = [NitpickRuleStatistics]::new()
+                    $Total.RuleId = $Timing.RuleId
+                    $Totals[$Timing.RuleId] = $Total
+                }
+
+                $Total.InvocationCount++
+                $Total.AnalysisDuration += $Timing.AnalysisDuration
+                if (-not $Total.SlowestTarget -or $Timing.AnalysisDuration -gt $Total.MaxAnalysisDuration) {
+                    $Total.MaxAnalysisDuration = $Timing.AnalysisDuration
+                    $Total.SlowestTarget = $Target.Path
+                }
+
+                if ($null -ne $Timing.ReanalysisDuration) {
+                    $Total.ReanalysisCount++
+                    $Total.ReanalysisDuration += $Timing.ReanalysisDuration
+                }
+            }
+        }
+
+        foreach ($Total in $Totals.Values) {
+            $Total.AverageAnalysisDuration = [timespan]::FromTicks(
+                [long] ($Total.AnalysisDuration.Ticks / $Total.InvocationCount)
+            )
+        }
+
+        $this.Rules = @($Totals.Values)
+    }
+}
+
+
+#===================
 # MARK: NP_SUMMARY
 #===================
 
@@ -216,6 +299,7 @@ class NitpickSummary {
     [int] $ConflictedTargetCount
     [int] $FailedTargetCount
     [timespan] $Duration
+    [NitpickStatistics] $Statistics
 
     [string] ToString() {
         $FindingLabel = if ($this.FindingCount -eq 1) { 'finding' } else { 'findings' }
@@ -388,8 +472,13 @@ class NitpickRule {
             }
         }
 
-        $HasDetails = $TargetCallable |
-            Get-CallableParameter -Name 'Details' -Type 'SwitchParameter'
+        $HasDetails = if ($TargetCallable -is [scriptblock] -or
+            ($TargetCallable -is [FunctionInfo] -and $TargetCallable.ScriptBlock.Ast)
+        ) {
+            $DispatchSignature.HasDetails
+        } else {
+            $TargetCallable | Get-CallableParameter -Name 'Details' -Type 'SwitchParameter'
+        }
 
         $ExecutionMetadata = @{
             Applicability = $null
@@ -968,21 +1057,57 @@ class DirectedAcyclicGraph {
 # MARK: TRANSFORM
 #==================
 
-# NOTE: PowerShell's `Attribute` suffix omission happens during parse-time type resolution,
-# and because this class lives in a separately parsed file. Without colocating the class,
-# which is anti-DRY, the `Attribute` suffix must either be included or omitted so an exact
-# type lookup can be performed. In this case, I'm choosing to omit the suffix in favor of a
-# nicer decorator name.
-class ScriptBlockAstTransform : ArgumentTransformationAttribute {
-    [object] Transform([EngineIntrinsics] $EngineIntrinsics, [object] $Input) {
-        if ($Input -is [ScriptBlock]) {
-            return $Input.Ast
+<#
+.NOTES
+    Powershell classes are implicitly bound to the `SessionState` (and `Runspace`)
+    where its definition was parsed. Attribute instances are cached by the .NET
+    runtime and PowerShell's AST/reflection metadata per `Type` within the shared
+    AppDomain, causing them to persist and share state across runspaces in the same
+    process. PowerShell can reuse parameter attribute instances across runspaces.
+
+    When an attribute like this is applied to a function parameter and the
+    `Transform()` method is subsequently called in another runspace by PowerShell's
+    parameter binder, PowerShell uses the cached attribute instance, which still
+    points back to the original runspace's `SessionState` context, and throws
+    an error.
+
+    This was especially problematic because the PleaseWork task runner executes
+    tasks in separate runspaces.
+
+    In PSv7.4 and later, they introduced the `[NoRunspaceAffinity]` class
+    attribute which prevents the class from being runspace bound but since
+    we currently support PSv5.1 we have to fallback to `Add-Type`. Compiled
+    C# classes have zero runspace affinity and can be used across different
+    runspaces if they don't depend on the original runspace.
+#>
+if (-not ('Nitpick.ScriptBlockAstTransform' -as [type])) {
+    Add-Type -Language CSharp -ErrorAction Stop -TypeDefinition @'
+using System.Management.Automation;
+using System.Management.Automation.Language;
+
+namespace Nitpick {
+    public sealed class ScriptBlockAstTransform : ArgumentTransformationAttribute {
+        public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) {
+            PSObject wrapper = inputData as PSObject;
+            object rawInput = wrapper == null ? inputData : wrapper.BaseObject;
+
+            ScriptBlock scriptBlock = rawInput as ScriptBlock;
+            if (scriptBlock != null) {
+                return scriptBlock.Ast;
+            }
+
+            string text = rawInput as string;
+            if (text != null) {
+                Token[] tokens;
+                ParseError[] errors;
+                return Parser.ParseInput(text, out tokens, out errors);
+            }
+
+            return inputData;
         }
-        if ($Input -is [string]) {
-            return [Parser]::ParseInput($Input, [ref] $null, [ref] $null)
-        }
-        return $Input
     }
+}
+'@
 }
 
 class NitpickCorrectionProposal {
@@ -1006,6 +1131,10 @@ class NitpickCorrectionProposal {
     [object[]] $Conflicts = @()
     [object[]] $ParseErrors = @()
     [string] $Diff
+    # Candidate reanalysis time keyed by rule ID.
+    [hashtable] $ReanalysisDurations = @{}
+    # Time spent in the CorrectionSelector, which may wait on a person.
+    [timespan] $SelectionDuration
 }
 
 class NitpickCorrectionApplication {
