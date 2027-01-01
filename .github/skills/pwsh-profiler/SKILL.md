@@ -21,10 +21,16 @@ substitute another tool.
 Get-Module -ListAvailable -Name Profiler
 Import-Module Profiler -ErrorAction Stop
 Init-LocalDev
-Import-Module .\src\modules\Persist\Persist.psd1 -Force -ErrorAction Stop
 
+# Testing a module and function
+Import-Module .\src\modules\Persist\Persist.psd1 -Force -ErrorAction Stop
 $Trace = Trace-Script -ScriptBlock {
     Find-Item -Path $PWD.Path -Name 'When.ps1' | Out-Null
+}
+
+# Testing a file
+$Trace = Trace-Script -ScriptBlock {
+    & .\path\to\file.ps1 -Foo -Bar
 }
 ```
 
@@ -40,6 +46,7 @@ Start with compact views rather than expanding `Hits` or `CommandHits`:
 ```powershell
 $Trace.Top50SelfDuration | Select-Object -First 15 |
     Format-Table SelfPercent, SelfDuration, HitCount, File, Line, Text -Wrap
+
 $Trace.Top50HitCount | Select-Object -First 15 |
     Format-Table HitCount, SelfDuration, File, Line, Text -Wrap
 ```
