@@ -15,7 +15,7 @@ RootModule = 'GrabBag.psm1'
 ModuleVersion = '0.0.1'
 
 # Supported PSEditions
-# CompatiblePSEditions = @()
+CompatiblePSEditions = @('Core', 'Desktop')
 
 # ID used to uniquely identify this module
 GUID = '6ae52c5f-4439-464e-9cc6-cea48a997239'
@@ -24,22 +24,22 @@ GUID = '6ae52c5f-4439-464e-9cc6-cea48a997239'
 Author = 'Riverheart'
 
 # Company or vendor of this module
-CompanyName = 'Unknown'
+# CompanyName = 'Unknown'
 
 # Copyright statement for this module
-Copyright = '2025'
+Copyright = '(c) {{datetime:yyyy}} Riverheart. All rights reserved.'
 
 # Description of the functionality provided by this module
-# Description = ''
+Description = 'Random collection of PowerShell utilities and helpers.'
 
 # Minimum version of the PowerShell engine required by this module
-# PowerShellVersion = ''
+PowerShellVersion = '5.1'
 
 # Name of the PowerShell host required by this module
 # PowerShellHostName = ''
 
 # Minimum version of the PowerShell host required by this module
-# PowerShellHostVersion = ''
+PowerShellHostVersion = '5.1'
 
 # Minimum version of Microsoft .NET Framework required by this module. This prerequisite is valid for the PowerShell Desktop edition only.
 # DotNetFrameworkVersion = ''
@@ -100,6 +100,7 @@ FunctionsToExport = @(
     'Join-PathSegments'
     'New-ModulePackage'
     'New-Project'
+    'New-StatusBadge'
     'New-Tuple'
     'New-VSCodeSnippet'
     'Reduce-Object'
@@ -156,6 +157,7 @@ FileList = @(
     'Public/Get-Interface.ps1'
     'Public/New-ModulePackage.ps1'
     'Public/New-Project.ps1'
+    'Public/New-StatusBadge.ps1'
     'Public/New-Tuple.ps1'
     'Public/New-VSCodeSnippet.ps1'
     'Public/Reduce-Object.ps1'
@@ -177,10 +179,10 @@ PrivateData = @{
         # Tags = @()
 
         # A URL to the license for this module.
-        # LicenseUri = ''
+        LicenseUri = 'https://github.com/RiverHeart/PowershellStuff/blob/main/LICENSE'
 
         # A URL to the main website for this project.
-        # ProjectUri = ''
+        ProjectUri = 'https://github.com/RiverHeart/PowershellStuff/tree/main/src/modules/GrabBag'
 
         # A URL to an icon representing this module.
         # IconUri = ''
