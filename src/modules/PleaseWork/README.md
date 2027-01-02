@@ -6,9 +6,11 @@
 
 <div align="center">
 
-# Please Work
+# PleaseWork
 
 [Install](#installation) • [Documentation](./docs/Manual.md) • [PSGallery](https://www.powershellgallery.com/packages/PleaseWork)
+
+![AI Assistance](../../../.github/badges/ai-disclosure.svg)
 </div>
 
 ## Table of Contents

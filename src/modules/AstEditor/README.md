@@ -1,4 +1,32 @@
+> [!WARNING]
+> This project is functional but under development. Breaking changes may be made without notice.
+
+-----
+
+<div align="center">
+
 # AstEditor
+
+[Install](#installation) • [PSGallery](https://www.powershellgallery.com/packages/AstEditor)
+
+![AI Assistance](../../../.github/badges/ai-disclosure.svg)
+</div>
+
+## Table of Contents
+
+* [Introduction](#introduction)
+* [Installation](#installation)
+* [Files](#files)
+* [Import](#import)
+* [Core Model](#core-model)
+* [Generic Text Edits](#generic-text-edits)
+* [Function Editing](#function-editing)
+* [Transactional Saves](#transactional-saves)
+* [Function Extraction](#function-extraction)
+* [Notes](#notes)
+* [Todo](#todo)
+
+## Introduction
 
 PowerShell module for editing source through immutable ASTs and validated text overlays.
 
@@ -12,6 +40,16 @@ This project demonstrates a practical approach to AST manipulation in PowerShell
 - Detect and reject conflicting edits
 - Render to new text
 - Re-parse for validation before writing output
+
+## Installation
+
+To install AstEditor, run the following command.
+
+```powershell
+Install-Module -Name AstEditor -Scope CurrentUser -Repository PSGallery
+```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Files
 
@@ -33,6 +71,8 @@ from `Get-AstTextLine`. They share `Get-AstLineIndexFromOffset`, which binary-se
 the records directly without a separate array of start offsets.
 Formatting scriptblocks remain local to the renderer rather than adding more
 module-level helpers.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Import
 
@@ -86,6 +126,8 @@ has the submitted fragment's type, depth, and adjusted offsets, validation repor
 `FragmentNotFound` rather than selecting a different node. Replacing a whole fragment
 with another kind of construct (or deleting it) therefore fails validation.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Core Model
 
 - `AstTextEdit`: class-based detached edit contract with source coordinates, expected text, replacement text, and reason
@@ -111,6 +153,8 @@ Reason headers remain unchanged. Multiline spans annotate their first line only.
 Carets describe queued edit ranges, not minimal textual differences. Prefix tabs are
 preserved; highlighted widths count UTF-16 units rather than terminal display cells,
 so highlighted tabs and wide/combining characters may not align visually.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Generic Text Edits
 
@@ -167,6 +211,8 @@ Conflict exceptions expose the existing and incoming edits through `ExistingEdit
 `IncomingEdit` entries in `Exception.Data`. The offset and extent parameter sets on
 `Add-AstTextEdit` remain convenience surfaces for one edit.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Function Editing
 
 `Set-AstFunction` is the composable transform. Replacement text must contain exactly one complete
@@ -214,6 +260,8 @@ comment-based help immediately above the target is replaced with the function by
 The current MVP replaces complete function definitions. It does not yet perform semantic renames
 or body-only edits.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Transactional Saves
 
 `New-AstDocument -Path` records a SHA-256 fingerprint of the original bytes, the encoding/BOM,
@@ -244,6 +292,8 @@ not an OS-level compare-and-swap against a writer racing the replacement itself.
 `Edit-PSFunction -Apply` uses this save contract. `Split-PSFunction` still has a separate
 multi-file write workflow; it is not a transactional multi-file commit.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Function Extraction
 
 `Extract-AstFunction` is the composable transform. It queues removal of one top-level function
@@ -271,6 +321,8 @@ Split-PSFunction `
 Pass `-Name Get-One, Get-Two` to select functions. Existing destination files are rejected unless
 `-Force` is specified. `-WhatIf` and `-Confirm` are supported when applying the split.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ### Extraction TODOs
 
 - Add newline when saving extracted function.
@@ -279,6 +331,8 @@ Pass `-Name Get-One, Get-Two` to select functions. Existing destination files ar
 - Report class and other lexical type dependencies that may not resolve after extraction.
 - Support caller-provided destination classification, such as mapping functions to `Public` or `Private`.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## WPF DSL Transform (first pass)
 
 `Add-WpfDslLoadedHandler` is a targeted transform that:
@@ -286,6 +340,8 @@ Pass `-Name Get-One, Get-Two` to select functions. Existing destination files ar
 1. Finds `Window <name> { ... }`
 2. Checks for `When 'Loaded' { ... }`
 3. Inserts a handler block if missing
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Run Demo
 
@@ -299,12 +355,18 @@ Output is written to:
 
 - `ImageViewer.DSL.mutated.ps1`
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Notes
 
 - AstEditor intentionally avoids mutating PowerShell AST objects in-place.
 - It treats AST as a query surface and source of stable spans, while all changes are represented in an overlay plan.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Todo
 
 - AstEditor conflict exceptions carry field snapshots, not edit instances (Data['ExistingEdit'] is a hashtable). That forced the field-matching `$FindOwner` logic in the resolver to map conflicts back to owning corrections — workable, but brittle if AstTextEdit fields ever change. If AstEditor could attach the actual instances (or a correlation token), the resolver's attribution would collapse to a dictionary lookup.
   - `$FindOwner` lives in `Resolve-NitpickCorrectionProposal` around line 230.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>

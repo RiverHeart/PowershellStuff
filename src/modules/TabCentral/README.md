@@ -1,13 +1,37 @@
+
+> [!WARNING]
+> Experimental project. Functional but APIs, syntax, and behavior may change without notice.
+
+-----
+
+<div align="center">
+
 # TabCentral
+
+[Install](#installation) • [PSGallery](https://www.powershellgallery.com/packages/TabCentral)
+
+![AI Assistance](../../../.github/badges/ai-disclosure.svg)
+</div>
 
 Tab Central is a PowerShell module that allows the user to easily customize and manage `TabExpansion2`, PowerShell's native autocomplete function.
 
 ## Table of Contents
 
+* [Installation](#installation)
 * [Why Make It?](#why-make-it)
 * [What Is TabExpansion2](#what-is-tabexpansion2)
 * [What Does Tab Central Give Me?](#what-does-tab-central-give-me)
 * [Prior Art](#prior-art)
+
+## Installation
+
+To install TabCentral, run the following command.
+
+```powershell
+Install-Module -Name TabCentral -Scope CurrentUser -Repository PSGallery
+```
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## Why Make It?
 
@@ -23,11 +47,15 @@ It was apparent that I would need to make custom Tab Expansion opt-in. Creating 
 
 And so my journey began and ended here.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## What Is TabExpansion2
 
 `TabExpansion` is the name of the built-in PowerShell function that provide tab completion. As the name suggests, the function is called whenever you press `<Tab>` and auto-completes whatever you've typed. `TabExpansion2` works by returning a `CommandCompletion` object which contains an array of `CompletionResults` which PSReadline and VSCode both use to auto-complete your input (or at least I think that's how it works). If you're interested, you can inspect the code yourself by entering `${function:TabExpansion2}` from the terminal.
 
 Unfortunately, it is neither extensible nor well documented.
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
 
 ## What Does Tab Central Give Me?
 
@@ -45,6 +73,10 @@ The above code block adds the path to modules in this repository to `PSModulePat
 
 You can register individual functions but this is the preferred way to integrate modules.
 
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>
+
 ## Prior Art
 
 * [Nightroman's TabExpansion2](https://github.com/nightroman/FarNet/blob/main/PowerShellFar/TabExpansion2.ps1)
+
+<div align="right"><sup><a href="#table-of-contents">(Jump to ToC)</a></sup></div>

@@ -8,6 +8,8 @@
 # Nitpick
 
 [Install](#installation) • [Documentation](./Docs/Manual.md) • [PSGallery](https://www.powershellgallery.com/packages/Nitpick)
+
+![AI Assistance](../../../.github/badges/ai-disclosure.svg)
 </div>
 
 ## Table of Contents
